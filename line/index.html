@@ -431,6 +431,7 @@ setInterval(()=>{
     musStep(MUS.step,MUS.next);MUS.next+=SPS;MUS.step=(MUS.step+1)%SONG;if(MUS.step%16===0)store.set('line.musPos',MUS.step)}
 },25);
 const sfx={
+  bloop(){tone(90,220,.09,.05,0,'triangle');tone(220,120,.06,.03,.07,'triangle')},
   leave(){tone(1320,330,.7,.03,0,'sine');tone(990,250,.7,.02,.05,'triangle')},
   soul(){tone(440,1320,.3,.04,0,'triangle');tone(990,1980,.3,.03,.14,'sine')},
   sigh(){tone(300,140,.7,.05,0,'triangle')},
@@ -585,6 +586,14 @@ function gen(n){
   for(let i=1;i<=cpN;i++){const want=(n===33?goal.x:target)*i/(cpN+1);let b=null;for(const f of flats)if(f[0]>300&&(!b||Math.abs(f[0]-want)<Math.abs(b[0]-want)))b=f;if(b&&!cps.some(c=>c.x===b[0]))cps.push({x:b[0],y:b[1],g:b[2],p:{pts:b[3],ox:0,oy:0},on:false})}
   if(n===55||n===33){cps=[];const ys=n===55?goal.y:0,xs=n===55?[goal.x-150,goal.x-95]:[-150,-80];
     for(const x of xs){const p=plats.find(q=>floorAt(q,x)!==null);if(p)cps.push({x,y:floorAt(p,x),g:1,p:{pts:p.pts,ox:0,oy:0},on:false,deco:n===33})}}
+  // sudden death (levels 51, 101, 151, …): lava rises slowly from below; it's timed so that at an easy pace you're always
+  // a step ahead of it, but stand around and it gets you. No checkpoints: every fall starts the level (and the lava) over
+  lava=null;if(n>=51&&n%50===1){cps=[];const xs=[];
+    for(let x=0;x<=goal.x+40;x+=30){let fy=null;for(const p of plats){if(p.mv||p.sand)continue;const f=floorAt(p,x);if(f!==null&&(fy===null||f>fy))fy=f}if(fy!==null)xs.push([x,fy])}
+    // when an easy-going player gets to each spot (half speed, plus time to wait for bridges and eyes), and the lowest bit of line still ahead from there
+    const pace=SPEED*(KIDS?.4:.55),slow=x=>3*(plats.filter(p=>p.mv&&p.pts[0][0]<x).length+eyes.filter(e=>e.x<x).length);
+    const arr=xs.map(([x])=>1.5+x/pace+slow(x)),low=xs.map(q=>q[1]);for(let i=low.length-2;i>=0;i--)low[i]=Math.max(low[i],low[i+1]);
+    lava={xs,arr,low,t:0,y:low[0]+110,y0:low[0]+110,end:arr[arr.length-1]}}
   cps.sort((a,b)=>a.x-b.x);
   robot=n===42||n===2?{x:goal.x-120,y:goal.y,sigh:0,every:3,shrug:0,shrugT:0,wave:0,said:false,talk:0,follow:true,g:1}:null;   // it comes along with you through the whole level   // level 42: a gloomy little robot sits by the door
   // three dots, spread out over the level
@@ -616,7 +625,7 @@ function wallAt(x,y){const g=P.g;for(const p of plats){if(!p.solid)continue;cons
 const P={x:0,y:0,vx:0,vy:0,ground:true,on:null,coy:0,buf:0,face:1,walk:0,squash:0,dead:0,win:0,air:0,dj:true,split:0,g:1,flipT:0};
 let sandParts=[];
 const START={x:-500,y:0,armed:true};
-let secret=null,winDoor=null,robot=null,route66=null,soul=null;
+let secret=null,winDoor=null,robot=null,route66=null,soul=null,lava=null;
 let pools=[],bubbles=[],zaps=[],flash=0,birds=[];
 function resetBirds(){for(const b of birds){b.x=b.hx;b.by=b.y;b.fly=0;b.alarm=0;b.vx=0;b.vy=0}}
 let drops=[],flips=[],sharks=[],eyes=[],ghosts=[],killTop=-400,endFlip=null;
@@ -626,7 +635,7 @@ let camX=0,camY=0,scrollX=null,scrollV=0,scrollWait=0,hintMoved=false,hintJumped
 
 function placeAt(x,y,g){P.g=g||1;START.armed=true;const s=support(x,y)||support(x,y-P.g*60);P.x=x;P.y=s?s.y:y;P.on=s?s.p:null;P.ground=!!s;P.vx=P.vy=0;P.coy=P.buf=0;P.dead=0;P.squash=0;P.dj=true;P.split=0;P.flipT=0;P.ride=null;P.intro=false;P.rollT=0;drops=[]}
 function startLevel(n){
-  ripples=[];winDoor=null;rescue=null;safeTrail.length=0;P.half=false;P.inv=0;levelN=n;INV=0;BABY=n===83?.55:1;SFXP=n===83?1.6:1;setTheme(n);gen(n);t=0;lvTime=0;falls=0;holes=[];shards=[];pops=[];curtain=null;shake=0;
+  ripples=[];winDoor=null;rescue=null;safeTrail.length=0;P.half=false;P.inv=0;levelN=n;INV=0;if(lava)lava.t=0;BABY=n===83?.55:1;SFXP=n===83?1.6:1;setTheme(n);gen(n);t=0;lvTime=0;falls=0;holes=[];shards=[];pops=[];curtain=null;shake=0;
   for(const p of plats)if(p.mv){p.ox=p.mv.amp*Math.sin(p.mv.ph);p.dx=0}
   spawn={x:40,y:0,g:1};placeAt(40,0,1);P.face=1;P.win=0;
   camX=P.x-viewW*.35;camY=P.y-VIEW_H*.6;
@@ -725,6 +734,7 @@ function respawn(){respawnEat();P.zapped=0;
   placeAt(spawn.x,spawn.y,spawn.g);camX=P.x-viewW*.38;camY=P.y-VIEW_H*(P.g>0?.6:.4);state='play';
   if(scrollX!==null){scrollX=camX;scrollWait=1.5}
   if(robot&&robot.follow){robot.x=P.x-34;robot.y=P.y;robot.g=P.g}
+  if(lava){lava.t=0;lava.y=lava.y0}
   state='build';BT=0;
 }
 function buzz(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(_){}}
@@ -941,6 +951,11 @@ function update(dt){
     if(dist<14){if(!soft())die();return}}
   // floating eyes: touch them and they turn into a monster that eats you
   for(const e of eyes){const [ex,ey]=eyePos(e);if(Math.hypot(P.x-ex,P.y-P.g*9-ey)<16){if(!soft()){P.eat=e;P.ex=ex;P.ey=ey;die()}return}}
+  // the lava: rises all the time; touch it and you're gone
+  if(lava){const L=lava;L.t+=dt;let i=0;while(i<L.arr.length-1&&L.arr[i]<L.t-3)i++;   // (3 s of slack behind an easy-going player)
+    // it creeps up to just below the lowest bit of line you still have ahead; once your time is up it keeps on rising over the door
+    const target=L.t>L.end?goal.y-400:L.low[i]+16;if(target<L.y)L.y=Math.max(target,L.y-(L.t>L.end?22:30)*dt);
+    if(P.y+(P.g>0?2:18)>L.y){P.boom=1;sfx.fizzle();die();return}}
   // under water too long, too deep: drowned
   if(P.water&&P.y-P.water.y>74){if(soft()){P.y=P.water.y+8;P.vy=-240}else die();return}
   // fell below the line: gone (no climbing back up from underneath with the double jump)
@@ -1475,6 +1490,17 @@ function render(){
     ctx.lineWidth=LW;ctx.save();ctx.translate(x,y);ctx.scale(1,gc>0?1:-1);ctx.beginPath();ctx.moveTo(-22,6);ctx.arc(-14,0,8,Math.PI*.75,Math.PI*1.5);ctx.arc(-2,-5,10,Math.PI*1.15,Math.PI*1.9);ctx.arc(12,-1,8,Math.PI*1.4,Math.PI*.2);ctx.lineTo(20,6);ctx.closePath();ctx.stroke();ctx.restore();
     ctx.lineWidth=2;for(let i=0;i<3;i++){const px=x-(r.t<.5?1:(r.to.x>r.fx?1:-1))*(26+i*9),pa=(t*3+i)%1;ctx.globalAlpha=a*(1-pa)*.6;ctx.beginPath();ctx.arc(px,y+3,2+pa*3,0,6.2832);ctx.stroke()}ctx.globalAlpha=1}
   if(state!=='menu'&&state!=='build')drawChar();
+  if(lava&&state!=='menu'){const L=lava,top=L.y,bot=camY+VIEW_H+40,dt=dtFrame;
+    if(top<bot){
+      // it boils: bubbles come up from below, swell into a dome on the surface and burst, spitting out drops
+      L.bub=L.bub||[];L.spit=L.spit||[];if(Math.random()<dt*7)L.bub.push({x:camX+Math.random()*viewW,d:40+Math.random()*50,r:1.5+Math.random()*2,v:18+Math.random()*25});
+      for(const q of L.bub){q.d-=q.v*dt;q.r+=dt*2.2;if(q.d<=0&&!q.pop){q.pop=.001;for(let i=0;i<3+(q.r>3.5?2:0);i++)L.spit.push({x:q.x,y:top,vx:(Math.random()-.5)*90,vy:-90-Math.random()*130,t:0});if(Math.abs(q.x-P.x)<viewW*.6&&Math.random()<.35)sfx.bloop()}if(q.pop)q.pop+=dt}
+      L.bub=L.bub.filter(q=>!q.pop||q.pop<.18);
+      const surf=x=>{let y=top+2.2*Math.sin(x*.045+t*1.8)+1.4*Math.sin(x*.13-t*2.9);for(const q of L.bub)if(q.d<6){const w=q.r*3.2,u=(x-q.x)/w;if(Math.abs(u)<1){const sw=q.pop?Math.max(0,1-q.pop/.18):Math.min(1,(6-q.d)/6);y-=Math.cos(u*Math.PI/2)**2*q.r*2.2*sw}}return y};
+      ctx.fillStyle=FG;ctx.beginPath();ctx.moveTo(camX-40,bot);for(let x=camX-40;x<=camX+viewW+40;x+=4)ctx.lineTo(x,surf(x));ctx.lineTo(camX+viewW+40,bot);ctx.closePath();ctx.fill();
+      ctx.strokeStyle=BG;ctx.lineWidth=1.4;for(const q of L.bub)if(!q.pop&&q.d>2){ctx.beginPath();ctx.arc(q.x,top+q.d,q.r,0,6.2832);ctx.stroke()}
+      ctx.fillStyle=FG;for(const d of L.spit){d.t+=dt;d.vy+=700*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;ctx.beginPath();ctx.arc(d.x,d.y,1.8,0,6.2832);ctx.fill()}L.spit=L.spit.filter(d=>d.y<top+4&&d.t<2)}
+    else{const d=top-(camY+VIEW_H);if(d<320){const a=(1-d/320)*.5*(.8+.2*Math.sin(t*5));ctx.fillStyle=FG;for(let i=0;i<8;i++){ctx.globalAlpha=a*(i+1)/8;ctx.fillRect(camX-40,camY+VIEW_H-24+i*3,viewW+80,3)}ctx.globalAlpha=1}}}
   if(DARK){ctx.setTransform(k,0,0,k,-(camX+sx)*k,-(camY+sy)*k);drawDark();drawArrows()}   // the dark covers everything, the door too
   ctx.restore();
   // screen space: a white flash when you get zapped
