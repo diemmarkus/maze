@@ -521,6 +521,8 @@ function gen(n){
   const INTRO={stairs:2,spikes:3,floats:4,shark:5,mover:6,sand:7,eyes:8,ghost:9,flip:10,water:11,wire:12,birds:13};
   const base={flat:1.5,slope:3,step:2.2,stairs:1,gap:3,spikes:2.2,flip:1.3,shark:1.4,floats:1.4,mover:1.2,eyes:1.5,sand:1.3,ghost:1,water:1.2,wire:1.3,birds:1.3},W={};
   for(const k in base)W[k]=n>=(INTRO[k]||1)?base[k]:0;
+  const LAVA=n>=51&&n%50===1,VS=LAVA?.25:1;   // lava levels stay nearly flat, so the lava is always right under you
+  if(LAVA){W.slope=W.step=W.stairs=0}
   const fresh=Object.keys(INTRO).find(k=>INTRO[k]===n),freshAt=[.18,.45,.72];let freshN=0;
   const pick=last=>{let tot=0;for(const k in W)if(k!==last)tot+=W[k];let r=R()*tot;for(const k in W){if(k===last)continue;if((r-=W[k])<0)return k}return 'flat'};
   let last='';
@@ -543,14 +545,14 @@ function gen(n){
     else if(k==='step'){const up=R()<.55,dy=g*(up?-ri(18,28+34*d):ri(25,60+40*d));cur.push([cx,cy+dy]);cy+=dy;flat(ri(80,150))}
     else if(k==='stairs'){const up=R()<.5,m=3+(R()<.5?1:0);for(let i=0;i<m;i++){const dy=ri(14,22)*(up?-1:1);cur.push([cx,cy+dy]);cy+=dy;flat(ri(44,64))}flat(70)}
     else if(k==='gap'){
-      const dy=ri(-30-22*d,50),up=Math.max(0,-dy),w=ri(48,Math.min(130,72+58*d)-up*.6);
+      const dy=ri(-30-22*d,50)*VS,up=Math.max(0,-dy),w=ri(48,Math.min(130,72+58*d)-up*.6);
       end();cands.push([cx+w/2,cy-g*88]);cx+=w;cy+=g*dy;cur=[[cx,cy]];flat(ri(100,160));
     }
     else if(k==='spikes'){flat(60);const t=Math.round(ri(2,3.4+4*d)),w=t*12;spikes.push({x0:cx,x1:cx+w,y:cy,n:t,g});cands.push([cx+w/2,cy-g*92]);cx+=w;cur.push([cx,cy]);flat(ri(80,130))}
     else if(k==='floats'){
       end();const m=1+(R()<.3+.4*d?1:0);let x=cx;let fy=cy;
-      for(let i=0;i<m;i++){const sub=ri(58,82+22*d),pw=ri(55,85);x+=sub;fy=cy-g*ri(8,44);plats.push(mkPlat([[x,fy],[x+pw,fy]],false));cands.push([x+pw/2,fy-g*42]);x+=pw}
-      x+=ri(58,80+20*d);cx=x;cy=fy+g*ri(-20,35);cur=[[cx,cy]];flat(ri(100,150));
+      for(let i=0;i<m;i++){const sub=ri(58,82+22*d),pw=ri(55,85);x+=sub;fy=cy-g*ri(8,44)*VS;plats.push(mkPlat([[x,fy],[x+pw,fy]],false));cands.push([x+pw/2,fy-g*42]);x+=pw}
+      x+=ri(58,80+20*d);cx=x;cy=fy+g*ri(-20,35)*VS;cur=[[cx,cy]];flat(ri(100,150));
     }
     else if(k==='ghost'){   // a ghost waiting a bit ahead, floating above the line on your side
       flat(ri(160,240));{const hx=cx-ri(10,60),hy=cy-g*ri(34,62);ghosts.push({hx,hy,x:hx,y:hy,eye:1,face:-1,still:0,g})}flat(ri(60,110))}
@@ -592,9 +594,9 @@ function gen(n){
   lava=null;if(n>=51&&n%50===1){cps=[];const xs=[];
     for(let x=0;x<=goal.x+40;x+=30){let fy=null;for(const p of plats){if(p.mv||p.sand)continue;const f=floorAt(p,x);if(f!==null&&(fy===null||f>fy))fy=f}if(fy!==null)xs.push([x,fy])}
     // when an easy-going player gets to each spot (half speed, plus time to wait for bridges and eyes), and the lowest bit of line still ahead from there
-    const pace=SPEED*(KIDS?.4:.55),slow=x=>3*(plats.filter(p=>p.mv&&p.pts[0][0]<x).length+eyes.filter(e=>e.x<x).length);
+    const pace=SPEED*(KIDS?.4:.6),slow=x=>3*(plats.filter(p=>p.mv&&p.pts[0][0]<x).length+eyes.filter(e=>e.x<x).length);
     const arr=xs.map(([x])=>1.5+x/pace+slow(x)),low=xs.map(q=>q[1]);for(let i=low.length-2;i>=0;i--)low[i]=Math.max(low[i],low[i+1]);
-    lava={xs,arr,low,t:0,y:low[0]+110,y0:low[0]+110,end:arr[arr.length-1]}}
+    lava={xs,arr,low,t:0,y:low[0]+150,y0:low[0]+150,end:arr[arr.length-1]}}
   cps.sort((a,b)=>a.x-b.x);
   robot=n===42||n===2?{x:goal.x-120,y:goal.y,sigh:0,every:3,shrug:0,shrugT:0,wave:0,said:false,talk:0,follow:true,g:1}:null;   // it comes along with you through the whole level   // level 42: a gloomy little robot sits by the door
   // lava levels: only dots you can get on top of the line (hanging underneath you'd be in the lava's way)
@@ -964,7 +966,7 @@ function update(dt){
   // the lava: rises all the time; touch it and you're gone
   if(lava){const L=lava;L.t+=dt;let i=0;while(i<L.arr.length-1&&L.arr[i]<L.t-3)i++;   // (3 s of slack behind an easy-going player)
     // it creeps up to just below the lowest bit of line you still have ahead; once your time is up it keeps on rising over the door
-    const target=L.t>L.end?goal.y-400:L.low[i]+24;if(target<L.y)L.y=Math.max(target,L.y-(L.t>L.end?22:30)*dt);
+    const lin=L.y0+(goal.y-L.y0)*Math.min(1,L.t/L.end),target=L.t>L.end?goal.y-400:Math.max(lin,L.low[i]+24);   // creeps steadily closer to the lineif(target<L.y)L.y=Math.max(target,L.y-(L.t>L.end?22:30)*dt);
     if(P.y+(P.g>0?2:18)>L.y){P.lavaD=1;sfx.fizzle();die();return}}
   // under water too long, too deep: drowned
   if(P.water&&P.y-P.water.y>74){if(soft()){P.y=P.water.y+8;P.vy=-240}else die();return}
