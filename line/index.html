@@ -596,7 +596,7 @@ function gen(n){
     // when an easy-going player gets to each spot (half speed, plus time to wait for bridges and eyes), and the lowest bit of line still ahead from there
     const pace=SPEED*(KIDS?.4:.6),slow=x=>3*(plats.filter(p=>p.mv&&p.pts[0][0]<x).length+eyes.filter(e=>e.x<x).length);
     const arr=xs.map(([x])=>1.5+x/pace+slow(x)),low=xs.map(q=>q[1]);for(let i=low.length-2;i>=0;i--)low[i]=Math.max(low[i],low[i+1]);
-    lava={xs,arr,low,t:0,y:low[0]+150,y0:low[0]+150,end:arr[arr.length-1]}}
+    lava={xs,arr,low,t:0,y:low[0]+70,y0:low[0]+70,end:arr[arr.length-1]}}
   cps.sort((a,b)=>a.x-b.x);
   robot=n===42||n===2?{x:goal.x-120,y:goal.y,sigh:0,every:3,shrug:0,shrugT:0,wave:0,said:false,talk:0,follow:true,g:1}:null;   // it comes along with you through the whole level   // level 42: a gloomy little robot sits by the door
   // lava levels: only dots you can get on top of the line (hanging underneath you'd be in the lava's way)
