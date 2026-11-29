@@ -595,7 +595,8 @@ function gen(n){
     for(let x=0;x<=goal.x+40;x+=30){let fy=null;for(const p of plats){if(p.mv||p.sand)continue;const f=floorAt(p,x);if(f!==null&&(fy===null||f>fy))fy=f}if(fy!==null)xs.push([x,fy])}
     // when an easy-going player gets to each spot (half speed, plus time to wait for bridges and eyes), and the lowest bit of line still ahead from there
     const pace=SPEED*(KIDS?.4:.6),slow=x=>3*(plats.filter(p=>p.mv&&p.pts[0][0]<x).length+eyes.filter(e=>e.x<x).length);
-    const arr=xs.map(([x])=>1.5+x/pace+slow(x)),low=xs.map(q=>q[1]);for(let i=low.length-2;i>=0;i--)low[i]=Math.max(low[i],low[i+1]);
+    let arr=xs.map(([x])=>1.5+x/pace+slow(x));if(n===51&&!KIDS){const f=60/arr[arr.length-1];arr=arr.map(v=>v*f)}   // level 51: one minute
+    const low=xs.map(q=>q[1]);for(let i=low.length-2;i>=0;i--)low[i]=Math.max(low[i],low[i+1]);
     lava={xs,arr,low,t:0,y:low[0]+70,y0:low[0]+70,end:arr[arr.length-1]}}
   cps.sort((a,b)=>a.x-b.x);
   robot=n===42||n===2?{x:goal.x-120,y:goal.y,sigh:0,every:3,shrug:0,shrugT:0,wave:0,said:false,talk:0,follow:true,g:1}:null;   // it comes along with you through the whole level   // level 42: a gloomy little robot sits by the door
@@ -966,7 +967,8 @@ function update(dt){
   // the lava: rises all the time; touch it and you're gone
   if(lava){const L=lava;L.t+=dt;let i=0;while(i<L.arr.length-1&&L.arr[i]<L.t-3)i++;   // (3 s of slack behind an easy-going player)
     // it creeps up to just below the lowest bit of line you still have ahead; once your time is up it keeps on rising over the door
-    const lin=L.y0+(goal.y-L.y0)*Math.min(1,L.t/L.end),target=L.t>L.end?goal.y-400:Math.max(lin,L.low[i]+24);   // creeps steadily closer to the lineif(target<L.y)L.y=Math.max(target,L.y-(L.t>L.end?22:30)*dt);
+    const lin=L.y0+(goal.y-L.y0)*Math.min(1,L.t/L.end),target=L.t>L.end?goal.y-400:Math.max(lin,L.low[i]+24);   /* creeps steadily closer to the line */
+    if(target<L.y)L.y=Math.max(target,L.y-(L.t>L.end?22:30)*dt);
     if(P.y+(P.g>0?2:18)>L.y){P.lavaD=1;sfx.fizzle();die();return}}
   // under water too long, too deep: drowned
   if(P.water&&P.y-P.water.y>74){if(soft()){P.y=P.water.y+8;P.vy=-240}else die();return}
