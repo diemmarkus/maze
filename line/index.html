@@ -493,7 +493,8 @@ function hslHex(h,s,l){s/=100;l/=100;const f=n=>{const k=(n+h/30)%12,c=l-s*Math.
 function setTheme(n){
   const h=(200+(n-1)*47)%360;
   BG=hslHex(h,36,19);FG=hslHex(h,72,77);
-  DARK=n%8===0&&n>=16;if(DARK){BG='#161616';FG='#d2d2d2'}   // the end of each round of colours: grey, and dark
+  DARK=n%8===0&&n>=16;if(DARK){BG='#161616';FG='#d2d2d2'}
+  if(n>=51&&n%50===1){BG='#2b0b05';FG='#ff6a2b'}   // lava levels: orange-red   // the end of each round of colours: grey, and dark
   if(n===42)[BG,FG]=[FG,BG];   // the answer: everything the other way round
   const r=document.documentElement.style;r.setProperty('--bg',BG);r.setProperty('--fg',FG);
   document.querySelector('meta[name=theme-color]').setAttribute('content',BG);
@@ -596,11 +597,14 @@ function gen(n){
     lava={xs,arr,low,t:0,y:low[0]+110,y0:low[0]+110,end:arr[arr.length-1]}}
   cps.sort((a,b)=>a.x-b.x);
   robot=n===42||n===2?{x:goal.x-120,y:goal.y,sigh:0,every:3,shrug:0,shrugT:0,wave:0,said:false,talk:0,follow:true,g:1}:null;   // it comes along with you through the whole level   // level 42: a gloomy little robot sits by the door
+  // lava levels: only dots you can get on top of the line (hanging underneath you'd be in the lava's way)
+  if(lava){const keep=cands.filter(([x,y])=>{let best=null;for(let dx=-90;dx<=90;dx+=10)for(const p of plats){if(p.mv)continue;const f=floorAt(p,x+dx);if(f!==null&&(best===null||Math.abs(f-y)<Math.abs(best-y)))best=f}return best!==null&&best>y});   /* the nearest bit of line is under the dot */cands.length=0;cands.push(...keep)}
   // three dots, spread out over the level
   cands.sort((a,b)=>a[0]-b[0]);
   const idx=cands.length>=3?[.15,.5,.85].map(f=>Math.floor(f*(cands.length-1))):cands.map((_,i)=>i);
   [...new Set(idx)].forEach(i=>sparks.push({x:cands[i][0],y:cands[i][1],got:false,pop:0}));
-  while(sparks.length<3){const f=flats[(sparks.length*7+3)%flats.length];sparks.push({x:f[0],y:f[1]-f[2]*60,got:false,pop:0})}
+  const fl=lava?flats.filter(f=>f[2]>0):flats;
+  while(sparks.length<3){const f=fl[(sparks.length*7+3)%fl.length];sparks.push({x:f[0],y:f[1]-f[2]*60,got:false,pop:0})}
   secret=null;{const R2=rng(n*31+7);if(isFib(n)){const y=245+R2()*35,x0=-885,pl=mkPlat([[x0,y],[x0+70,y]],true);plats.push(pl);secret={x:x0+36,y,p:pl}}}   // only a late double jump from the very edge gets there
   let maxY=-1e9,minY=1e9;for(const p of plats){const a=p.mv?p.mv.amp:0;p.x0=p.pts[0][0]-a;p.x1=p.pts[p.pts.length-1][0]+a;p.lo=-1e9;p.hi=1e9;
     for(const q of p.pts){maxY=Math.max(maxY,q[1]);minY=Math.min(minY,q[1]);p.lo=Math.max(p.lo,q[1]);p.hi=Math.min(p.hi,q[1])}}killY=maxY+300;killTop=minY-300;
@@ -681,7 +685,7 @@ function die(){
   const g=P.g,fell=P.y>killY||P.y<killTop;
   // three ways to go: melt into the line (and shake it with three ripples), splash at the screen edge, or burst in the air
   let line=null;if(!fell)for(const p of plats){const f=floorAt(p,P.x);if(f!==null&&Math.abs(f-P.y)<=30&&(!line||Math.abs(f-P.y)<Math.abs(line.f-P.y)))line={p,f}}
-  P.kind=P.spiked?'pop':P.eat?'eaten':P.zapped?'zap':P.water?'drown':fell?'fall':(line&&!P.boom)?'line':'air';P.boom=0;P.vx=0;P.ax=P.x;P.ay=P.y;
+  P.kind=P.lavaD?'lava':P.spiked?'pop':P.eat?'eaten':P.zapped?'zap':P.water?'drown':fell?'fall':(line&&!P.boom)?'line':'air';P.boom=0;P.vx=0;P.ax=P.x;P.ay=P.y;
   if(P.zapped){flash=.35;sfx.zap();buzz([30,20,30,20,60])}
   if(P.kind==='line'){P.lp=line.p;P.lx=P.x-line.p.ox;P.dy0=line.f;P.rq=[0,.2,.4]}
   else if(P.kind==='fall'){
@@ -695,16 +699,19 @@ function die(){
   P.endT=1.25;
   // the third fall: a skull shows up on the blood and stays at the start of the level until you move
   if(robot&&Math.abs(P.x-robot.x)<viewW*.8){robot.shrugT=1.8;robot.said=false}
-  if(falls>=3)skullFx={t:-((P.spiked?POP_CURTAIN:P.kind==='eaten'?EAT_CURTAIN:P.kind==='zap'?ZAP_CURTAIN:0)+.45),gone:0};
+  if(falls>=3)skullFx={t:-((P.lavaD?LAVA_CURTAIN:P.spiked?POP_CURTAIN:P.kind==='eaten'?EAT_CURTAIN:P.kind==='zap'?ZAP_CURTAIN:0)+.45),gone:0};
   if(P.kind==='eaten'){P.endT=EAT_CURTAIN+1.25;sfx.gasp();return}
   if(P.kind==='zap'){P.endT=ZAP_CURTAIN+1.25;return}
+  if(P.kind==='lava'){P.lavaD=0;P.endT=LAVA_CURTAIN+1.25;   // into the lava: a splash, then you sink, hissing and steaming
+    P.lv={x:P.x,y:lava.y,steam:[],sp:[]};for(let i=0;i<10;i++)P.lv.sp.push({x:P.x+(Math.random()-.5)*12,y:lava.y,vx:(Math.random()-.5)*220,vy:-200-Math.random()*240});
+    for(let i=0;i<14;i++){const f=900-i*40;tone(f,f*.7,.08,.03,i*.07,'sawtooth')}return}
   if(P.kind==='pop'){P.spiked=0;P.endT=POP_CURTAIN+1.25;   // punctured: the air rushes out and you whizz around like a balloon
     P.bal={x:P.x,y:P.y-g*9,vx:(Math.random()-.5)*200,vy:-g*420,ang:-g*Math.PI/2+(Math.random()-.5),r:9,puffs:[],spin:0};
     for(let i=0;i<20;i++){const f=560-i*19+(Math.random()-.5)*60;tone(f,f*.85,.07,.035,i*.066,'sawtooth')}
     return}
   startCurtain();shake=.3;
 }
-const HEART_DOOR=[16,18,82],BUILD_LINE=.6,EAT_CURTAIN=1.05,ZAP_CURTAIN=.95,POP_CURTAIN=1.6;   // the monster gets about a second on screen before the blood comes down
+const HEART_DOOR=[16,18,82],BUILD_LINE=.6,LAVA_CURTAIN=1.4,EAT_CURTAIN=1.05,ZAP_CURTAIN=.95,POP_CURTAIN=1.6;   // the monster gets about a second on screen before the blood comes down
 function startCurtain(){
   // a few big, wide runs (like thick paint), one or two of them long, some dropping a round drop below them
   curtain={t:0,drips:[],ph:Math.random()*9};
@@ -811,6 +818,9 @@ function update(dt){
   }
   if(state==='dead'){
     const pd=P.dead;P.dead+=dt;
+    if(P.kind==='lava'){const v=P.lv;v.y=lava.y;if(Math.random()<dt*(P.dead<1?14:4))v.steam.push({x:v.x+(Math.random()-.5)*16,y:v.y-2,t:0,ph:Math.random()*6});
+      for(const q of v.steam){q.t+=dt;q.y-=32*dt}v.steam=v.steam.filter(q=>q.t<1.2);for(const d of v.sp){d.vy+=900*dt;d.x+=d.vx*dt;d.y+=d.vy*dt}v.sp=v.sp.filter(d=>d.y<v.y+5);
+      if(pd<LAVA_CURTAIN&&P.dead>=LAVA_CURTAIN){startCurtain();shake=.2}}
     if(P.kind==='pop'){const b=P.bal,air=Math.max(0,1-P.dead/1.25);
       // the jet of air wanders about, so it zig-zags wildly; it bounces off the edges of the screen
       b.ang+=(Math.sin(P.dead*17+b.r)*7+(Math.random()-.5)*40)*dt;const T=1900*air;
@@ -936,7 +946,7 @@ function update(dt){
     if(!b.fly){const dx=Math.abs(P.x-b.x),near=dx<85&&Math.abs(P.y-b.y)<60;
       if(near)b.alarm+=dt;else b.alarm=Math.max(0,b.alarm-dt);
       if(b.alarm>b.delay){b.fly=1;b.vx=(b.x>=P.x?1:-1)*(70+Math.random()*60);b.vy=-150-Math.random()*60;b.face=b.vx>0?1:-1;sfx.flap()}
-      if(dx<15&&Math.abs((P.y-9)-(b.y-5))<14){b.fly=1;b.vx=(b.x>=P.x?1:-1)*120;b.vy=-220;if(!soft()){P.boom=1;die()}return}}
+      if(dx<15&&Math.abs((P.y-9)-(b.y-5))<14){b.fly=1;b.vx=(b.x>=P.x?1:-1)*120;b.vy=-220;if(!soft()){P.spiked=1;die()}return}}
     else{b.vy=Math.max(-170,b.vy-60*dt);b.x+=b.vx*dt;b.by+=b.vy*dt;b.fly+=dt}}
   for(const k of sharks){if(k.g!==P.g)continue;const h=k.g*(k.y-P.y),dx=Math.abs(P.x-k.pos);
     if(dx<11&&h<14&&h>-6){if(!soft())die();return}                     // the fin
@@ -954,8 +964,8 @@ function update(dt){
   // the lava: rises all the time; touch it and you're gone
   if(lava){const L=lava;L.t+=dt;let i=0;while(i<L.arr.length-1&&L.arr[i]<L.t-3)i++;   // (3 s of slack behind an easy-going player)
     // it creeps up to just below the lowest bit of line you still have ahead; once your time is up it keeps on rising over the door
-    const target=L.t>L.end?goal.y-400:L.low[i]+16;if(target<L.y)L.y=Math.max(target,L.y-(L.t>L.end?22:30)*dt);
-    if(P.y+(P.g>0?2:18)>L.y){P.boom=1;sfx.fizzle();die();return}}
+    const target=L.t>L.end?goal.y-400:L.low[i]+24;if(target<L.y)L.y=Math.max(target,L.y-(L.t>L.end?22:30)*dt);
+    if(P.y+(P.g>0?2:18)>L.y){P.lavaD=1;sfx.fizzle();die();return}}
   // under water too long, too deep: drowned
   if(P.water&&P.y-P.water.y>74){if(soft()){P.y=P.water.y+8;P.vy=-240}else die();return}
   // fell below the line: gone (no climbing back up from underneath with the double jump)
@@ -1154,6 +1164,12 @@ function drawChar(){
       ctx.lineWidth=2;for(let i=0;i<4;i++){const by=P.ay-12-((d*60+i*14)%60);if(by>P.water.y){ctx.beginPath();ctx.arc(P.ax+Math.sin(d*8+i)*4,by,1.5+i*.5,0,6.2832);ctx.stroke()}}
       ctx.globalAlpha=1;return}
     if(P.kind==='zap'){drawZap(d);return}
+    if(P.kind==='lava'){const v=P.lv,k=Math.min(1,d/1.1),sink=k*k*22,x=v.x,y=v.y;ctx.strokeStyle=FG;ctx.fillStyle=FG;ctx.lineCap='round';
+      // you, a round blob, sinking (the lava drawn over it hides what's under the surface); the eye goes last, wide open
+      if(k<1){const rw=9*(1+.25*k),rh=9*(1-.3*k),cy=y-6+sink;ctx.lineWidth=LW;ctx.beginPath();ctx.ellipse(x,cy,rw,rh,0,0,6.2832);ctx.stroke();ctx.beginPath();ctx.arc(x+P.face*3,cy-rh*.3,2.2,0,6.2832);ctx.fill()}
+      for(const s of v.sp){ctx.beginPath();ctx.arc(s.x,s.y,2,0,6.2832);ctx.fill()}
+      // steam: wavy wisps curling up and fading
+      ctx.lineWidth=1.6;for(const q of v.steam){ctx.globalAlpha=.55*(1-q.t/1.2);ctx.beginPath();for(let i=0;i<=6;i++){const yy=q.y-i*2.5,xx=q.x+Math.sin(q.ph+q.t*5+i*.8)*3;i?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy)}ctx.stroke()}ctx.globalAlpha=1;return}
     if(P.kind==='pop'){const b=P.bal;ctx.strokeStyle=FG;ctx.fillStyle=FG;
       for(const q of b.puffs){ctx.globalAlpha=1-q.t/.4;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(q.x,q.y,1.5+q.t*9,0,6.2832);ctx.stroke()}ctx.globalAlpha=1;
       if(d<.12){ctx.lineWidth=2;for(let i=0;i<6;i++){const a=i/6*6.2832;ctx.beginPath();ctx.moveTo(P.ax+Math.cos(a)*5,P.ay+Math.sin(a)*5);ctx.lineTo(P.ax+Math.cos(a)*(9+d*60),P.ay+Math.sin(a)*(9+d*60));ctx.stroke()}}   // pssst
@@ -1605,7 +1621,7 @@ function updateHud(){
 function parTime(){return goal.x/205*1.5+3*(plats.filter(p=>p.mv).length+eyes.length)+6}
 function totalStars(){let s=0;for(const k in bestStars)s+=bestStars[k];return s}
 function paintTotals(){const h=STAR.replace('class="st"','class="st on"')+' '+fmtStars(totalStars())+' / '+unlocked*3;$('totalStars').innerHTML=h;$('totalStars2').innerHTML=h}
-function levelColours(n){const h=(200+(n-1)*47)%360,c=n%8===0&&n>=16?['#161616','#d2d2d2']:[hslHex(h,36,19),hslHex(h,72,77)];return n===42?c.reverse():c}
+function levelColours(n){const h=(200+(n-1)*47)%360,c=n>=51&&n%50===1?['#2b0b05','#ff6a2b']:n%8===0&&n>=16?['#161616','#d2d2d2']:[hslHex(h,36,19),hslHex(h,72,77)];return n===42?c.reverse():c}
 function showLevels(){
   state='menu';hud.hidden=true;startOv.hidden=pauseOv.hidden=doneOv.hidden=true;$('levelsOv').hidden=false;
   setTheme(levelN||1);paintTotals();
