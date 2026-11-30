@@ -495,7 +495,7 @@ function setTheme(n){
   BG=hslHex(h,36,19);FG=hslHex(h,72,77);
   DARK=n%8===0&&n>=16;if(DARK){BG='#161616';FG='#d2d2d2'}
   if(n>=51&&n%50===1){BG='#2b0b05';FG='#ff6a2b'}   // lava levels: orange-red   // the end of each round of colours: grey, and dark
-  if(n%10===0){BG='#0b2747';FG='#7cc8ff';DARK=false}   // the moving-screen levels with the big wave: ocean blue
+  if(n%10===0){BG=DARK?'#04101f':'#0b2747';FG='#7cc8ff'}   // the wave levels: ocean blue; the ones that are also dark (40, 80, …) are night: only you, the sea and the wave can be seen
   if(n===42)[BG,FG]=[FG,BG];   // the answer: everything the other way round
   const r=document.documentElement.style;r.setProperty('--bg',BG);r.setProperty('--fg',FG);
   document.querySelector('meta[name=theme-color]').setAttribute('content',BG);
