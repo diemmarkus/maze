@@ -1418,24 +1418,11 @@ function drawWave(){
   ctx.beginPath();O.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));
   for(let x=O[O.length-1][0];x>=O[0][0];x-=4)ctx.lineTo(x,surf(x)+3);ctx.closePath();ctx.fill();
   ctx.strokeStyle=FG;ctx.lineWidth=1.5;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke();
-  // the roll: a spiral line turning with the water, so the lip looks like it keeps rolling over
-  {const [rx,rh,rr]=S.roll,[px,py]=wp([rx,rh]);ctx.strokeStyle=BG;ctx.lineWidth=1.6;ctx.beginPath();
-    for(let i=0;i<=40;i++){const v=i/40,a=-t*2.4+v*7.5,r=rr*(.12+.75*v);const X=px+Math.cos(a)*r,Y=py+Math.sin(a)*r;i?ctx.lineTo(X,Y):ctx.moveTo(X,Y)}ctx.stroke()}
   ctx.strokeStyle=BG;ctx.lineWidth=1.3;
-  // under the surface: streaks pushed out from the foot of the wave, running forward and fading
-  if(rise>.3&&Math.random()<dt*12)waveCur.push({x:FX+30+Math.random()*30,y:Wy+5+Math.random()*(camY+VIEW_H-Wy-7),len:6+Math.random()*14,v:70+Math.random()*70,t:0,life:1.6+Math.random()*1.6});
-  for(const q of waveCur){q.t+=dt;q.x+=(q.v*(1-q.t/q.life*.6)+scrollV)*dt;const sy=surf(q.x)+3;if(q.y<sy)q.y=sy;
-    ctx.globalAlpha=Math.max(0,Math.min(1,q.t*4,(1-q.t/q.life)*2));ctx.beginPath();ctx.moveTo(q.x-q.len,q.y);ctx.lineTo(q.x,q.y);ctx.stroke()}
-  ctx.globalAlpha=1;waveCur=waveCur.filter(q=>q.t<q.life&&q.x<x1+40);
-  // churning at the foot of the face: bubbles come up from below and pop on the surface
-  if(rise>.5&&Math.random()<dt*9)waveBub.push({x:FX+26+Math.random()*34,y:Wy+18+Math.random()*10,r:.8+Math.random()*1.6,v:14+Math.random()*20,ph:Math.random()*6});
-  ctx.lineWidth=1.1;for(const q of waveBub){q.y-=q.v*dt;q.x-=12*dt;q.r+=dt*.8;ctx.beginPath();ctx.arc(q.x+Math.sin(t*7+q.ph)*.8,q.y,q.r,0,6.2832);ctx.stroke()}
-  waveBub=waveBub.filter(q=>{if(q.y-q.r>surf(q.x)+1)return true;for(let i=0;i<2;i++)waveMist.push({x:q.x,y:surf(q.x),vx:(Math.random()-.4)*40,vy:-50-Math.random()*60,r:.9,t:0,life:.6,gr:300});return false});
   // spray thrown off the lip as it pitches, and fine mist blown back off the crest
   const crW=O[S.crest],[rx0,rh0,rr0]=S.roll,rollTop=wp([rx0,rh0+rr0+4]);
   // like the lava: little drops spat up out of the top of the roll, arcing up and falling back
   if(rise>.6&&Math.random()<dt*(5+5*c)){const n=1+(Math.random()<.4?2:0);for(let i=0;i<n;i++)waveSpit.push({x:rollTop[0]+(Math.random()-.5)*14,y:rollTop[1],vx:scrollV+(Math.random()-.2)*70,vy:-110-Math.random()*150,r:1.6+Math.random()*1.4})}
-  if(rise>.6&&Math.random()<dt*16)waveMist.push({x:crW[0]+(Math.random()-.2)*20,y:crW[1]-1,vx:-20-Math.random()*45,vy:-15-Math.random()*30,r:.6+Math.random()*.7,t:0,life:.7+Math.random()*.7,gr:25});
   ctx.fillStyle=FG;
   for(const d of waveSpit){d.vy+=700*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;const st=Math.min(1.6,Math.abs(d.vy)/400);ctx.beginPath();ctx.ellipse(d.x,d.y,d.r*.9,d.r*(1+st*.25),0,0,6.2832);ctx.fill()}
   waveSpit=waveSpit.filter(d=>{if(d.y<surf(d.x))return d.x<x1+40;for(let i=0;i<2;i++)waveMist.push({x:d.x,y:surf(d.x),vx:(Math.random()-.5)*50,vy:-40-Math.random()*50,r:.8,t:0,life:.4,gr:400});return false});
