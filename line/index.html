@@ -861,7 +861,7 @@ function update(dt){
     return}
   // the moving screen: once it catches you at its left edge, it pushes you along (if a wall is in the way, it waits)
   if(scrollX!==null){scrollWait-=dt;if(scrollWait<=0)scrollX=Math.min(scrollX+scrollV*dt,goal.x-viewW*.6);
-    if(P.x<scrollX+12){const nx=scrollX+12;if(wallAt(nx,P.y))scrollX=P.x-12;else{P.x=nx;P.vx=Math.max(P.vx,0)}}}
+    if(P.x<scrollX+WAVE+15){const nx=scrollX+WAVE+15;if(wallAt(nx,P.y))scrollX=P.x-WAVE-15;else{P.x=nx;P.vx=Math.max(P.vx,0)}}}
   const g=P.g;
   if(P.intro&&P.ground){P.intro=false;INVgo=true}   // landed: the inverted colours fade back by themselves
   const dir=joy.id!==null?joyDir():keys.r-keys.l;
@@ -1370,6 +1370,21 @@ function drawSoul(){
   ctx.beginPath();ctx.arc(x,y,6,Math.PI*.15,Math.PI*.85,true);ctx.bezierCurveTo(x-7,y+9,x-2+Math.sin(ph)*3,y+12,x+Math.sin(ph+1)*4,y+18);ctx.moveTo(x+5.7,y+2);ctx.bezierCurveTo(x+6,y+8,x+3,y+10,x+Math.sin(ph+1)*4,y+18);ctx.stroke();
   ctx.beginPath();ctx.arc(x-2.2,y-1,.9,0,6.2832);ctx.arc(x+2.2,y-1,.9,0,6.2832);ctx.fill();ctx.restore();
 }
+
+// moving-screen levels: the line rises into a wave at the left edge of the screen and rolls along, pushing you in front of it
+const EDGE=16,WAVE=58;
+function drawWave(){
+  const front=scrollX+WAVE,g=P.g,go=state==='play'&&scrollWait<=0,H=(go?20:13)+2*Math.sin(t*4),L=54;
+  for(const p of plats){if(floorAt(p,front)===null&&floorAt(p,front-L)===null)continue;
+    const a=front-L,b=front+3,pts=[];
+    for(let x=a;x<=b;x+=2){const f=floorAt(p,x);if(f===null){pts.length=0;continue}
+      const u=(x-a)/(b-a),sh=u<.82?Math.pow(Math.sin(u/.82*Math.PI/2),2):Math.cos((u-.82)/.18*Math.PI/2);   // gentle back, steep front
+      pts.push([x,f-g*H*sh])}
+    if(pts.length<4)continue;strokeAlong(p,a,b,BG,LW+3);ctx.strokeStyle=FG;ctx.lineWidth=LW;ctx.lineCap='round';ctx.lineJoin='round';strokePts(pts,false);
+    // the crest curls over at the top, with a few drops of spray
+    const fy=floorAt(p,front-L*.18)||pts[0][1],cx=front-L*.18,cy=fy-g*H;ctx.beginPath();ctx.moveTo(cx,cy);ctx.quadraticCurveTo(cx+9,cy-g*3,cx+8,cy+g*5);ctx.quadraticCurveTo(cx+7,cy+g*8,cx+3,cy+g*6);ctx.stroke();
+    if(go){ctx.fillStyle=FG;for(let i=0;i<3;i++){const ph=(t*1.8+i*.33)%1;ctx.globalAlpha=1-ph;ctx.beginPath();ctx.arc(cx+4+ph*12+i*2,cy-g*(4+ph*10-ph*ph*12),1.4,0,6.2832);ctx.fill()}ctx.globalAlpha=1}}
+}
 function drawArrows(){
   // moving screen: little arrows at the left edge, they pulse and get stronger when it's about to catch you
   if(scrollX!==null&&(state==='play'||state==='rescue')){const near=Math.max(0,Math.min(1,1-(P.x-camX)/(viewW*.35)));
@@ -1419,7 +1434,6 @@ function render(){
   ctx.lineCap='round';ctx.lineJoin='round';
   // building up: the line draws itself in from the left
   const building=state!=='menu'&&BT<BUILD_LINE;ctx.save();if(building){const q=Math.min(1,BT/BUILD_LINE),e=1-Math.pow(1-q,2.2);ctx.beginPath();ctx.rect(camX-60,camY-2000,(viewW+120)*e,4000);ctx.clip()}
-  if(!DARK)drawArrows();
   const vx0=camX-40,vx1=camX+viewW+40;
   // the line
   ctx.strokeStyle=FG;ctx.lineWidth=LW;
@@ -1503,12 +1517,15 @@ function render(){
   ctx.strokeStyle=FG;ctx.lineWidth=LW;for(const d of drops){ctx.beginPath();ctx.ellipse(d.x,d.y,d.r*.85,d.r*(1+Math.min(.5,Math.abs(d.vy)/1600)),0,0,6.2832);ctx.stroke()}
   if(rescue){const r=rescue,a=r.t>2.3?Math.max(0,1-(r.t-2.3)/.3):1,gc=r.t>1.1?r.to.g:P.g;ctx.globalAlpha=a;ctx.strokeStyle=FG;ctx.lineJoin='round';ctx.lineCap='round';
     const x=r.cx,y=r.cy;
-    // the fishing line with a hook at the end
-    if(r.len>2){ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(x,y+gc*6);ctx.quadraticCurveTo((x+r.hx)/2+3,(y+r.hy)/2,r.hx,r.hy);ctx.stroke();
-      ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(r.hx,r.hy);ctx.lineTo(r.hx,r.hy+gc*7);ctx.arc(r.hx-3,r.hy+gc*7,3,0,Math.PI,gc<0);ctx.lineTo(r.hx-6,r.hy+gc*5);ctx.stroke()}
+    // a twisted rope; you just hang at its end
+    if(r.len>2){const x0=x,y0=y+gc*6,cx2=(x+r.hx)/2+3,cy2=(y+r.hy)/2,x1=r.hx,y1=r.hy,n=Math.max(6,Math.round(r.len/3)),A=[],B=[];
+      for(let i=0;i<=n;i++){const u=i/n,v=1-u,px=v*v*x0+2*v*u*cx2+u*u*x1,py=v*v*y0+2*v*u*cy2+u*u*y1,dx=2*v*(cx2-x0)+2*u*(x1-cx2),dy=2*v*(cy2-y0)+2*u*(y1-cy2),m=Math.hypot(dx,dy)||1,nx=-dy/m,ny=dx/m,w=1.3*Math.sin(i*1.25);
+        A.push([px+nx*w,py+ny*w]);B.push([px-nx*w,py-ny*w])}
+      ctx.lineWidth=1.5;for(const S of[A,B]){ctx.beginPath();S.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.stroke()}
+}
     // a little cloud: bumps on top, flat underneath
     ctx.lineWidth=LW;ctx.save();ctx.translate(x,y);ctx.scale(1,gc>0?1:-1);ctx.beginPath();ctx.moveTo(-22,6);ctx.arc(-14,0,8,Math.PI*.75,Math.PI*1.5);ctx.arc(-2,-5,10,Math.PI*1.15,Math.PI*1.9);ctx.arc(12,-1,8,Math.PI*1.4,Math.PI*.2);ctx.lineTo(20,6);ctx.closePath();ctx.stroke();ctx.restore();
-    ctx.lineWidth=2;for(let i=0;i<3;i++){const px=x-(r.t<.5?1:(r.to.x>r.fx?1:-1))*(26+i*9),pa=(t*3+i)%1;ctx.globalAlpha=a*(1-pa)*.6;ctx.beginPath();ctx.arc(px,y+3,2+pa*3,0,6.2832);ctx.stroke()}ctx.globalAlpha=1}
+    ctx.globalAlpha=1}
   if(state!=='menu'&&state!=='build')drawChar();
   if(lava&&state!=='menu'){const L=lava,top=L.y,bot=camY+VIEW_H+40,dt=dtFrame;
     if(top<bot){
@@ -1521,8 +1538,9 @@ function render(){
       ctx.strokeStyle=BG;ctx.lineWidth=1.4;for(const q of L.bub)if(!q.pop&&q.d>2){ctx.beginPath();ctx.arc(q.x,top+q.d,q.r,0,6.2832);ctx.stroke()}
       ctx.fillStyle=FG;for(const d of L.spit){d.t+=dt;d.vy+=700*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;ctx.beginPath();ctx.arc(d.x,d.y,1.8,0,6.2832);ctx.fill()}L.spit=L.spit.filter(d=>d.y<top+4&&d.t<2)}
     else{const d=top-(camY+VIEW_H);if(d<320){const a=(1-d/320)*.5*(.8+.2*Math.sin(t*5));ctx.fillStyle=FG;for(let i=0;i<8;i++){ctx.globalAlpha=a*(i+1)/8;ctx.fillRect(camX-40,camY+VIEW_H-24+i*3,viewW+80,3)}ctx.globalAlpha=1}}}
-  if(DARK){ctx.setTransform(k,0,0,k,-(camX+sx)*k,-(camY+sy)*k);drawDark();drawArrows()}   // the dark covers everything, the door too
+  if(DARK){ctx.setTransform(k,0,0,k,-(camX+sx)*k,-(camY+sy)*k);drawDark()}   // the dark covers everything, the door too
   ctx.restore();
+  if(scrollX!==null&&state!=='menu')drawWave();
   // screen space: a white flash when you get zapped
   if(flash>0){ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=Math.min(.85,flash*3);ctx.fillStyle=FG;ctx.fillRect(0,0,cv.width,cv.height);ctx.globalAlpha=1}
   // screen space: joystick and first-level hints
