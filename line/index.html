@@ -1384,11 +1384,11 @@ function bez(P0,P1,P2,P3,n,out,first){for(let i=first?0:1;i<=n;i++){const u=i/n,
 // lip throws (0..1). Like the sketch: a thick C-shaped wall at the left edge, its back sweeping off the screen, the hollow
 // face curving out to a toe in the water, and on top a heavy lip that ends in a round roll
 function waveShape(H,k,c){
-  const u=H,O=[],rx=.2*u*k,ry=(.34+.012*Math.sin(t*2.3))*u,cx=rx,ch=.39*u,f=(.44+.05*c)*u*k,fd=.03*c*u;
+  const u=H,O=[],rx=.2*u,ry=.34*u,cx=rx,ch=.39*u,f=.44*u,fd=0;   // a fixed shape: it only moves as a whole (see drawWave)
   O.push([-1.3*u,-6],[-1.3*u,.32*u]);
   bez([-1.3*u,.32*u],[-.55*u,.5*u],[-.3*u,.98*u],[-.02*u,u],18,O);                     // the back, up to the crest
-  const r=(.085+.008*Math.sin(t*3.4))*u,rcx=f-r,rch=.8*u-fd;   // the roll: a round curl at the end of the lip
-  bez([-.02*u,u],[.15*u*k,1.02*u],[rcx-.1*u,rch+r],[rcx,rch+r],14,O);                    // over the top to the roll
+  const r=.085*u,rcx=f-r,rch=.8*u-fd;   // the roll: a round curl at the end of the lip
+  bez([-.02*u,u],[.15*u,1.02*u],[rcx-.1*u,rch+r],[rcx,rch+r],14,O);                    // over the top to the roll
   for(let i=1;i<=18;i++){const a=Math.PI/2-(Math.PI*2*(200/360))*i/18;O.push([rcx+r*Math.cos(a),rch+r*Math.sin(a)])}   // round it, tucking back in
   // the hollow: a round C, from under the lip all the way round to the bottom
   const a0=72*Math.PI/180,a1=Math.PI*1.5,m=30;for(let i=0;i<=m;i++){const a=a0+(a1-a0)*i/m;O.push([cx+rx*Math.cos(a),ch+ry*Math.sin(a)])}
@@ -1401,15 +1401,15 @@ function drawWave(){
   if(state==='play'||state==='win'||state==='rescue'||state==='build')waveRise=Math.min(1,waveRise+dt*.8);
   const rise=waveRise*waveRise*(3-2*waveRise),Wy=seaY??camY+VIEW_H-22,top=Wy-190;   // the sea stays put in the level; the wave is about two thirds of the screen high
   // the curl breathes: it surges with the push, and every few seconds the lip throws out further and lower
-  const th=.5+.5*Math.sin(t*1.25),c=th*th*(3-2*th),H=Math.max(10,(Wy-top+4*Math.sin(t*1.1)-2*c)*rise),k=1+.06*Math.sin(t*2.1+.5);
+  const th=.5+.5*Math.sin(t*1.25),c=th*th*(3-2*th),H=Math.max(10,(Wy-top)*rise),k=1;
   // the surface: little ripples run toward the wave (it sucks the water in), and right in front of it the water draws down
-  if(go&&rise>.5){waveSwT-=dt;if(waveSwT<=0){waveSwT=.9+Math.random()*.5;waveSw.push({x:FX+40,t:0,a:4+Math.random()*2.5})}}
+  if(go&&rise>.5){waveSwT-=dt;if(waveSwT<=0){waveSwT=.9+Math.random()*.5;waveSw.push({x:FX+H*.66,t:0,a:4+Math.random()*2.5})}}
   for(const q of waveSw){q.t+=dt;q.x+=(115+scrollV)*dt}waveSw=waveSw.filter(q=>q.t<3.2&&q.x<camX+viewW+80);
-  const surf=x=>{const d=(x-FX-46)/20;let y=Wy+1.6*Math.sin(x*.06-t*2.4)+1.1*Math.sin(x*.15-t*3.7)+(4.5*rise+1.5*c)*Math.exp(-d*d);
+  const surf=x=>{const d=(x-FX-H*.66)/26;let y=Wy+1.6*Math.sin(x*.06-t*2.4)+1.1*Math.sin(x*.15-t*3.7)-(5*rise+1.5*c)*Math.exp(-d*d);   // a hump just past the foot of the wave, like in the drawing
     for(const q of waveSw){const u=(x-q.x)/(16+q.t*6);if(u>-3&&u<3)y-=q.a*Math.max(0,1-q.t/3.2)*Math.min(1,q.t*3)*Math.exp(-u*u)*(1-.35*u)}   // a swell, a little steeper in front
     return y};
-  const S=waveShape(H,k,c),wp=([x,h])=>{const e=Math.min(1,Math.max(0,h)/40),wob=e*(1.6*Math.sin(h*.055-t*3.1)+.9*Math.sin(h*.13+t*4.3));   // the water in the wall keeps moving
-    return[FX+x+wob,surf(FX+x)*(1-e)+Wy*e-h+e*.8*Math.sin(x*.08+t*2.7)]};
+  const S=waveShape(H,k,c),sk=.07*Math.sin(t*1.3)+.03*c,sx=1+.04*Math.sin(t*1.1+.7),sy=1+.03*Math.sin(t*1.7+1);   // the curl itself only moves as a whole: it leans forward and back, stretches and squashes a little
+  const wp=([x0,h0])=>{const h=h0*sy,x=x0*sx+sk*Math.max(0,h0),e=Math.min(1,Math.max(0,h)/40);return[FX+x,surf(FX+x)*(1-e)+Wy*e-h]};
   const O=S.O.map(wp),x0=camX-60,x1=camX+viewW+60,bot=Math.max(Wy,camY+VIEW_H)+60;
   // what the wave has rolled over is gone: behind it there is only sky and water
   ctx.fillStyle=BG;ctx.beginPath();ctx.moveTo(x0,Wy+8);O.slice(0,S.crest+1).forEach(q=>ctx.lineTo(q[0],q[1]));ctx.lineTo(O[S.crest][0],camY-80);ctx.lineTo(x0,camY-80);ctx.closePath();ctx.fill();
@@ -1423,7 +1423,7 @@ function drawWave(){
   // spray thrown off the lip as it pitches, and fine mist blown back off the crest
   const crW=O[S.crest],[rx0,rh0,rr0]=S.roll,rollTop=wp([rx0,rh0+rr0+4]);
   // like the lava: little drops spat up out of the top of the roll, arcing up and falling back
-  if(rise>.6&&Math.random()<dt*(5+5*c)){const n=1+(Math.random()<.4?2:0);for(let i=0;i<n;i++)waveSpit.push({x:rollTop[0]+(Math.random()-.5)*14,y:rollTop[1],vx:scrollV+(Math.random()-.2)*70,vy:-110-Math.random()*150,r:1.6+Math.random()*1.4})}
+  if(rise>.6&&Math.random()<dt*(1.2+1.5*c)){const n=1+(Math.random()<.3?1:0);for(let i=0;i<n;i++)waveSpit.push({x:rollTop[0]+(Math.random()-.5)*14,y:rollTop[1],vx:scrollV+(Math.random()-.2)*70,vy:-110-Math.random()*150,r:1.6+Math.random()*1.4})}
   ctx.fillStyle=FG;
   for(const d of waveSpit){d.vy+=700*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;const st=Math.min(1.6,Math.abs(d.vy)/400);ctx.beginPath();ctx.ellipse(d.x,d.y,d.r*.9,d.r*(1+st*.25),0,0,6.2832);ctx.fill()}
   waveSpit=waveSpit.filter(d=>{if(d.y<surf(d.x))return d.x<x1+40;for(let i=0;i<2;i++)waveMist.push({x:d.x,y:surf(d.x),vx:(Math.random()-.5)*50,vy:-40-Math.random()*50,r:.8,t:0,life:.4,gr:400});return false});
