@@ -1389,9 +1389,10 @@ function waveShape(H,k,c){
   bez([-1.3*u,.32*u],[-.55*u,.5*u],[-.3*u,.98*u],[-.02*u,u],18,O);                     // the back, up to the crest
   const r=.085*u,rcx=f-r,rch=.8*u-fd;   // the roll: a round curl at the end of the lip
   bez([-.02*u,u],[.15*u,1.02*u],[rcx-.1*u,rch+r],[rcx,rch+r],14,O);                    // over the top to the roll
-  for(let i=1;i<=18;i++){const a=Math.PI/2-(Math.PI*2*(200/360))*i/18;O.push([rcx+r*Math.cos(a),rch+r*Math.sin(a)])}   // round it, tucking back in
+  for(let i=1;i<=18;i++){const a=Math.PI/2-(Math.PI*2*(185/360))*i/18;O.push([rcx+r*Math.cos(a),rch+r*Math.sin(a)])}   // round it
+  {const e=O[O.length-1],ca=80*Math.PI/180,C0=[cx+rx*Math.cos(ca),ch+ry*Math.sin(ca)];bez(e,[e[0]-.035*u,e[1]-.002*u],[C0[0]+.035*u,C0[1]-.006*u],C0,8,O)}   // and run smoothly into the hollow
   // the hollow: a round C, from under the lip all the way round to the bottom
-  const a0=72*Math.PI/180,a1=Math.PI*1.5,m=30;for(let i=0;i<=m;i++){const a=a0+(a1-a0)*i/m;O.push([cx+rx*Math.cos(a),ch+ry*Math.sin(a)])}
+  const a0=80*Math.PI/180,a1=Math.PI*1.5,m=30;for(let i=1;i<=m;i++){const a=a0+(a1-a0)*i/m;O.push([cx+rx*Math.cos(a),ch+ry*Math.sin(a)])}
   bez([cx,ch-ry],[cx+.1*u,ch-ry],[cx+.15*u,0],[cx+.3*u,-2],10,O);                      // and out along the toe into the sea
   let crest=0,lip=0;O.forEach((q,i)=>{if(q[1]>O[crest][1])crest=i;if(q[0]>O[lip][0])lip=i});
   return{O,crest,lip:O[lip],roll:[rcx,rch,r],top:O[crest]}
