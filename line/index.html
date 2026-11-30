@@ -1591,8 +1591,7 @@ function render(){
       ctx.fillStyle=FG;for(const d of L.spit){d.t+=dt;d.vy+=700*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;ctx.beginPath();ctx.arc(d.x,d.y,1.8,0,6.2832);ctx.fill()}L.spit=L.spit.filter(d=>d.y<top+4&&d.t<2)}
     else{const d=top-(camY+VIEW_H);if(d<320){const a=(1-d/320)*.5*(.8+.2*Math.sin(t*5));ctx.fillStyle=FG;for(let i=0;i<8;i++){ctx.globalAlpha=a*(i+1)/8;ctx.fillRect(camX-40,camY+VIEW_H-24+i*3,viewW+80,3)}ctx.globalAlpha=1}}}
   const waveOn=scrollX!==null&&state!=='menu';
-  if(DARK){ctx.setTransform(k,0,0,k,-(camX+sx)*k,-(camY+sy)*k);if(waveOn)drawWave();drawDark();   // the dark covers everything, the door too
-    if(waveOn&&wavePaths){ctx.globalAlpha=.07;ctx.fillStyle=FG;for(const p of wavePaths)ctx.fill(p);ctx.globalAlpha=1}}   // night at sea: just a hint of the wave outside your light
+  if(DARK){ctx.setTransform(k,0,0,k,-(camX+sx)*k,-(camY+sy)*k);if(waveOn)drawWave();drawDark();   // the dark covers everything, the door too}   // night at sea: the wave is as dark as everything else, only your light shows it
   ctx.restore();
   if(waveOn&&!DARK)drawWave();
   // screen space: a white flash when you get zapped
