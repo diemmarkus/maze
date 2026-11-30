@@ -503,7 +503,7 @@ function setTheme(n){
 
 /* ---------- level generator ---------- */
 function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
-let plats=[],spikes=[],sparks=[],cps=[],goal=null,killY=400,levelN=1;
+let plats=[],spikes=[],sparks=[],cps=[],goal=null,killY=400,levelN=1,seaY=null;
 function mkPlat(pts,solid,mv){return{pts,solid,mv:mv||null,ox:0,oy:0,dx:0,dy:0}}
 const isFib=n=>{let a=1,b=2;while(a<n)[a,b]=[b,a+b];return a===n};   // 1 2 3 5 8 13 21 34 55 … get the secret door
 function gen(n){
@@ -522,8 +522,8 @@ function gen(n){
   const INTRO={stairs:2,spikes:3,floats:4,shark:5,mover:6,sand:7,eyes:8,ghost:9,flip:10,water:11,wire:12,birds:13};
   const base={flat:1.5,slope:3,step:2.2,stairs:1,gap:3,spikes:2.2,flip:1.3,shark:1.4,floats:1.4,mover:1.2,eyes:1.5,sand:1.3,ghost:1,water:1.2,wire:1.3,birds:1.3},W={};
   for(const k in base)W[k]=n>=(INTRO[k]||1)?base[k]:0;
-  const LAVA=n>=51&&n%50===1,VS=LAVA?.25:1;   // lava levels stay nearly flat, so the lava is always right under you
-  if(LAVA){W.slope=W.step=W.stairs=0}
+  const LAVA=n>=51&&n%50===1,SEA=n%10===0,VS=LAVA||SEA?.25:1;   // lava and wave levels stay nearly flat, so the lava / the sea is always right under you
+  if(LAVA||SEA){W.slope=W.step=W.stairs=0}
   const fresh=Object.keys(INTRO).find(k=>INTRO[k]===n),freshAt=[.18,.45,.72];let freshN=0;
   const pick=last=>{let tot=0;for(const k in W)if(k!==last)tot+=W[k];let r=R()*tot;for(const k in W){if(k===last)continue;if((r-=W[k])<0)return k}return 'flat'};
   let last='';
@@ -611,7 +611,7 @@ function gen(n){
   while(sparks.length<3){const f=fl[(sparks.length*7+3)%fl.length];sparks.push({x:f[0],y:f[1]-f[2]*60,got:false,pop:0})}
   secret=null;{const R2=rng(n*31+7);if(isFib(n)){const y=245+R2()*35,x0=-885,pl=mkPlat([[x0,y],[x0+70,y]],true);plats.push(pl);secret={x:x0+36,y,p:pl}}}   // only a late double jump from the very edge gets there
   let maxY=-1e9,minY=1e9;for(const p of plats){const a=p.mv?p.mv.amp:0;p.x0=p.pts[0][0]-a;p.x1=p.pts[p.pts.length-1][0]+a;p.lo=-1e9;p.hi=1e9;
-    for(const q of p.pts){maxY=Math.max(maxY,q[1]);minY=Math.min(minY,q[1]);p.lo=Math.max(p.lo,q[1]);p.hi=Math.min(p.hi,q[1])}}killY=maxY+300;killTop=minY-300;
+    for(const q of p.pts){maxY=Math.max(maxY,q[1]);minY=Math.min(minY,q[1]);p.lo=Math.max(p.lo,q[1]);p.hi=Math.min(p.hi,q[1])}}killY=maxY+300;killTop=minY-300;seaY=n%10===0?maxY+48:null;   // wave levels: the sea lies a little below the lowest bit of line
 }
 
 /* ---------- physics ----------
@@ -1398,7 +1398,7 @@ function waveShape(H,k,c){
 function drawWave(){
   const go=state==='play'&&scrollWait<=0,dt=dtFrame,g=P.g,s1=Math.sin(t*1.7),FX=scrollX+WAVE+s1*5;
   if(state==='play'||state==='win'||state==='rescue'||state==='build')waveRise=Math.min(1,waveRise+dt*.8);
-  const rise=waveRise*waveRise*(3-2*waveRise),Wy=camY+VIEW_H-22,top=Wy-(Wy-camY)*.68;   // about two thirds of the screen high
+  const rise=waveRise*waveRise*(3-2*waveRise),Wy=seaY??camY+VIEW_H-22,top=Wy-190;   // the sea stays put in the level; the wave is about two thirds of the screen high
   // the curl breathes: it surges with the push, and every few seconds the lip throws out further and lower
   const th=.5+.5*Math.sin(t*1.25),c=th*th*(3-2*th),H=Math.max(10,(Wy-top+4*Math.sin(t*1.1)-2*c)*rise),k=1+.06*Math.sin(t*2.1+.5);
   // the surface: little ripples run toward the wave (it sucks the water in), and right in front of it the water draws down
@@ -1409,7 +1409,7 @@ function drawWave(){
     return y};
   const S=waveShape(H,k,c),wp=([x,h])=>{const e=Math.min(1,Math.max(0,h)/40),wob=e*(1.6*Math.sin(h*.055-t*3.1)+.9*Math.sin(h*.13+t*4.3));   // the water in the wall keeps moving
     return[FX+x+wob,surf(FX+x)*(1-e)+Wy*e-h+e*.8*Math.sin(x*.08+t*2.7)]};
-  const O=S.O.map(wp),x0=camX-60,x1=camX+viewW+60,bot=camY+VIEW_H+60;
+  const O=S.O.map(wp),x0=camX-60,x1=camX+viewW+60,bot=Math.max(Wy,camY+VIEW_H)+60;
   // what the wave has rolled over is gone: behind it there is only sky and water
   ctx.fillStyle=BG;ctx.beginPath();ctx.moveTo(x0,Wy+8);O.slice(0,S.crest+1).forEach(q=>ctx.lineTo(q[0],q[1]));ctx.lineTo(O[S.crest][0],camY-80);ctx.lineTo(x0,camY-80);ctx.closePath();ctx.fill();
   // the water
