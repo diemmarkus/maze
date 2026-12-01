@@ -861,7 +861,7 @@ function update(dt){
     return}
   // the moving screen: once it catches you at its left edge, it pushes you along (if a wall is in the way, it waits)
   if(scrollX!==null){scrollWait-=dt;if(scrollWait<=0)scrollX=Math.min(scrollX+scrollV*dt,goal.x-viewW*.6);
-    if(P.x<scrollX+12){const nx=scrollX+12;if(wallAt(nx,P.y))scrollX=P.x-12;else{P.x=nx;P.vx=Math.max(P.vx,0)}}}
+    if(P.x<scrollX+PIXB+14){const nx=scrollX+PIXB+14;if(wallAt(nx,P.y))scrollX=P.x-PIXB-14;else{P.x=nx;P.vx=Math.max(P.vx,0)}}}
   const g=P.g;
   if(P.intro&&P.ground){P.intro=false;INVgo=true}   // landed: the inverted colours fade back by themselves
   const dir=joy.id!==null?joyDir():keys.r-keys.l;
@@ -1370,6 +1370,23 @@ function drawSoul(){
   ctx.beginPath();ctx.arc(x,y,6,Math.PI*.15,Math.PI*.85,true);ctx.bezierCurveTo(x-7,y+9,x-2+Math.sin(ph)*3,y+12,x+Math.sin(ph+1)*4,y+18);ctx.moveTo(x+5.7,y+2);ctx.bezierCurveTo(x+6,y+8,x+3,y+10,x+Math.sin(ph+1)*4,y+18);ctx.stroke();
   ctx.beginPath();ctx.arc(x-2.2,y-1,.9,0,6.2832);ctx.arc(x+2.2,y-1,.9,0,6.2832);ctx.fill();ctx.restore();
 }
+
+// moving-screen levels: at the left edge the line breaks up into bigger and bigger pixels, and loose pixels
+// are shoved forward along the line - the edge pushes everything (you too) ahead of it
+const PIXB=40;let pixBits=[];
+function pixelEdge(){
+  const k=DPR*K,x1=scrollX+PIXB,x0=camX-10;if(x1<=camX)return;
+  ctx.save();ctx.setTransform(k,0,0,k,-camX*k,-camY*k);
+  ctx.fillStyle=BG;ctx.fillRect(x0,camY-20,x1-x0,VIEW_H+40);   // whatever was here is gone…
+  const sizes=[8,6,4.5,3.2],n=sizes.length,w=(x1-x0)/n;ctx.fillStyle=FG;
+  for(const p of plats)for(let i=0;i<n;i++){const b=sizes[i],a=x0+i*w,e=a+w;   // …and the line is left as blocks
+    for(let x=Math.floor(a/b)*b;x<e;x+=b){const f=floorAt(p,x+b/2);if(f===null)continue;const h=(Math.sin(x*1.7+Math.floor(t*6))>.86-.12*i)?0:1;if(!h)continue;
+      ctx.fillRect(Math.max(a,x),Math.round(f/b)*b-b/2,Math.min(b,e-x,x+b-a),b)}}
+  const go=state==='play'&&scrollWait<=0,dt=dtFrame;
+  if(go)for(const p of plats){const f=floorAt(p,x1);if(f===null||f<camY-20||f>camY+VIEW_H+20)continue;if(Math.random()<dt*10)pixBits.push({x:x1,y:f+(Math.random()-.5)*6,vx:scrollV+40+Math.random()*60,s:2+Math.random()*2.5,t:0})}
+  for(const q of pixBits){q.t+=dt;q.x+=q.vx*dt;q.vx*=1-2.2*dt;ctx.globalAlpha=Math.max(0,1-q.t/.7);ctx.fillRect(q.x-q.s/2,q.y-q.s/2,q.s,q.s)}ctx.globalAlpha=1;
+  pixBits=pixBits.filter(q=>q.t<.7);ctx.restore();
+}
 function drawArrows(){
   // moving screen: little arrows at the left edge, they pulse and get stronger when it's about to catch you
   if(scrollX!==null&&(state==='play'||state==='rescue')){const near=Math.max(0,Math.min(1,1-(P.x-camX)/(viewW*.35)));
@@ -1419,7 +1436,6 @@ function render(){
   ctx.lineCap='round';ctx.lineJoin='round';
   // building up: the line draws itself in from the left
   const building=state!=='menu'&&BT<BUILD_LINE;ctx.save();if(building){const q=Math.min(1,BT/BUILD_LINE),e=1-Math.pow(1-q,2.2);ctx.beginPath();ctx.rect(camX-60,camY-2000,(viewW+120)*e,4000);ctx.clip()}
-  if(!DARK)drawArrows();
   const vx0=camX-40,vx1=camX+viewW+40;
   // the line
   ctx.strokeStyle=FG;ctx.lineWidth=LW;
@@ -1524,8 +1540,9 @@ function render(){
       ctx.strokeStyle=BG;ctx.lineWidth=1.4;for(const q of L.bub)if(!q.pop&&q.d>2){ctx.beginPath();ctx.arc(q.x,top+q.d,q.r,0,6.2832);ctx.stroke()}
       ctx.fillStyle=FG;for(const d of L.spit){d.t+=dt;d.vy+=700*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;ctx.beginPath();ctx.arc(d.x,d.y,1.8,0,6.2832);ctx.fill()}L.spit=L.spit.filter(d=>d.y<top+4&&d.t<2)}
     else{const d=top-(camY+VIEW_H);if(d<320){const a=(1-d/320)*.5*(.8+.2*Math.sin(t*5));ctx.fillStyle=FG;for(let i=0;i<8;i++){ctx.globalAlpha=a*(i+1)/8;ctx.fillRect(camX-40,camY+VIEW_H-24+i*3,viewW+80,3)}ctx.globalAlpha=1}}}
-  if(DARK){ctx.setTransform(k,0,0,k,-(camX+sx)*k,-(camY+sy)*k);drawDark();drawArrows()}   // the dark covers everything, the door too
+  if(DARK){ctx.setTransform(k,0,0,k,-(camX+sx)*k,-(camY+sy)*k);drawDark()}   // the dark covers everything, the door too
   ctx.restore();
+  if(scrollX!==null&&state!=='menu')pixelEdge();
   // screen space: a white flash when you get zapped
   if(flash>0){ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=Math.min(.85,flash*3);ctx.fillStyle=FG;ctx.fillRect(0,0,cv.width,cv.height);ctx.globalAlpha=1}
   // screen space: joystick and first-level hints
