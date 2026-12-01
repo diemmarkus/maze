@@ -495,7 +495,6 @@ function setTheme(n){
   BG=hslHex(h,36,19);FG=hslHex(h,72,77);
   DARK=n%8===0&&n>=16;if(DARK){BG='#161616';FG='#d2d2d2'}
   if(n>=51&&n%50===1){BG='#2b0b05';FG='#ff6a2b'}   // lava levels: orange-red   // the end of each round of colours: grey, and dark
-  if(n%10===0&&!DARK){BG='#0b2747';FG='#7cc8ff'}   // the wave levels: ocean blue; the ones that are also dark (40, 80, …) stay black and white, the wave hidden in the night
   if(n===42)[BG,FG]=[FG,BG];   // the answer: everything the other way round
   const r=document.documentElement.style;r.setProperty('--bg',BG);r.setProperty('--fg',FG);
   document.querySelector('meta[name=theme-color]').setAttribute('content',BG);
@@ -503,7 +502,7 @@ function setTheme(n){
 
 /* ---------- level generator ---------- */
 function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
-let plats=[],spikes=[],sparks=[],cps=[],goal=null,killY=400,levelN=1,seaY=null;
+let plats=[],spikes=[],sparks=[],cps=[],goal=null,killY=400,levelN=1;
 function mkPlat(pts,solid,mv){return{pts,solid,mv:mv||null,ox:0,oy:0,dx:0,dy:0}}
 const isFib=n=>{let a=1,b=2;while(a<n)[a,b]=[b,a+b];return a===n};   // 1 2 3 5 8 13 21 34 55 … get the secret door
 function gen(n){
@@ -522,8 +521,8 @@ function gen(n){
   const INTRO={stairs:2,spikes:3,floats:4,shark:5,mover:6,sand:7,eyes:8,ghost:9,flip:10,water:11,wire:12,birds:13};
   const base={flat:1.5,slope:3,step:2.2,stairs:1,gap:3,spikes:2.2,flip:1.3,shark:1.4,floats:1.4,mover:1.2,eyes:1.5,sand:1.3,ghost:1,water:1.2,wire:1.3,birds:1.3},W={};
   for(const k in base)W[k]=n>=(INTRO[k]||1)?base[k]:0;
-  const LAVA=n>=51&&n%50===1,SEA=n%10===0,VS=LAVA||SEA?.25:1;   // lava and wave levels stay nearly flat, so the lava / the sea is always right under you
-  if(LAVA||SEA){W.slope=W.step=W.stairs=0}
+  const LAVA=n>=51&&n%50===1,VS=LAVA?.25:1;   // lava levels stay nearly flat, so the lava is always right under you
+  if(LAVA){W.slope=W.step=W.stairs=0}
   const fresh=Object.keys(INTRO).find(k=>INTRO[k]===n),freshAt=[.18,.45,.72];let freshN=0;
   const pick=last=>{let tot=0;for(const k in W)if(k!==last)tot+=W[k];let r=R()*tot;for(const k in W){if(k===last)continue;if((r-=W[k])<0)return k}return 'flat'};
   let last='';
@@ -611,7 +610,7 @@ function gen(n){
   while(sparks.length<3){const f=fl[(sparks.length*7+3)%fl.length];sparks.push({x:f[0],y:f[1]-f[2]*60,got:false,pop:0})}
   secret=null;{const R2=rng(n*31+7);if(isFib(n)){const y=245+R2()*35,x0=-885,pl=mkPlat([[x0,y],[x0+70,y]],true);plats.push(pl);secret={x:x0+36,y,p:pl}}}   // only a late double jump from the very edge gets there
   let maxY=-1e9,minY=1e9;for(const p of plats){const a=p.mv?p.mv.amp:0;p.x0=p.pts[0][0]-a;p.x1=p.pts[p.pts.length-1][0]+a;p.lo=-1e9;p.hi=1e9;
-    for(const q of p.pts){maxY=Math.max(maxY,q[1]);minY=Math.min(minY,q[1]);p.lo=Math.max(p.lo,q[1]);p.hi=Math.min(p.hi,q[1])}}killY=maxY+300;killTop=minY-300;seaY=n%10===0?maxY+48:null;   // wave levels: the sea lies a little below the lowest bit of line
+    for(const q of p.pts){maxY=Math.max(maxY,q[1]);minY=Math.min(minY,q[1]);p.lo=Math.max(p.lo,q[1]);p.hi=Math.min(p.hi,q[1])}}killY=maxY+300;killTop=minY-300;
 }
 
 /* ---------- physics ----------
@@ -648,7 +647,7 @@ function startLevel(n){
   spawn={x:40,y:0,g:1};placeAt(40,0,1);P.face=1;P.win=0;
   camX=P.x-viewW*.35;camY=P.y-VIEW_H*.6;
   // every 10th level the screen keeps moving on: slowly, but it doesn't wait for you
-  scrollX=n%10===0?camX:null;waveRise=0;waveG=null;waveSw=[];waveSpit=[];waveMist=[];waveFlow=[];waveCur=[];waveBub=[];scrollV=Math.min(SPEED*.5,goal.x/parTime());scrollWait=1.5;
+  scrollX=n%10===0?camX:null;scrollV=Math.min(SPEED*.5,goal.x/parTime());scrollWait=1.5;
   hintMoved=hintJumped=false;touchedEarly=false;
   if(robot&&robot.follow){robot.x=P.x-34;robot.y=P.y;robot.g=P.g}
   updateHud();
@@ -743,7 +742,7 @@ function respawn(){respawnEat();P.zapped=0;
   for(const f of flips)f.used=0;
   for(const k of sharks)k.rise=0;
   placeAt(spawn.x,spawn.y,spawn.g);camX=P.x-viewW*.38;camY=P.y-VIEW_H*(P.g>0?.6:.4);state='play';
-  if(scrollX!==null){scrollX=camX;scrollWait=1.5;waveRise=0;waveG=null}
+  if(scrollX!==null){scrollX=camX;scrollWait=1.5}
   if(robot&&robot.follow){robot.x=P.x-34;robot.y=P.y;robot.g=P.g}
   if(lava){lava.t=0;lava.y=lava.y0}
   state='build';BT=0;
@@ -862,9 +861,7 @@ function update(dt){
     return}
   // the moving screen: once it catches you at its left edge, it pushes you along (if a wall is in the way, it waits)
   if(scrollX!==null){scrollWait-=dt;if(scrollWait<=0)scrollX=Math.min(scrollX+scrollV*dt,goal.x-viewW*.6);
-    const FX=scrollX+WAVE+Math.sin(t*1.7)*5;let reach=25;
-    if(waveG){const G=waveG,i=Math.max(0,Math.min(G.prof.length-1,Math.round((G.Wy-(P.y-P.g*9))/G.B)));reach=Math.max(-20,G.prof[i])+9}   // the face, the roof of the barrel or the lip, whatever is at your height
-    const wf=FX+reach;if(P.x<wf){const nx=wf;if(wallAt(nx,P.y))scrollX=P.x-(wf-scrollX)-2;else{P.x=nx;P.vx=Math.max(P.vx,0)}}}
+    if(P.x<scrollX+12){const nx=scrollX+12;if(wallAt(nx,P.y))scrollX=P.x-12;else{P.x=nx;P.vx=Math.max(P.vx,0)}}}
   const g=P.g;
   if(P.intro&&P.ground){P.intro=false;INVgo=true}   // landed: the inverted colours fade back by themselves
   const dir=joy.id!==null?joyDir():keys.r-keys.l;
@@ -1373,70 +1370,6 @@ function drawSoul(){
   ctx.beginPath();ctx.arc(x,y,6,Math.PI*.15,Math.PI*.85,true);ctx.bezierCurveTo(x-7,y+9,x-2+Math.sin(ph)*3,y+12,x+Math.sin(ph+1)*4,y+18);ctx.moveTo(x+5.7,y+2);ctx.bezierCurveTo(x+6,y+8,x+3,y+10,x+Math.sin(ph+1)*4,y+18);ctx.stroke();
   ctx.beginPath();ctx.arc(x-2.2,y-1,.9,0,6.2832);ctx.arc(x+2.2,y-1,.9,0,6.2832);ctx.fill();ctx.restore();
 }
-
-// moving-screen levels: water fills the bottom of the screen (solid, in the line colour, like the lava) and at the left edge
-// it rears up into a gigantic, thin rip curl that reaches almost to the top of the screen. The lip throws forward and curls
-// back in, water streams up the face and over the lip, spray flies off, and the whole thing shoves you along
-const EDGE=16,WAVE=46;let wavePaths=null,waveSw=[],waveSwT=0,waveSpit=[],waveMist=[],waveFlow=[],waveCur=[],waveBub=[],waveG=null,waveWet=false,waveRise=0;
-function bez(P0,P1,P2,P3,n,out,first){for(let i=first?0:1;i<=n;i++){const u=i/n,v=1-u;
-  out.push([v*v*v*P0[0]+3*v*v*u*P1[0]+3*v*u*u*P2[0]+u*u*u*P3[0],v*v*v*P0[1]+3*v*v*u*P1[1]+3*v*u*u*P2[1]+u*u*u*P3[1]])}return out}
-// the wave in its own frame: x to the right from the deepest point of the face, h up from the water; c = how far the
-// lip throws (0..1). Like the sketch: a thick C-shaped wall at the left edge, its back sweeping off the screen, the hollow
-// face curving out to a toe in the water, and on top a heavy lip that ends in a round roll
-function waveShape(H,k,c){
-  const u=H,O=[],rx=.2*u,ry=.34*u,cx=rx,ch=.39*u,f=.44*u,fd=0;   // a fixed shape: it only moves as a whole (see drawWave)
-  O.push([-1.3*u,-6],[-1.3*u,.32*u]);
-  bez([-1.3*u,.32*u],[-.55*u,.5*u],[-.3*u,.98*u],[-.02*u,u],18,O);                     // the back, up to the crest
-  const r=.085*u,rcx=f-r,rch=.8*u-fd;   // the roll: a round curl at the end of the lip
-  bez([-.02*u,u],[.15*u,1.02*u],[rcx-.1*u,rch+r],[rcx,rch+r],14,O);                    // over the top to the roll
-  for(let i=1;i<=18;i++){const a=Math.PI/2-(Math.PI*2*(185/360))*i/18;O.push([rcx+r*Math.cos(a),rch+r*Math.sin(a)])}   // round it
-  {const e=O[O.length-1],ca=80*Math.PI/180,C0=[cx+rx*Math.cos(ca),ch+ry*Math.sin(ca)];bez(e,[e[0]-.035*u,e[1]-.002*u],[C0[0]+.035*u,C0[1]-.006*u],C0,8,O)}   // and run smoothly into the hollow
-  // the hollow: a round C, from under the lip all the way round to the bottom
-  const a0=80*Math.PI/180,a1=Math.PI*1.5,m=30;for(let i=1;i<=m;i++){const a=a0+(a1-a0)*i/m;O.push([cx+rx*Math.cos(a),ch+ry*Math.sin(a)])}
-  bez([cx,ch-ry],[cx+.1*u,ch-ry],[cx+.15*u,0],[cx+.3*u,-2],10,O);                      // and out along the toe into the sea
-  let crest=0,lip=0;O.forEach((q,i)=>{if(q[1]>O[crest][1])crest=i;if(q[0]>O[lip][0])lip=i});
-  return{O,crest,lip:O[lip],roll:[rcx,rch,r],top:O[crest]}
-}
-function drawWave(){
-  const go=state==='play'&&scrollWait<=0,dt=dtFrame,g=P.g,s1=Math.sin(t*1.7),FX=scrollX+WAVE+s1*5;
-  if(state==='play'||state==='win'||state==='rescue'||state==='build')waveRise=Math.min(1,waveRise+dt*.8);
-  const rise=waveRise*waveRise*(3-2*waveRise),Wy=seaY??camY+VIEW_H-22,top=Wy-190;   // the sea stays put in the level; the wave is about two thirds of the screen high
-  // the curl breathes: it surges with the push, and every few seconds the lip throws out further and lower
-  const th=.5+.5*Math.sin(t*1.25),c=th*th*(3-2*th),H=Math.max(10,(Wy-top)*rise),k=1;
-  // the surface: little ripples run toward the wave (it sucks the water in), and right in front of it the water draws down
-  if(go&&rise>.5){waveSwT-=dt;if(waveSwT<=0){waveSwT=.9+Math.random()*.5;waveSw.push({x:FX+H*.66,t:0,a:4+Math.random()*2.5})}}
-  for(const q of waveSw){q.t+=dt;q.x+=(115+scrollV)*dt}waveSw=waveSw.filter(q=>q.t<3.2&&q.x<camX+viewW+80);
-  const surf=x=>{const d=(x-FX-H*.66)/26;let y=Wy+1.6*Math.sin(x*.06-t*2.4)+1.1*Math.sin(x*.15-t*3.7)-(5*rise+1.5*c)*Math.exp(-d*d);   // a hump just past the foot of the wave, like in the drawing
-    for(const q of waveSw){const u=(x-q.x)/(16+q.t*6);if(u>-3&&u<3)y-=q.a*Math.max(0,1-q.t/3.2)*Math.min(1,q.t*3)*Math.exp(-u*u)*(1-.35*u)}   // a swell, a little steeper in front
-    return y};
-  const S=waveShape(H,k,c),sk=.07*Math.sin(t*1.3)+.03*c,sx=1+.04*Math.sin(t*1.1+.7),sy=1+.03*Math.sin(t*1.7+1);   // the curl itself only moves as a whole: it leans forward and back, stretches and squashes a little
-  const wp=([x0,h0])=>{const h=h0*sy,x=x0*sx+sk*Math.max(0,h0),e=Math.min(1,Math.max(0,h)/40);return[FX+x,surf(FX+x)*(1-e)+Wy*e-h]};
-  const O=S.O.map(wp),x0=camX-60,x1=camX+viewW+60,bot=Math.max(Wy,camY+VIEW_H)+60;
-  // what the wave has rolled over is gone: behind it there is only sky and water
-  ctx.fillStyle=BG;ctx.beginPath();ctx.moveTo(x0,Wy+8);O.slice(0,S.crest+1).forEach(q=>ctx.lineTo(q[0],q[1]));ctx.lineTo(O[S.crest][0],camY-80);ctx.lineTo(x0,camY-80);ctx.closePath();ctx.fill();
-  // the water
-  const sea=new Path2D();sea.moveTo(x0,bot);for(let x=x0;x<=x1;x+=4)sea.lineTo(x,surf(x));sea.lineTo(x1,bot);sea.closePath();ctx.fillStyle=FG;ctx.fill(sea);
-  // the curl: one solid body, outside up and over, inside back down to the water
-  const body=new Path2D();O.forEach((q,i)=>i?body.lineTo(q[0],q[1]):body.moveTo(q[0],q[1]));
-  for(let x=O[O.length-1][0];x>=O[0][0];x-=4)body.lineTo(x,surf(x)+3);body.closePath();ctx.fill(body);
-  ctx.strokeStyle=FG;ctx.lineWidth=1.5;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke(body);wavePaths=[sea,body];
-  ctx.strokeStyle=BG;ctx.lineWidth=1.3;
-  // spray thrown off the lip as it pitches, and fine mist blown back off the crest
-  const crW=O[S.crest],[rx0,rh0,rr0]=S.roll,rollTop=wp([rx0,rh0+rr0+4]);
-  // like the lava: little drops spat up out of the top of the roll, arcing up and falling back
-  if(rise>.6&&Math.random()<dt*(1.2+1.5*c)){const n=1+(Math.random()<.3?1:0);for(let i=0;i<n;i++)waveSpit.push({x:rollTop[0]+(Math.random()-.5)*14,y:rollTop[1],vx:scrollV+(Math.random()-.2)*70,vy:-110-Math.random()*150,r:1.6+Math.random()*1.4})}
-  ctx.fillStyle=FG;
-  for(const d of waveSpit){d.vy+=700*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;const st=Math.min(1.6,Math.abs(d.vy)/400);ctx.beginPath();ctx.ellipse(d.x,d.y,d.r*.9,d.r*(1+st*.25),0,0,6.2832);ctx.fill()}
-  waveSpit=waveSpit.filter(d=>{if(d.y<surf(d.x))return d.x<x1+40;for(let i=0;i<2;i++)waveMist.push({x:d.x,y:surf(d.x),vx:(Math.random()-.5)*50,vy:-40-Math.random()*50,r:.8,t:0,life:.4,gr:400});return false});
-  for(const m of waveMist){m.t+=dt;m.vy+=m.gr*dt;m.x+=m.vx*dt;m.y+=m.vy*dt;ctx.globalAlpha=Math.max(0,1-m.t/m.life);ctx.beginPath();ctx.arc(m.x,m.y,m.r,0,6.2832);ctx.fill()}
-  ctx.globalAlpha=1;waveMist=waveMist.filter(m=>m.t<m.life&&(m.gr<100||m.y<surf(m.x)+2));
-  // drop into the water and it splashes
-  if(state==='play'||state==='dead'){const sy=surf(P.x),wet=P.y>sy-1;if(wet&&!waveWet){for(let i=0;i<10;i++)waveSpit.push({x:P.x+(Math.random()-.5)*10,y:sy-1,vx:(Math.random()-.5)*160,vy:-150-Math.random()*200,r:1.1+Math.random()*1.2});sfx.bloop&&sfx.bloop()}waveWet=wet}
-  // how far the wave reaches at each height (it pushes you along from there)
-  const prof=[],B=4,nb=Math.ceil((H+20)/B);for(let i=0;i<=nb;i++)prof.push(-99);
-  for(const [x,h] of S.O){const i=Math.round(h/B);if(i>=0&&i<=nb)prof[i]=Math.max(prof[i],x)}
-  const pr=prof.map((v,i)=>Math.max(...prof.slice(Math.max(0,i-2),i+3)));waveG={Wy,prof:pr,B,H};
-}
 function drawArrows(){
   // moving screen: little arrows at the left edge, they pulse and get stronger when it's about to catch you
   if(scrollX!==null&&(state==='play'||state==='rescue')){const near=Math.max(0,Math.min(1,1-(P.x-camX)/(viewW*.35)));
@@ -1486,6 +1419,7 @@ function render(){
   ctx.lineCap='round';ctx.lineJoin='round';
   // building up: the line draws itself in from the left
   const building=state!=='menu'&&BT<BUILD_LINE;ctx.save();if(building){const q=Math.min(1,BT/BUILD_LINE),e=1-Math.pow(1-q,2.2);ctx.beginPath();ctx.rect(camX-60,camY-2000,(viewW+120)*e,4000);ctx.clip()}
+  if(!DARK)drawArrows();
   const vx0=camX-40,vx1=camX+viewW+40;
   // the line
   ctx.strokeStyle=FG;ctx.lineWidth=LW;
@@ -1527,7 +1461,7 @@ function render(){
     drawEyes(ex,ey,e.g,1,[P.x,P.y-P.g*9],((t+e.blink)%4.1)<.12?1:0)}
   // ripples running along the line away from where you landed
   for(const r of ripples){const life=r.life||.6,amp=r.a*(1-r.t/life),w=r.w||16;if(amp<.3)continue;r.gone=r.gone||{};
-    for(const sd of[-1,1]){if(r.gone[sd]||(r.side&&sd!==r.side))continue;const xc=r.x+r.p.ox+sd*(18+r.t*(r.sp||170)),x0=xc-w/2,pts=[];let ok=true;
+    for(const sd of[-1,1]){if(r.gone[sd])continue;const xc=r.x+r.p.ox+sd*(18+r.t*(r.sp||170)),x0=xc-w/2,pts=[];let ok=true;
       for(let i=0;i<=10;i++){const u=i/10,x=x0+u*w,f=floorAt(r.p,x);if(f===null||(i&&Math.abs(f-pts[i-1][2])>4)){ok=false;break}pts.push([x,f-r.g*amp*Math.sin(Math.PI*u)**2,f])}
       if(!ok){r.gone[sd]=1;continue}   // a step, a corner or the end of the line: this side of the wave runs out there
       strokeAlong(r.p,x0,x0+w,BG,LW+3);ctx.strokeStyle=FG;ctx.lineWidth=LW;strokePts(pts.map(q=>[q[0],q[1]]),false)}}
@@ -1590,10 +1524,8 @@ function render(){
       ctx.strokeStyle=BG;ctx.lineWidth=1.4;for(const q of L.bub)if(!q.pop&&q.d>2){ctx.beginPath();ctx.arc(q.x,top+q.d,q.r,0,6.2832);ctx.stroke()}
       ctx.fillStyle=FG;for(const d of L.spit){d.t+=dt;d.vy+=700*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;ctx.beginPath();ctx.arc(d.x,d.y,1.8,0,6.2832);ctx.fill()}L.spit=L.spit.filter(d=>d.y<top+4&&d.t<2)}
     else{const d=top-(camY+VIEW_H);if(d<320){const a=(1-d/320)*.5*(.8+.2*Math.sin(t*5));ctx.fillStyle=FG;for(let i=0;i<8;i++){ctx.globalAlpha=a*(i+1)/8;ctx.fillRect(camX-40,camY+VIEW_H-24+i*3,viewW+80,3)}ctx.globalAlpha=1}}}
-  const waveOn=scrollX!==null&&state!=='menu';
-  if(DARK){ctx.setTransform(k,0,0,k,-(camX+sx)*k,-(camY+sy)*k);if(waveOn)drawWave();drawDark()}   // the dark covers everything, the door too – and at sea the wave too: only your light shows it
+  if(DARK){ctx.setTransform(k,0,0,k,-(camX+sx)*k,-(camY+sy)*k);drawDark();drawArrows()}   // the dark covers everything, the door too
   ctx.restore();
-  if(waveOn&&!DARK)drawWave();
   // screen space: a white flash when you get zapped
   if(flash>0){ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=Math.min(.85,flash*3);ctx.fillStyle=FG;ctx.fillRect(0,0,cv.width,cv.height);ctx.globalAlpha=1}
   // screen space: joystick and first-level hints
