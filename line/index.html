@@ -1383,9 +1383,11 @@ function pixelEdge(){
     for(let x=Math.floor(a/b)*b;x<e;x+=b){const f=floorAt(p,x+b/2);if(f===null)continue;const h=(Math.sin(x*1.7+Math.floor(t*6))>.86-.12*i)?0:1;if(!h)continue;
       ctx.fillRect(Math.max(a,x),Math.round(f/b)*b-b/2,Math.min(b,e-x,x+b-a),b)}}
   const go=state==='play'&&scrollWait<=0,dt=dtFrame;
-  if(go)for(const p of plats){const f=floorAt(p,x1);if(f===null||f<camY-20||f>camY+VIEW_H+20)continue;if(Math.random()<dt*10)pixBits.push({x:x1,y:f+(Math.random()-.5)*6,vx:scrollV+40+Math.random()*60,s:2+Math.random()*2.5,t:0})}
-  for(const q of pixBits){q.t+=dt;q.x+=q.vx*dt;q.vx*=1-2.2*dt;ctx.globalAlpha=Math.max(0,1-q.t/.7);ctx.fillRect(q.x-q.s/2,q.y-q.s/2,q.s,q.s)}ctx.globalAlpha=1;
-  pixBits=pixBits.filter(q=>q.t<.7);ctx.restore();
+  // the level dissolves here: pixels keep coming loose from the line all over the strip and drift off ahead
+  if(go)for(const p of plats){for(let j=0;j<3;j++){const x=x0+Math.random()*(x1-x0+14),f=floorAt(p,x);if(f===null||f<camY-20||f>camY+VIEW_H+20)continue;
+      if(Math.random()<dt*14)pixBits.push({x,y:f+(Math.random()-.5)*8,vx:scrollV+20+Math.random()*90,vy:(Math.random()-.5)*50,s:1.5+Math.random()*3,t:0,life:.6+Math.random()*.6})}}
+  for(const q of pixBits){q.t+=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=1-2*dt;q.vy*=1-1.5*dt;ctx.globalAlpha=Math.max(0,1-q.t/q.life);const sz=q.s*(1-.4*q.t/q.life);ctx.fillRect(q.x-sz/2,q.y-sz/2,sz,sz)}ctx.globalAlpha=1;
+  pixBits=pixBits.filter(q=>q.t<q.life);ctx.restore();
 }
 function drawArrows(){
   // moving screen: little arrows at the left edge, they pulse and get stronger when it's about to catch you
