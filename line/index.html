@@ -1498,6 +1498,7 @@ function render(){
     ctx.strokeStyle=FG;ctx.fillStyle=FG;ctx.lineWidth=LW*.75;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-22);ctx.stroke();
     ctx.lineWidth=1.6;ctx.beginPath();ctx.roundRect(x-25,y-38,50,16,2);ctx.stroke();ctx.font='700 7px system-ui,sans-serif';ctx.textAlign='center';ctx.fillText('hello world',x,y-27.5)}
   if(robot&&robot.x>vx0-60&&robot.x<vx1+60)drawRobot(robot);
+  if(scrollX!==null&&state!=='menu')pixelEdge();   // (before the door, so its light at the end floods over it)
   // the door at the end (and the secret one down in the abyss): walk in, it lights up and its colour floods the screen
   for(const D of[goal,secret]){if(!D||D.x<vx0-40||D.x>vx1+40)continue;
     const gx=D.x,gy=D.y,dw=13,dh=42,mine=state==='win'&&(winDoor||goal)===D,lit=mine?Math.min(1,P.win/.3):0;
@@ -1541,7 +1542,6 @@ function render(){
     else{const d=top-(camY+VIEW_H);if(d<320){const a=(1-d/320)*.5*(.8+.2*Math.sin(t*5));ctx.fillStyle=FG;for(let i=0;i<8;i++){ctx.globalAlpha=a*(i+1)/8;ctx.fillRect(camX-40,camY+VIEW_H-24+i*3,viewW+80,3)}ctx.globalAlpha=1}}}
   if(DARK){ctx.setTransform(k,0,0,k,-(camX+sx)*k,-(camY+sy)*k);drawDark()}   // the dark covers everything, the door too
   ctx.restore();
-  if(scrollX!==null&&state!=='menu')pixelEdge();
   // screen space: a white flash when you get zapped
   if(flash>0){ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=Math.min(.85,flash*3);ctx.fillStyle=FG;ctx.fillRect(0,0,cv.width,cv.height);ctx.globalAlpha=1}
   // screen space: joystick and first-level hints
