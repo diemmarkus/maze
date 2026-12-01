@@ -1385,8 +1385,8 @@ function pixelEdge(){
   const go=state==='play'&&scrollWait<=0,dt=dtFrame;
   // the level dissolves here: pixels keep coming loose from the line all over the strip and drift off ahead
   if(go)for(const p of plats){for(let j=0;j<3;j++){const x=x0+Math.random()*(x1-x0+14),f=floorAt(p,x);if(f===null||f<camY-20||f>camY+VIEW_H+20)continue;
-      if(Math.random()<dt*14)pixBits.push({x,y:f+(Math.random()-.5)*8,vx:scrollV+20+Math.random()*90,vy:(Math.random()-.5)*50,s:1.5+Math.random()*3,t:0,life:.6+Math.random()*.6})}}
-  for(const q of pixBits){q.t+=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=1-2*dt;q.vy*=1-1.5*dt;ctx.globalAlpha=Math.max(0,1-q.t/q.life);const sz=q.s*(1-.4*q.t/q.life);ctx.fillRect(q.x-sz/2,q.y-sz/2,sz,sz)}ctx.globalAlpha=1;
+      if(Math.random()<dt*14)pixBits.push({x,y:f+(Math.random()-.5)*8,vx:scrollV+10+Math.random()*130,vy:-P.g*(30+Math.random()*120)+(Math.random()-.5)*60,g:P.g,s:1.5+Math.random()*3,t:0,life:.9+Math.random()*.7})}}
+  for(const q of pixBits){q.t+=dt;q.vy+=(q.g||1)*520*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=1-1.2*dt;ctx.globalAlpha=Math.max(0,1-q.t/q.life);const sz=q.s*(1-.4*q.t/q.life);ctx.fillRect(q.x-sz/2,q.y-sz/2,sz,sz)}ctx.globalAlpha=1;
   pixBits=pixBits.filter(q=>q.t<q.life);ctx.restore();
 }
 function drawArrows(){
