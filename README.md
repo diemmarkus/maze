@@ -8,6 +8,7 @@ Comic-style phone games by Jonas. The start page (`index.html`) lets you pick a 
 | Skiing | [`skiing/`](skiing/) | playable |
 | Halfpipe | [`halfpipe/`](halfpipe/) | playable |
 | The Line | [`line/`](line/) | playable |
+| Merlin | [`merlin/`](merlin/) | playable |
 
 There's also a secret one: the tiny glider under the language buttons opens **Leben** ([`life/`](life/)).
 
@@ -142,3 +143,33 @@ A comic-style tilt maze for the phone. Roll the ball through a hedge maze to the
 Single self-contained `irrgarten/index.html` — no build step. Same look and tilt handling as [Don't Spill](https://github.com/diemmarkus/dont-spill).
 
 Play: enable GitHub Pages (Settings → Pages → deploy from `main`) and open it on your phone. iOS asks for motion permission when you tap the start button.
+
+---
+
+## Merlin — Der Weg nach Hause
+
+A 2D jump and run through an enchanted wood. Merlin is a dwarf with a red hat, a white beard, a blue coat and red socks, and he wants to get home. The look is a storybook forest: very tall, straight trunks with striped bark, scalloped leaf masses, layers of mist and light rays, parchment cards with gold edges.
+
+- **Landscape:** plays sideways like The Line (turns itself on iPhone, locks to landscape and goes full screen on Android).
+- **Controls like the classic Mario games:** ◀ ▶ on the left, **A** jumps (hold it longer to jump higher), hold **B** to run (and jump further and higher). Merlin speeds up and slows down with a bit of momentum and skids when you turn round at full speed. Keyboard: ← → walk, Space jump, Shift run, Q mushroom, E strawberry, P pause. Gamepads work too.
+- **Three sizes:** tiny, normal and giant. A **mushroom** makes Merlin one size bigger, a **strawberry** one size smaller — tap the mushroom or strawberry at the top (they show how many you carry). Tiny Merlin fits through mouse holes and knot holes; a giant jumps very high, breaks cracked rock (run into it, bump it from below or land on it) and squashes beetles and hedgehogs just by touching them.
+- **Growing in the wrong place kills you:** if there is no room to grow (a low tunnel, under thorns), Merlin is squashed.
+- **Power-ups** lie around or sit in crates, always close to where you need them. Unused ones are carried over to the next chapter.
+- **Nuts and lives:** nuts are the coins — 100 nuts = one life. Golden acorns and some crates give a life. Some crates are invisible: jump into the air in the right spot.
+- **Enemies:** beetles (jump on them), hedgehogs (spiky — jump over them, or squash them as a giant), crows (jump on them). If a giant gets hit, he shrinks to normal size instead of losing a life.
+- **Water:** if Merlin is taller than the water is deep, he wades through (slowly); otherwise he drowns. Thorns prick on any touch.
+- **Lanterns** are checkpoints. Losing a life takes you back to the last lantern, with the things you had there. Stuck? *Pause → To the lantern*. With no lives left you start the chapter again with what you had at its beginning.
+- **Every chapter ends at a secret exit:** a door in an old oak, a mouse hole, a door in a rock wall, one in a tree crown — and in the last chapter, Merlin's cottage. There is usually more than one way there.
+- **Eight chapters, each one teaching one new thing:**
+  1. *Am Waldrand* — walking, jumping, running, beetles, crates. No power-ups.
+  2. *Das Mauseloch* — a strawberry right at the start, and you need it straight away for a mouse hole; the rest of the wood is for tiny Merlin.
+  3. *Der hohe Fels* — the mushroom: giant jumps, cracked rock, hedgehogs, a tunnel where growing squashes you, a hidden chamber under a cracked floor.
+  4. *Die Dornenhecke* — thorns: tiny under the hedge, giant over it, normal through the thorn corridor (don't jump!).
+  5. *Der dunkle Teich* — deep, shallow and bottomless water, lily pads, crows.
+  6. *Die Wurzelhöhle* — a dark root cave: small, big, smaller, bigger.
+  7. *In den Wipfeln* — climbing up into the treetops, a knot hole; fall and you climb again.
+  8. *Der Heimweg* — everything together, ending at Merlin's cottage.
+- **Checked by a bot:** a search bot running the game's own physics finished all eight chapters, starting each one normal-sized with an empty bag.
+- **Sound:** soft plucked-lute and recorder sounds; the music is an original little waltz in D minor. The note button turns the music off, the speaker button the sounds (both remembered on the phone).
+- **Languages:** German, English, French, Spanish, Italian and Portuguese (shared with the other games).
+- Installable as an app and works offline once loaded.

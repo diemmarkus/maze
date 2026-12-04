@@ -61,6 +61,7 @@ a.game:focus-visible{outline:3px dashed var(--pop);outline-offset:5px}
 .ski h2{color:var(--sky)}
 .pipe h2{color:#FF9A2E}
 .line h2{color:#9ED6F2}
+.merlin h2{color:#E84A3A}
 .txt p{margin:0;font-size:15px;line-height:1.3}
 .tag{display:inline-block;margin-top:8px;font-family:var(--display);letter-spacing:.06em;font-size:17px;background:var(--leaf);border:3px solid var(--ink);border-radius:6px;box-shadow:3px 3px 0 var(--ink);padding:1px 10px}
 .langs{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:30px}
@@ -149,6 +150,41 @@ a.game:focus-visible{outline:3px dashed var(--pop);outline-offset:5px}
         <span class="tag" data-i18n="play">SPIELEN!</span>
       </div>
     </a>
+    <a class="game merlin" href="merlin/">
+      <div class="pic" aria-hidden="true">
+        <svg viewBox="0 0 92 92">
+          <defs><linearGradient id="mw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5E9C9A"/><stop offset="1" stop-color="#E9DDAE"/></linearGradient></defs>
+          <rect width="92" height="92" fill="url(#mw)"/>
+          <g fill="#A6C9B4"><rect x="4" width="5" height="76"/><rect x="62" width="4" height="76"/><rect x="80" width="6" height="76"/></g>
+          <g fill="#3B5A4A"><rect x="14" width="11" height="78"/><rect x="70" width="9" height="78"/></g>
+          <g fill="#62785A" opacity=".6"><rect x="16" width="2" height="74"/><rect x="21" width="2" height="74"/><rect x="73" width="2" height="74"/></g>
+          <path d="M0 0h92v10c-8 4-14-2-22 2s-14-3-23 1-15-2-24 2S7 13 0 10Z" fill="#2E5A44"/>
+          <rect y="76" width="92" height="16" fill="#5E4A33"/><rect y="76" width="92" height="4" fill="#7FAE4E"/>
+          <g transform="translate(72 76)"><path d="M-3-6h6l1 6h-8Z" fill="#F4ECD8"/><path d="M-9-5c0-7 4-10 9-10s9 3 9 10c-5 1-13 1-18 0Z" fill="#D63A2C" stroke="#7A1A12" stroke-width="1"/><circle cx="-4" cy="-10" r="1.6" fill="#fff"/><circle cx="3" cy="-11" r="1.3" fill="#fff"/><circle cx="5" cy="-7" r="1.2" fill="#fff"/></g>
+          <g transform="translate(14 72)"><path d="M0 -8c5-1 8 2 7 6-1 4-4 6-7 7-3-1-6-3-7-7-1-4 2-7 7-6Z" fill="#E0322E" stroke="#7E1513" stroke-width=".8"/><path d="M-4-9c2 1 3 1 4 1 1 0 3 0 4-1-1 2-3 2-4 2s-3 0-4-2Z" fill="#3F8A3A"/></g>
+          <g transform="translate(43 76) scale(.42)">
+            <path d="M-6-23v15M5-23v15" stroke="#C8302A" stroke-width="9" stroke-linecap="round"/>
+            <path d="M-11-6h12l-2-6h-9ZM0-6h15l-4-6h-9Z" fill="#5A3A22"/>
+            <path d="M-16-20q1-22 5-36 11-5 22 0 5 16 6 36-16 5-33 0Z" fill="#2F5FA8" stroke="#1D3A6B" stroke-width="2"/>
+            <rect x="-15.5" y="-34" width="32" height="5" fill="#5A3A22"/>
+            <circle cx="2" cy="-68" r="11.5" fill="#F2C9A0"/>
+            <path d="M-9-63q-3 15 5 25 6 9 10 14 4-7 8-14 5-12 1-25-11 5-24 0Z" fill="#F7F4EC"/>
+            <ellipse cx="9" cy="-61" rx="8" ry="3.6" fill="#fff"/>
+            <circle cx="12.5" cy="-65.5" r="4.8" fill="#E9917A"/>
+            <ellipse cx="6.5" cy="-71" rx="1.7" ry="2.4" fill="#2B2118"/>
+            <path d="M-11-75q-2-17-9-26-7-3-8 4 7-2 14 0 18 1 27 21Z" fill="#C8302A" stroke="#7A1A12" stroke-width="1.6"/>
+            <rect x="-13" y="-79" width="28" height="5.5" rx="2.5" fill="#8E1E16"/>
+            <path d="M2-53v17" stroke="#3A6CB8" stroke-width="9" stroke-linecap="round" transform="rotate(-40 2 -53)"/>
+          </g>
+          <g fill="#FFE98A"><circle cx="56" cy="40" r="1.4"/><circle cx="34" cy="30" r="1.1"/><circle cx="60" cy="58" r="1"/></g>
+        </svg>
+      </div>
+      <div class="txt">
+        <h2>MERLIN</h2>
+        <p data-i18n="merlinT">Hilf dem Zwerg Merlin durch den Zauberwald nach Hause – Pilze machen groß, Erdbeeren klein.</p>
+        <span class="tag" data-i18n="play">SPIELEN!</span>
+      </div>
+    </a>
   </div>
   <div class="more">
     <span class="lbl" data-i18n="more">MEHR SPIELE</span>
@@ -206,12 +242,12 @@ a.game:focus-visible{outline:3px dashed var(--pop);outline-offset:5px}
   const show=()=>{el.innerHTML=P[k].map(([x,y])=>`<rect x="${x+1}" y="${y+1}" width="1" height="1"/>`).join('');k=(k+1)%4};
   show();if(!matchMedia('(prefers-reduced-motion:reduce)').matches)setInterval(show,700)})();
 const L={
-  de:{lineT:'Du bist ein Stück der Linie: lauf, spring aus ihr heraus und über Lücken und Zacken.',pipeT:'Spring aus der Halfpipe, kombinier Drehungen und Saltos und hol mehr Punkte.',doc:"Jonas' Spiele",title:"JONAS' SPIELE",sub:'Such dir ein Spiel aus!',mazeT:'Kipp das Handy und roll die Kugel ins Loch, bevor die Hecken zuwachsen.',skiT:'Tippe zur richtigen Zeit auf der Buckelpiste, spring über Schanzen und schlag den Computer.',arH:'SPIELE IN AR',arT:'WebAR-Experimente – auch Skiing an deiner Wand.',play:'SPIELEN!',soon:'KOMMT BALD',more:'MEHR SPIELE',annaH:'ANNAS ABENTEUER',annaT:'Danger in the Jungle und mehr.'},
-  en:{lineT:'You are a piece of the line: run, jump out of it and over gaps and spikes.',pipeT:'Fly out of the halfpipe, combine spins and flips and score more points.',doc:"Jonas's Games",title:"JONAS'S GAMES",sub:'Pick a game!',mazeT:'Tilt the phone and roll the ball into the hole before the hedges grow shut.',skiT:'Tap at the right moment on the bumps, fly off ramps and beat the computer.',arH:'GAMES IN AR',arT:'WebAR experiments – including Skiing on your wall.',play:'PLAY!',soon:'COMING SOON',more:'MORE GAMES',annaH:"ANNA'S ADVENTURES",annaT:'Danger in the Jungle and more.'},
-  fr:{lineT:'Tu es un morceau de la ligne : cours, saute hors d’elle et par-dessus trous et pics.',pipeT:'Saute hors du halfpipe, enchaîne vrilles et saltos et marque plus de points.',doc:"Les jeux de Jonas",title:'LES JEUX DE JONAS',sub:'Choisis un jeu !',mazeT:'Incline le téléphone et fais rouler la bille dans le trou avant que les haies ne se referment.',skiT:'Tape au bon moment sur les bosses, saute des tremplins et bats l’ordinateur.',arH:'JEUX EN RA',arT:'Expériences WebAR – dont Skiing sur ton mur.',play:'JOUER !',soon:'BIENTÔT',more:'PLUS DE JEUX',annaH:"LES AVENTURES D'ANNA",annaT:'Danger in the Jungle et plus.'},
-  es:{lineT:'Eres un trozo de la línea: corre, salta fuera de ella y sobre huecos y pinchos.',pipeT:'Salta del halfpipe, combina giros y mortales y consigue más puntos.',doc:"Los juegos de Jonas",title:'LOS JUEGOS DE JONAS',sub:'¡Elige un juego!',mazeT:'Inclina el móvil y mete la bola en el hoyo antes de que los setos lo cierren.',skiT:'Toca en el momento justo en los baches, salta en los trampolines y gana al ordenador.',arH:'JUEGOS EN RA',arT:'Experimentos WebAR, también Skiing en tu pared.',play:'¡JUGAR!',soon:'MUY PRONTO',more:'MÁS JUEGOS',annaH:'LAS AVENTURAS DE ANNA',annaT:'Danger in the Jungle y más.'},
-  it:{lineT:'Sei un pezzo della linea: corri, salta fuori da lei e oltre buchi e punte.',pipeT:'Salta fuori dall’halfpipe, combina rotazioni e salti mortali e fai più punti.',doc:"I giochi di Jonas",title:'I GIOCHI DI JONAS',sub:'Scegli un gioco!',mazeT:'Inclina il telefono e porta la pallina nella buca prima che le siepi chiudano i sentieri.',skiT:'Tocca al momento giusto sulle gobbe, salta dai trampolini e batti il computer.',arH:'GIOCHI IN RA',arT:'Esperimenti WebAR – anche Skiing sulla tua parete.',play:'GIOCA!',soon:'IN ARRIVO',more:'ALTRI GIOCHI',annaH:'LE AVVENTURE DI ANNA',annaT:'Danger in the Jungle e altro.'},
-  pt:{lineT:'Você é um pedaço da linha: corra, pule para fora dela e sobre buracos e espinhos.',pipeT:'Salte do halfpipe, combine giros e mortais e faça mais pontos.',doc:"Os jogos do Jonas",title:'OS JOGOS DO JONAS',sub:'Escolha um jogo!',mazeT:'Incline o celular e leve a bola até o buraco antes que as sebes fechem os caminhos.',skiT:'Toque na hora certa nas lombadas, salte das rampas e vença o computador.',arH:'JOGOS EM RA',arT:'Experimentos WebAR – inclusive Skiing na sua parede.',play:'JOGAR!',soon:'EM BREVE',more:'MAIS JOGOS',annaH:'AS AVENTURAS DA ANNA',annaT:'Danger in the Jungle e mais.'}
+  de:{merlinT:'Hilf dem Zwerg Merlin durch den Zauberwald nach Hause – Pilze machen groß, Erdbeeren klein.',lineT:'Du bist ein Stück der Linie: lauf, spring aus ihr heraus und über Lücken und Zacken.',pipeT:'Spring aus der Halfpipe, kombinier Drehungen und Saltos und hol mehr Punkte.',doc:"Jonas' Spiele",title:"JONAS' SPIELE",sub:'Such dir ein Spiel aus!',mazeT:'Kipp das Handy und roll die Kugel ins Loch, bevor die Hecken zuwachsen.',skiT:'Tippe zur richtigen Zeit auf der Buckelpiste, spring über Schanzen und schlag den Computer.',arH:'SPIELE IN AR',arT:'WebAR-Experimente – auch Skiing an deiner Wand.',play:'SPIELEN!',soon:'KOMMT BALD',more:'MEHR SPIELE',annaH:'ANNAS ABENTEUER',annaT:'Danger in the Jungle und mehr.'},
+  en:{merlinT:'Help Merlin the dwarf through the enchanted wood back home – mushrooms make you big, strawberries small.',lineT:'You are a piece of the line: run, jump out of it and over gaps and spikes.',pipeT:'Fly out of the halfpipe, combine spins and flips and score more points.',doc:"Jonas's Games",title:"JONAS'S GAMES",sub:'Pick a game!',mazeT:'Tilt the phone and roll the ball into the hole before the hedges grow shut.',skiT:'Tap at the right moment on the bumps, fly off ramps and beat the computer.',arH:'GAMES IN AR',arT:'WebAR experiments – including Skiing on your wall.',play:'PLAY!',soon:'COMING SOON',more:'MORE GAMES',annaH:"ANNA'S ADVENTURES",annaT:'Danger in the Jungle and more.'},
+  fr:{merlinT:'Aide le nain Merlin à traverser la forêt enchantée jusqu’à chez lui – les champignons font grandir, les fraises rapetisser.',lineT:'Tu es un morceau de la ligne : cours, saute hors d’elle et par-dessus trous et pics.',pipeT:'Saute hors du halfpipe, enchaîne vrilles et saltos et marque plus de points.',doc:"Les jeux de Jonas",title:'LES JEUX DE JONAS',sub:'Choisis un jeu !',mazeT:'Incline le téléphone et fais rouler la bille dans le trou avant que les haies ne se referment.',skiT:'Tape au bon moment sur les bosses, saute des tremplins et bats l’ordinateur.',arH:'JEUX EN RA',arT:'Expériences WebAR – dont Skiing sur ton mur.',play:'JOUER !',soon:'BIENTÔT',more:'PLUS DE JEUX',annaH:"LES AVENTURES D'ANNA",annaT:'Danger in the Jungle et plus.'},
+  es:{merlinT:'Ayuda al enano Merlín a cruzar el bosque encantado hasta casa: las setas te hacen grande, las fresas pequeño.',lineT:'Eres un trozo de la línea: corre, salta fuera de ella y sobre huecos y pinchos.',pipeT:'Salta del halfpipe, combina giros y mortales y consigue más puntos.',doc:"Los juegos de Jonas",title:'LOS JUEGOS DE JONAS',sub:'¡Elige un juego!',mazeT:'Inclina el móvil y mete la bola en el hoyo antes de que los setos lo cierren.',skiT:'Toca en el momento justo en los baches, salta en los trampolines y gana al ordenador.',arH:'JUEGOS EN RA',arT:'Experimentos WebAR, también Skiing en tu pared.',play:'¡JUGAR!',soon:'MUY PRONTO',more:'MÁS JUEGOS',annaH:'LAS AVENTURAS DE ANNA',annaT:'Danger in the Jungle y más.'},
+  it:{merlinT:'Aiuta il nano Merlino ad attraversare il bosco incantato fino a casa: i funghi fanno crescere, le fragole rimpicciolire.',lineT:'Sei un pezzo della linea: corri, salta fuori da lei e oltre buchi e punte.',pipeT:'Salta fuori dall’halfpipe, combina rotazioni e salti mortali e fai più punti.',doc:"I giochi di Jonas",title:'I GIOCHI DI JONAS',sub:'Scegli un gioco!',mazeT:'Inclina il telefono e porta la pallina nella buca prima che le siepi chiudano i sentieri.',skiT:'Tocca al momento giusto sulle gobbe, salta dai trampolini e batti il computer.',arH:'GIOCHI IN RA',arT:'Esperimenti WebAR – anche Skiing sulla tua parete.',play:'GIOCA!',soon:'IN ARRIVO',more:'ALTRI GIOCHI',annaH:'LE AVVENTURE DI ANNA',annaT:'Danger in the Jungle e altro.'},
+  pt:{merlinT:'Ajude o anão Merlin a atravessar a floresta encantada até em casa – cogumelos fazem crescer, morangos encolher.',lineT:'Você é um pedaço da linha: corra, pule para fora dela e sobre buracos e espinhos.',pipeT:'Salte do halfpipe, combine giros e mortais e faça mais pontos.',doc:"Os jogos do Jonas",title:'OS JOGOS DO JONAS',sub:'Escolha um jogo!',mazeT:'Incline o celular e leve a bola até o buraco antes que as sebes fechem os caminhos.',skiT:'Toque na hora certa nas lombadas, salte das rampas e vença o computador.',arH:'JOGOS EM RA',arT:'Experimentos WebAR – inclusive Skiing na sua parede.',play:'JOGAR!',soon:'EM BREVE',more:'MAIS JOGOS',annaH:'AS AVENTURAS DA ANNA',annaT:'Danger in the Jungle e mais.'}
 };
 // Shares the language choice with Irrgarten (same origin, same key).
 const KEY='irrgarten.lang';
