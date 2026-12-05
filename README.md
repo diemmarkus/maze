@@ -148,15 +148,16 @@ Play: enable GitHub Pages (Settings → Pages → deploy from `main`) and open i
 
 ## Merlin — Der Weg nach Hause
 
-A 2D jump and run through an enchanted wood. Merlin is a dwarf with a red hat, a white beard, a blue coat and red socks, and he wants to get home. The look is a storybook forest: very tall, straight trunks with striped bark, scalloped leaf masses, layers of mist and light rays, parchment cards with gold edges.
+A 2D jump and run through an enchanted wood. Merlin is a dwarf with a pointed hat, a white beard, a blue coat and red socks, and he wants to get home. The look is a storybook forest: very tall, straight trunks with striped bark, scalloped leaf masses, layers of mist and light rays, parchment cards with gold edges.
 
 - **Landscape:** plays sideways like The Line (turns itself on iPhone, locks to landscape and goes full screen on Android).
 - **Controls like The Line, feel like the classic Mario games:** put your left thumb down anywhere on the left half and slide it — a little means walking, pushed far out (past the inner ring) means running (and jumping further and higher). Tap anywhere on the right half to jump; keep the finger down for a higher jump. Merlin speeds up and slows down with a bit of momentum and skids when he turns round at full speed. In chapter 1 a small animation shows the controls until you have used them. Keyboard: ← → walk, Space jump, Shift run, Q mushroom, E strawberry, P pause. Gamepads work too.
 - **Three sizes:** tiny, normal and giant. A **mushroom** makes Merlin one size bigger, a **strawberry** one size smaller — tap the mushroom or strawberry at the top (they show how many you carry). Tiny Merlin fits through mouse holes and knot holes; a giant jumps very high, breaks cracked rock (run into it, bump it from below or land on it) and squashes beetles and hedgehogs just by touching them.
 - **Growing in the wrong place kills you:** if there is no room to grow (a low tunnel, under thorns), Merlin is squashed.
 - **Power-ups** lie around or sit in crates, always close to where you need them. Unused ones are carried over to the next chapter.
-- **Nuts and lives:** nuts are the coins — 100 nuts = one life. Golden acorns and some crates give a life. Some crates are invisible: jump into the air in the right spot.
-- **Enemies:** beetles (jump on them), hedgehogs (spiky — jump over them, or squash them as a giant), crows (jump on them). If a giant gets hit, he shrinks to normal size instead of losing a life.
+- **Gems and lives:** small pink gems are the coins — 100 gems = one life. Golden acorns and some crates give a life. Some crates are invisible: jump into the air in the right spot.
+- **Nuts are a shield:** Merlin's hat is blue. Nuts are rare (two or three per chapter); eating one turns his hat red. With a red hat he survives one hit from an enemy or thorns — the hat turns blue again (with a moment of blinking) — so two hits in a row are deadly. The red hat is carried over to the next chapter. Water, falling and being squashed still cost a life.
+- **Enemies:** beetles (jump on them), hedgehogs (spiky — jump over them, or squash them as a giant), crows (jump on them). If a giant gets hit, he shrinks to normal size instead of losing a life (a red hat is used up first).
 - **Water:** if Merlin is taller than the water is deep, he wades through (slowly); otherwise he drowns. Thorns prick on any touch.
 - **Lanterns** are checkpoints. Losing a life takes you back to the last lantern, with the things you had there. Stuck? *Pause → To the lantern*. With no lives left you start the chapter again with what you had at its beginning.
 - **Every chapter ends at a secret exit:** a door in an old oak, a mouse hole, a door in a rock wall, one in a tree crown — and in the last chapter, Merlin's cottage. There is usually more than one way there.

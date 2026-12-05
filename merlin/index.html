@@ -92,8 +92,8 @@ h2{font-family:var(--title);font-weight:400;font-size:26px;line-height:1.05;marg
 <div id="stage">
   <canvas id="c"></canvas>
   <div class="hud" id="hud" hidden>
-    <div class="chip"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M10 22C9 12 15 4 30 3c-4 3-6 7-6 11l8 6Z" fill="#C8302A" stroke="#5E1610" stroke-width="1.6" stroke-linejoin="round"/><circle cx="21" cy="24" r="8" fill="#F2C9A0"/><path d="M11 25c0 9 5 13 10 13s10-4 10-13c-3 3-6 3-10 3s-7 0-10-3Z" fill="#F7F4EC" stroke="#B9B2A3" stroke-width="1"/><circle cx="26" cy="25" r="3" fill="#E9917A"/><path d="M9 21h24" stroke="#8E1E16" stroke-width="3" stroke-linecap="round"/></svg><span id="livesN">3</span></div>
-    <div class="chip"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 12c8 0 12 7 12 13S27 37 20 37 8 31 8 25s4-13 12-13Z" fill="#A86A32" stroke="#5A3618" stroke-width="1.6"/><path d="M9 17c2-8 20-8 22 0-6-3-16-3-22 0Z" fill="#6B4A28" stroke="#3E2A14" stroke-width="1.4"/><path d="M20 5v5" stroke="#3E2A14" stroke-width="2.4" stroke-linecap="round"/><path d="M14 25c0-4 2-7 5-8" stroke="#E2B27A" stroke-width="2" fill="none" stroke-linecap="round"/></svg><span id="nutsN">0</span></div>
+    <div class="chip"><svg viewBox="0 0 40 40" aria-hidden="true"><path id="hudHat" d="M10 22C9 12 15 4 30 3c-4 3-6 7-6 11l8 6Z" fill="#3E6FD0" stroke="#1C326E" stroke-width="1.6" stroke-linejoin="round"/><circle cx="21" cy="24" r="8" fill="#F2C9A0"/><path d="M11 25c0 9 5 13 10 13s10-4 10-13c-3 3-6 3-10 3s-7 0-10-3Z" fill="#F7F4EC" stroke="#B9B2A3" stroke-width="1"/><circle cx="26" cy="25" r="3" fill="#E9917A"/><path id="hudBand" d="M9 21h24" stroke="#22408A" stroke-width="3" stroke-linecap="round"/></svg><span id="livesN">3</span></div>
+    <div class="chip"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M12 9h16l8 9-16 18L4 18Z" fill="#FF5FA8" stroke="#8E1E52" stroke-width="1.8" stroke-linejoin="round"/><path d="M4 18h32M12 9l4 9 4 18 4-18 4-9M16 18l4-9 4 9" fill="none" stroke="#C0306E" stroke-width="1.3" stroke-linejoin="round"/><path d="M14 11h6l-3 6h-9Z" fill="#FFC8E2"/></svg><span id="nutsN">0</span></div>
     <div class="lvl" id="lvlName"></div>
     <div class="sp"></div>
     <button class="eat" id="eatM" type="button" data-i18n-label="eatM"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M16 22h8l1 12c0 2-10 2-10 0Z" fill="#F4ECD8" stroke="#8A7B5E" stroke-width="1.4"/><path d="M4 23C4 12 12 5 20 5s16 7 16 18c-6 2-26 2-32 0Z" fill="#D63A2C" stroke="#7A1A12" stroke-width="1.6"/><circle cx="13" cy="14" r="3" fill="#FFF8EA"/><circle cx="24" cy="11" r="2.4" fill="#FFF8EA"/><circle cx="29" cy="18" r="2.6" fill="#FFF8EA"/><circle cx="19" cy="19" r="2" fill="#FFF8EA"/></svg><span id="mN">0</span></button>
@@ -187,30 +187,30 @@ const $=id=>document.getElementById(id);
 
 /* ---------- languages (shared with the other games) ---------- */
 const LANG={
-de:{sub:'Der Weg nach Hause',story:'Der Zwerg Merlin hat sich im Zauberwald verlaufen. In jedem Wald wartet ein geheimer Ausgang – finde ihn und bring Merlin nach Hause! Pilze machen groß, Erdbeeren klein.',play:'Spielen',chapters:'Kapitel',allGames:'Alle Spiele',back:'Zurück',go:"Los geht's!",paused:'Pause',resume:'Weiter',toCheck:'Zur Laterne',checkHint:'Steckst du fest? „Zur Laterne“ bringt dich zur letzten Laterne zurück, so wie du dort warst.',done:'Geheimer Ausgang gefunden!',doneT:'Merlin schlüpft hindurch – ein Wald näher an zu Hause.',next:'Weiter',over:'Oh nein!',overT:'Merlin hat keine Leben mehr. Versuch das Kapitel nochmal – du bekommst die Nüsse und Sachen vom Kapitelanfang zurück.',again:'Nochmal',end:'Endlich zu Hause!',endT:'Merlin hängt die rote Mütze an den Haken, zieht die roten Socken aus und legt die Füße vor den Kamin. Danke, dass du ihn heimgebracht hast!',keys:'Tastatur: ← → laufen · Leertaste springen · Shift rennen · Q Pilz · E Erdbeere',chap:'Kapitel',life:'+1 Leben!',eatM:'Pilz essen (wachsen)',eatS:'Erdbeere essen (schrumpfen)',pause:'Pause',sound:'Geräusche',music:'Musik',locked:'gesperrt',nuts:'Nüsse',noRoom:'Kein Platz zum Wachsen!',h0t:'Linker Daumen: laufen – ganz weit schieben heißt rennen. Rechts tippen: springen, länger halten springt höher. Irgendwo in einer alten Eiche ist eine Tür versteckt.',moveT:'Links schieben = laufen, rechts tippen = springen. Spring auf Käfer drauf!',runT:'Schieb den Daumen ganz weit – dann rennst du und springst weiter.',
+de:{sub:'Der Weg nach Hause',story:'Der Zwerg Merlin hat sich im Zauberwald verlaufen. In jedem Wald wartet ein geheimer Ausgang – finde ihn und bring Merlin nach Hause! Pilze machen groß, Erdbeeren klein.',play:'Spielen',chapters:'Kapitel',allGames:'Alle Spiele',back:'Zurück',go:"Los geht's!",paused:'Pause',resume:'Weiter',toCheck:'Zur Laterne',checkHint:'Steckst du fest? „Zur Laterne“ bringt dich zur letzten Laterne zurück, so wie du dort warst.',done:'Geheimer Ausgang gefunden!',doneT:'Merlin schlüpft hindurch – ein Wald näher an zu Hause.',next:'Weiter',over:'Oh nein!',overT:'Merlin hat keine Leben mehr. Versuch das Kapitel nochmal – du bekommst die Edelsteine und Sachen vom Kapitelanfang zurück.',again:'Nochmal',end:'Endlich zu Hause!',endT:'Merlin hängt die rote Mütze an den Haken, zieht die roten Socken aus und legt die Füße vor den Kamin. Danke, dass du ihn heimgebracht hast!',keys:'Tastatur: ← → laufen · Leertaste springen · Shift rennen · Q Pilz · E Erdbeere',chap:'Kapitel',life:'+1 Leben!',eatM:'Pilz essen (wachsen)',eatS:'Erdbeere essen (schrumpfen)',pause:'Pause',sound:'Geräusche',music:'Musik',locked:'gesperrt',nuts:'Edelsteine',noRoom:'Kein Platz zum Wachsen!',h0t:'Linker Daumen: laufen – ganz weit schieben heißt rennen. Rechts tippen: springen, länger halten springt höher. Irgendwo in einer alten Eiche ist eine Tür versteckt.',moveT:'Links schieben = laufen, rechts tippen = springen. Spring auf Käfer drauf!',runT:'Schieb den Daumen ganz weit – dann rennst du und springst weiter.',shieldGot:'Eine Nuss! Rote Mütze: ein Treffer geht gut.',
  n:['Am Waldrand','Das Mauseloch','Der hohe Fels','Die Dornenhecke','Der dunkle Teich','Die Wurzelhöhle','In den Wipfeln','Der Heimweg'],
  h:['Lauf mit ◀ ▶, spring mit A, renn mit B gedrückt. Irgendwo in einer alten Eiche ist eine Tür versteckt.','Merlin findet eine Erdbeere. Wer sie isst, wird winzig – und passt durch jedes Mauseloch.','Ein Pilz macht groß. Riesen springen hoch, zerbrechen rissige Felsen und zerquetschen Igel.','Dornen stechen! Manchmal musst du winzig sein, manchmal riesig.','Wie tief ist das Wasser? Wer größer ist als das Wasser tief, watet hindurch.','Tief unter den Wurzeln ist es eng. Wer am falschen Ort wächst, wird zerquetscht.','Hoch hinauf in die Baumkronen! Fällst du hinunter, musst du neu klettern.','Fast zu Hause! Jetzt brauchst du alles, was du gelernt hast.'],
- s:{move:'◀ ▶ laufen, A springen. Spring auf Käfer drauf!',run:'Halte B gedrückt zum Rennen – dann springst du auch weiter.',door:'Eine Tür in der alten Eiche – der geheime Ausgang!',shrink:'Tippe auf die Erdbeere oben, dann wirst du winzig.',tinyDoor:'Nur winzig passt du durchs Mauseloch.',grow:'Iss den Pilz! Als Riese kommst du den Fels hinauf.',brk:'Riesen zerbrechen rissige Felsen – renn hinein (B)!',small:'Zu groß für den Gang? Eine Erdbeere macht dich kleiner.',careful:'Vorsicht! Wer hier drin wächst, wird zerquetscht.',thorns:'Dornen stechen! Spring drüber – oder kriech winzig drunter durch.',grow2:'Zwei Pilze: winzig → normal → Riese!',noJump:'Dornen über dir: nicht springen!',water:'Tiefes Wasser! Nur ein Riese kann hindurchwaten.',shallow:'Hier ist es seicht – winzig ertrinkst du aber.',cave:'Hier wird es eng. Wie kommst du da durch?',climb:'Kletter auf die Äste! Fällst du runter, kletter neu.',knot:'Ein Astloch! Nur winzig passt du hindurch.',home:'Bald zu Hause! Pass gut auf.',home2:'Da hinten raucht der Kamin!',hidden:'Manche Kisten sind unsichtbar. Spring mal hier!'}},
-en:{sub:'The Way Home',story:'Merlin the dwarf got lost in the enchanted wood. Every forest hides a secret exit – find it and bring Merlin home! Mushrooms make you big, strawberries small.',play:'Play',chapters:'Chapters',allGames:'All games',back:'Back',go:"Let's go!",paused:'Paused',resume:'Resume',toCheck:'To the lantern',checkHint:'Stuck? “To the lantern” takes you back to the last lantern, just as you were there.',done:'Secret exit found!',doneT:'Merlin slips through – one forest closer to home.',next:'Next',over:'Oh no!',overT:'Merlin has no lives left. Try the chapter again – you get back the nuts and things you had at its start.',again:'Try again',end:'Home at last!',endT:'Merlin hangs his red hat on the hook, pulls off his red socks and puts his feet up by the fire. Thank you for bringing him home!',keys:'Keyboard: ← → walk · Space jump · Shift run · Q mushroom · E strawberry',chap:'Chapter',life:'+1 life!',eatM:'Eat mushroom (grow)',eatS:'Eat strawberry (shrink)',pause:'Pause',sound:'Sounds',music:'Music',locked:'locked',nuts:'Nuts',noRoom:'No room to grow!',h0t:'Left thumb: walk – push it far out to run. Tap on the right: jump, hold longer to jump higher. Somewhere in an old oak there is a hidden door.',moveT:'Slide on the left to walk, tap on the right to jump. Jump on beetles!',runT:'Push your thumb far out to run – then you jump further too.',
+ s:{shield:'Nüsse sind selten! Mit einer Nuss wird Merlins Mütze rot – dann übersteht er einen Treffer.',move:'◀ ▶ laufen, A springen. Spring auf Käfer drauf!',run:'Halte B gedrückt zum Rennen – dann springst du auch weiter.',door:'Eine Tür in der alten Eiche – der geheime Ausgang!',shrink:'Tippe auf die Erdbeere oben, dann wirst du winzig.',tinyDoor:'Nur winzig passt du durchs Mauseloch.',grow:'Iss den Pilz! Als Riese kommst du den Fels hinauf.',brk:'Riesen zerbrechen rissige Felsen – renn hinein (B)!',small:'Zu groß für den Gang? Eine Erdbeere macht dich kleiner.',careful:'Vorsicht! Wer hier drin wächst, wird zerquetscht.',thorns:'Dornen stechen! Spring drüber – oder kriech winzig drunter durch.',grow2:'Zwei Pilze: winzig → normal → Riese!',noJump:'Dornen über dir: nicht springen!',water:'Tiefes Wasser! Nur ein Riese kann hindurchwaten.',shallow:'Hier ist es seicht – winzig ertrinkst du aber.',cave:'Hier wird es eng. Wie kommst du da durch?',climb:'Kletter auf die Äste! Fällst du runter, kletter neu.',knot:'Ein Astloch! Nur winzig passt du hindurch.',home:'Bald zu Hause! Pass gut auf.',home2:'Da hinten raucht der Kamin!',hidden:'Manche Kisten sind unsichtbar. Spring mal hier!'}},
+en:{sub:'The Way Home',story:'Merlin the dwarf got lost in the enchanted wood. Every forest hides a secret exit – find it and bring Merlin home! Mushrooms make you big, strawberries small.',play:'Play',chapters:'Chapters',allGames:'All games',back:'Back',go:"Let's go!",paused:'Paused',resume:'Resume',toCheck:'To the lantern',checkHint:'Stuck? “To the lantern” takes you back to the last lantern, just as you were there.',done:'Secret exit found!',doneT:'Merlin slips through – one forest closer to home.',next:'Next',over:'Oh no!',overT:'Merlin has no lives left. Try the chapter again – you get back the gems and things you had at its start.',again:'Try again',end:'Home at last!',endT:'Merlin hangs his red hat on the hook, pulls off his red socks and puts his feet up by the fire. Thank you for bringing him home!',keys:'Keyboard: ← → walk · Space jump · Shift run · Q mushroom · E strawberry',chap:'Chapter',life:'+1 life!',eatM:'Eat mushroom (grow)',eatS:'Eat strawberry (shrink)',pause:'Pause',sound:'Sounds',music:'Music',locked:'locked',nuts:'Gems',noRoom:'No room to grow!',h0t:'Left thumb: walk – push it far out to run. Tap on the right: jump, hold longer to jump higher. Somewhere in an old oak there is a hidden door.',moveT:'Slide on the left to walk, tap on the right to jump. Jump on beetles!',runT:'Push your thumb far out to run – then you jump further too.',shieldGot:'A nut! Red hat: you can take one hit.',
  n:['Edge of the Wood','The Mouse Hole','The High Rock','The Thorn Hedge','The Dark Pond','The Root Cave','In the Treetops','The Way Home'],
  h:['Walk with ◀ ▶, jump with A, hold B to run. Somewhere in an old oak there is a hidden door.','Merlin finds a strawberry. Eat it and you become tiny – small enough for any mouse hole.','A mushroom makes you big. Giants jump high, break cracked rocks and squash hedgehogs.','Thorns prick! Sometimes you have to be tiny, sometimes huge.','How deep is the water? If you are taller than the water is deep, you can wade through.','Deep under the roots it gets tight. Grow in the wrong place and you get squashed.','Up into the treetops! If you fall, you have to climb again.','Almost home! Now you need everything you have learned.'],
- s:{move:'◀ ▶ walk, A jump. Jump on beetles!',run:'Hold B to run – then you jump further too.',door:'A door in the old oak – the secret exit!',shrink:'Tap the strawberry at the top to become tiny.',tinyDoor:'Only tiny Merlin fits through the mouse hole.',grow:'Eat the mushroom! As a giant you can climb the rock.',brk:'Giants break cracked rocks – run into them (B)!',small:'Too big for the tunnel? A strawberry makes you smaller.',careful:'Careful! Grow in here and you get squashed.',thorns:'Thorns prick! Jump over – or crawl under when tiny.',grow2:'Two mushrooms: tiny → normal → giant!',noJump:'Thorns above you: don’t jump!',water:'Deep water! Only a giant can wade through.',shallow:'It’s shallow here – but tiny you would drown.',cave:'It gets tight here. How will you get through?',climb:'Climb up the branches! If you fall, climb again.',knot:'A knot hole! Only tiny Merlin fits through.',home:'Almost home! Watch out.',home2:'There’s the chimney smoke!',hidden:'Some boxes are invisible. Try jumping here!'}},
-fr:{sub:'Le chemin de la maison',story:'Le nain Merlin s’est perdu dans la forêt enchantée. Chaque forêt cache une sortie secrète – trouve-la et ramène Merlin chez lui ! Les champignons font grandir, les fraises rapetisser.',play:'Jouer',chapters:'Chapitres',allGames:'Tous les jeux',back:'Retour',go:'C’est parti !',paused:'Pause',resume:'Reprendre',toCheck:'À la lanterne',checkHint:'Bloqué ? « À la lanterne » te ramène à la dernière lanterne, tel que tu y étais.',done:'Sortie secrète trouvée !',doneT:'Merlin se glisse dedans – une forêt plus près de chez lui.',next:'Suite',over:'Oh non !',overT:'Merlin n’a plus de vies. Recommence le chapitre – tu retrouves les noisettes et objets du début.',again:'Rejouer',end:'Enfin chez lui !',endT:'Merlin accroche son bonnet rouge, retire ses chaussettes rouges et pose les pieds devant la cheminée. Merci de l’avoir ramené !',keys:'Clavier : ← → marcher · Espace sauter · Maj courir · Q champignon · E fraise',chap:'Chapitre',life:'+1 vie !',eatM:'Manger le champignon (grandir)',eatS:'Manger la fraise (rapetisser)',pause:'Pause',sound:'Sons',music:'Musique',locked:'verrouillé',nuts:'Noisettes',noRoom:'Pas de place pour grandir !',h0t:'Pouce gauche : marcher – pousse loin pour courir. Touche à droite : sauter, garde le doigt pour sauter plus haut. Une porte est cachée dans un vieux chêne.',moveT:'Glisse à gauche pour marcher, touche à droite pour sauter. Saute sur les scarabées !',runT:'Pousse ton pouce très loin pour courir – tu sautes aussi plus loin.',
+ s:{shield:'Nuts are rare! A nut turns Merlin’s hat red – then he can take one hit.',move:'◀ ▶ walk, A jump. Jump on beetles!',run:'Hold B to run – then you jump further too.',door:'A door in the old oak – the secret exit!',shrink:'Tap the strawberry at the top to become tiny.',tinyDoor:'Only tiny Merlin fits through the mouse hole.',grow:'Eat the mushroom! As a giant you can climb the rock.',brk:'Giants break cracked rocks – run into them (B)!',small:'Too big for the tunnel? A strawberry makes you smaller.',careful:'Careful! Grow in here and you get squashed.',thorns:'Thorns prick! Jump over – or crawl under when tiny.',grow2:'Two mushrooms: tiny → normal → giant!',noJump:'Thorns above you: don’t jump!',water:'Deep water! Only a giant can wade through.',shallow:'It’s shallow here – but tiny you would drown.',cave:'It gets tight here. How will you get through?',climb:'Climb up the branches! If you fall, climb again.',knot:'A knot hole! Only tiny Merlin fits through.',home:'Almost home! Watch out.',home2:'There’s the chimney smoke!',hidden:'Some boxes are invisible. Try jumping here!'}},
+fr:{sub:'Le chemin de la maison',story:'Le nain Merlin s’est perdu dans la forêt enchantée. Chaque forêt cache une sortie secrète – trouve-la et ramène Merlin chez lui ! Les champignons font grandir, les fraises rapetisser.',play:'Jouer',chapters:'Chapitres',allGames:'Tous les jeux',back:'Retour',go:'C’est parti !',paused:'Pause',resume:'Reprendre',toCheck:'À la lanterne',checkHint:'Bloqué ? « À la lanterne » te ramène à la dernière lanterne, tel que tu y étais.',done:'Sortie secrète trouvée !',doneT:'Merlin se glisse dedans – une forêt plus près de chez lui.',next:'Suite',over:'Oh non !',overT:'Merlin n’a plus de vies. Recommence le chapitre – tu retrouves les gemmes et objets du début.',again:'Rejouer',end:'Enfin chez lui !',endT:'Merlin accroche son bonnet rouge, retire ses chaussettes rouges et pose les pieds devant la cheminée. Merci de l’avoir ramené !',keys:'Clavier : ← → marcher · Espace sauter · Maj courir · Q champignon · E fraise',chap:'Chapitre',life:'+1 vie !',eatM:'Manger le champignon (grandir)',eatS:'Manger la fraise (rapetisser)',pause:'Pause',sound:'Sons',music:'Musique',locked:'verrouillé',nuts:'Gemmes',noRoom:'Pas de place pour grandir !',h0t:'Pouce gauche : marcher – pousse loin pour courir. Touche à droite : sauter, garde le doigt pour sauter plus haut. Une porte est cachée dans un vieux chêne.',moveT:'Glisse à gauche pour marcher, touche à droite pour sauter. Saute sur les scarabées !',runT:'Pousse ton pouce très loin pour courir – tu sautes aussi plus loin.',shieldGot:'Une noisette ! Bonnet rouge : tu encaisses un coup.',
  n:['L’orée du bois','Le trou de souris','Le grand rocher','La haie d’épines','L’étang sombre','La grotte des racines','Dans les cimes','Le retour'],
  h:['Marche avec ◀ ▶, saute avec A, cours en tenant B. Une porte est cachée dans un vieux chêne.','Merlin trouve une fraise. Mange-la et tu deviens minuscule – assez pour un trou de souris.','Un champignon fait grandir. Les géants sautent haut, cassent les rochers fissurés et écrasent les hérissons.','Les épines piquent ! Parfois il faut être minuscule, parfois géant.','Quelle est la profondeur ? Si tu es plus grand que l’eau est profonde, tu peux traverser à pied.','Sous les racines, c’est étroit. Grandir au mauvais endroit, c’est être écrasé.','Grimpe dans les cimes ! Si tu tombes, il faut regrimper.','Presque à la maison ! Tu as besoin de tout ce que tu as appris.'],
- s:{move:'◀ ▶ marcher, A sauter. Saute sur les scarabées !',run:'Tiens B pour courir – tu sautes aussi plus loin.',door:'Une porte dans le vieux chêne – la sortie secrète !',shrink:'Touche la fraise en haut pour devenir minuscule.',tinyDoor:'Seul un Merlin minuscule passe par le trou de souris.',grow:'Mange le champignon ! En géant, tu grimpes le rocher.',brk:'Les géants cassent les rochers fissurés – fonce dedans (B) !',small:'Trop grand pour le passage ? Une fraise te rend plus petit.',careful:'Attention ! Grandir ici, c’est être écrasé.',thorns:'Les épines piquent ! Saute par-dessus – ou passe dessous en minuscule.',grow2:'Deux champignons : minuscule → normal → géant !',noJump:'Des épines au-dessus : ne saute pas !',water:'Eau profonde ! Seul un géant peut la traverser.',shallow:'Ici c’est peu profond – mais minuscule, tu te noierais.',cave:'Ça devient étroit. Comment passer ?',climb:'Grimpe sur les branches ! Si tu tombes, regrimpe.',knot:'Un trou dans le tronc ! Seul un Merlin minuscule y passe.',home:'Presque à la maison ! Fais attention.',home2:'Voilà la fumée de la cheminée !',hidden:'Certaines caisses sont invisibles. Saute ici !'}},
-es:{sub:'El camino a casa',story:'El enano Merlín se perdió en el bosque encantado. Cada bosque esconde una salida secreta: ¡encuéntrala y lleva a Merlín a casa! Las setas te hacen grande, las fresas pequeño.',play:'Jugar',chapters:'Capítulos',allGames:'Todos los juegos',back:'Volver',go:'¡Vamos!',paused:'Pausa',resume:'Seguir',toCheck:'A la farola',checkHint:'¿Atascado? «A la farola» te lleva a la última farola, tal como estabas allí.',done:'¡Salida secreta encontrada!',doneT:'Merlín se cuela por ella: un bosque más cerca de casa.',next:'Siguiente',over:'¡Oh, no!',overT:'Merlín no tiene más vidas. Repite el capítulo: recuperas las nueces y cosas del principio.',again:'Otra vez',end:'¡Por fin en casa!',endT:'Merlín cuelga su gorro rojo, se quita los calcetines rojos y pone los pies junto a la chimenea. ¡Gracias por traerlo a casa!',keys:'Teclado: ← → andar · Espacio saltar · Mayús correr · Q seta · E fresa',chap:'Capítulo',life:'¡+1 vida!',eatM:'Comer seta (crecer)',eatS:'Comer fresa (encoger)',pause:'Pausa',sound:'Sonidos',music:'Música',locked:'bloqueado',nuts:'Nueces',noRoom:'¡No hay sitio para crecer!',h0t:'Pulgar izquierdo: andar; empújalo lejos para correr. Toca a la derecha: saltar; mantén el dedo para saltar más alto. En un viejo roble hay una puerta escondida.',moveT:'Desliza a la izquierda para andar, toca a la derecha para saltar. ¡Salta sobre los escarabajos!',runT:'Empuja el pulgar bien lejos para correr: así saltas más lejos.',
+ s:{shield:'Les noisettes sont rares ! Avec une noisette, le bonnet de Merlin devient rouge – il encaisse alors un coup.',move:'◀ ▶ marcher, A sauter. Saute sur les scarabées !',run:'Tiens B pour courir – tu sautes aussi plus loin.',door:'Une porte dans le vieux chêne – la sortie secrète !',shrink:'Touche la fraise en haut pour devenir minuscule.',tinyDoor:'Seul un Merlin minuscule passe par le trou de souris.',grow:'Mange le champignon ! En géant, tu grimpes le rocher.',brk:'Les géants cassent les rochers fissurés – fonce dedans (B) !',small:'Trop grand pour le passage ? Une fraise te rend plus petit.',careful:'Attention ! Grandir ici, c’est être écrasé.',thorns:'Les épines piquent ! Saute par-dessus – ou passe dessous en minuscule.',grow2:'Deux champignons : minuscule → normal → géant !',noJump:'Des épines au-dessus : ne saute pas !',water:'Eau profonde ! Seul un géant peut la traverser.',shallow:'Ici c’est peu profond – mais minuscule, tu te noierais.',cave:'Ça devient étroit. Comment passer ?',climb:'Grimpe sur les branches ! Si tu tombes, regrimpe.',knot:'Un trou dans le tronc ! Seul un Merlin minuscule y passe.',home:'Presque à la maison ! Fais attention.',home2:'Voilà la fumée de la cheminée !',hidden:'Certaines caisses sont invisibles. Saute ici !'}},
+es:{sub:'El camino a casa',story:'El enano Merlín se perdió en el bosque encantado. Cada bosque esconde una salida secreta: ¡encuéntrala y lleva a Merlín a casa! Las setas te hacen grande, las fresas pequeño.',play:'Jugar',chapters:'Capítulos',allGames:'Todos los juegos',back:'Volver',go:'¡Vamos!',paused:'Pausa',resume:'Seguir',toCheck:'A la farola',checkHint:'¿Atascado? «A la farola» te lleva a la última farola, tal como estabas allí.',done:'¡Salida secreta encontrada!',doneT:'Merlín se cuela por ella: un bosque más cerca de casa.',next:'Siguiente',over:'¡Oh, no!',overT:'Merlín no tiene más vidas. Repite el capítulo: recuperas las gemas y cosas del principio.',again:'Otra vez',end:'¡Por fin en casa!',endT:'Merlín cuelga su gorro rojo, se quita los calcetines rojos y pone los pies junto a la chimenea. ¡Gracias por traerlo a casa!',keys:'Teclado: ← → andar · Espacio saltar · Mayús correr · Q seta · E fresa',chap:'Capítulo',life:'¡+1 vida!',eatM:'Comer seta (crecer)',eatS:'Comer fresa (encoger)',pause:'Pausa',sound:'Sonidos',music:'Música',locked:'bloqueado',nuts:'Gemas',noRoom:'¡No hay sitio para crecer!',h0t:'Pulgar izquierdo: andar; empújalo lejos para correr. Toca a la derecha: saltar; mantén el dedo para saltar más alto. En un viejo roble hay una puerta escondida.',moveT:'Desliza a la izquierda para andar, toca a la derecha para saltar. ¡Salta sobre los escarabajos!',runT:'Empuja el pulgar bien lejos para correr: así saltas más lejos.',shieldGot:'¡Una nuez! Gorro rojo: aguantas un golpe.',
  n:['El linde del bosque','La ratonera','La gran roca','El seto de espinas','El estanque oscuro','La cueva de raíces','En las copas','El camino a casa'],
  h:['Anda con ◀ ▶, salta con A, corre manteniendo B. En un viejo roble hay una puerta escondida.','Merlín encuentra una fresa. Si te la comes, te vuelves diminuto: cabes por cualquier ratonera.','Una seta te hace grande. Los gigantes saltan alto, rompen rocas agrietadas y aplastan erizos.','¡Las espinas pinchan! A veces hay que ser diminuto, a veces gigante.','¿Qué profundidad tiene el agua? Si eres más alto que el agua, la cruzas andando.','Bajo las raíces todo es estrecho. Si creces en el sitio equivocado, quedas aplastado.','¡Arriba, a las copas! Si te caes, tendrás que volver a trepar.','¡Casi en casa! Ahora necesitas todo lo que has aprendido.'],
- s:{move:'◀ ▶ andar, A saltar. ¡Salta sobre los escarabajos!',run:'Mantén B para correr: así saltas más lejos.',door:'Una puerta en el viejo roble: ¡la salida secreta!',shrink:'Toca la fresa de arriba para volverte diminuto.',tinyDoor:'Solo diminuto cabes por la ratonera.',grow:'¡Cómete la seta! De gigante subes la roca.',brk:'Los gigantes rompen rocas agrietadas: ¡corre contra ellas (B)!',small:'¿Demasiado grande para el pasillo? Una fresa te hace más pequeño.',careful:'¡Cuidado! Si creces aquí dentro, quedas aplastado.',thorns:'¡Las espinas pinchan! Salta por encima o pasa por debajo diminuto.',grow2:'Dos setas: diminuto → normal → ¡gigante!',noJump:'Espinas encima: ¡no saltes!',water:'¡Agua profunda! Solo un gigante puede cruzarla.',shallow:'Aquí cubre poco, pero diminuto te ahogarías.',cave:'Aquí se estrecha. ¿Cómo pasarás?',climb:'¡Trepa por las ramas! Si te caes, vuelve a trepar.',knot:'¡Un agujero en el tronco! Solo diminuto cabes.',home:'¡Casi en casa! Ten cuidado.',home2:'¡Allí sale humo de la chimenea!',hidden:'Algunas cajas son invisibles. ¡Salta aquí!'}},
-it:{sub:'La strada di casa',story:'Il nano Merlino si è perso nel bosco incantato. Ogni bosco nasconde un’uscita segreta: trovala e riporta Merlino a casa! I funghi fanno crescere, le fragole rimpicciolire.',play:'Gioca',chapters:'Capitoli',allGames:'Tutti i giochi',back:'Indietro',go:'Si parte!',paused:'Pausa',resume:'Continua',toCheck:'Alla lanterna',checkHint:'Bloccato? «Alla lanterna» ti riporta all’ultima lanterna, com’eri lì.',done:'Uscita segreta trovata!',doneT:'Merlino ci scivola dentro: un bosco più vicino a casa.',next:'Avanti',over:'Oh no!',overT:'Merlino non ha più vite. Rigioca il capitolo: riavrai le nocciole e le cose dell’inizio.',again:'Riprova',end:'Finalmente a casa!',endT:'Merlino appende il berretto rosso, si toglie i calzini rossi e mette i piedi davanti al camino. Grazie per averlo riportato a casa!',keys:'Tastiera: ← → camminare · Spazio saltare · Maiusc correre · Q fungo · E fragola',chap:'Capitolo',life:'+1 vita!',eatM:'Mangia il fungo (cresci)',eatS:'Mangia la fragola (rimpicciolisci)',pause:'Pausa',sound:'Suoni',music:'Musica',locked:'bloccato',nuts:'Nocciole',noRoom:'Non c’è spazio per crescere!',h0t:'Pollice sinistro: camminare, spingilo lontano per correre. Tocca a destra: saltare, tieni premuto per saltare più in alto. In una vecchia quercia c’è una porta nascosta.',moveT:'Scorri a sinistra per camminare, tocca a destra per saltare. Salta sugli scarabei!',runT:'Spingi il pollice lontano per correre: così salti anche più lontano.',
+ s:{shield:'¡Las nueces son raras! Con una nuez, el gorro de Merlín se vuelve rojo y aguanta un golpe.',move:'◀ ▶ andar, A saltar. ¡Salta sobre los escarabajos!',run:'Mantén B para correr: así saltas más lejos.',door:'Una puerta en el viejo roble: ¡la salida secreta!',shrink:'Toca la fresa de arriba para volverte diminuto.',tinyDoor:'Solo diminuto cabes por la ratonera.',grow:'¡Cómete la seta! De gigante subes la roca.',brk:'Los gigantes rompen rocas agrietadas: ¡corre contra ellas (B)!',small:'¿Demasiado grande para el pasillo? Una fresa te hace más pequeño.',careful:'¡Cuidado! Si creces aquí dentro, quedas aplastado.',thorns:'¡Las espinas pinchan! Salta por encima o pasa por debajo diminuto.',grow2:'Dos setas: diminuto → normal → ¡gigante!',noJump:'Espinas encima: ¡no saltes!',water:'¡Agua profunda! Solo un gigante puede cruzarla.',shallow:'Aquí cubre poco, pero diminuto te ahogarías.',cave:'Aquí se estrecha. ¿Cómo pasarás?',climb:'¡Trepa por las ramas! Si te caes, vuelve a trepar.',knot:'¡Un agujero en el tronco! Solo diminuto cabes.',home:'¡Casi en casa! Ten cuidado.',home2:'¡Allí sale humo de la chimenea!',hidden:'Algunas cajas son invisibles. ¡Salta aquí!'}},
+it:{sub:'La strada di casa',story:'Il nano Merlino si è perso nel bosco incantato. Ogni bosco nasconde un’uscita segreta: trovala e riporta Merlino a casa! I funghi fanno crescere, le fragole rimpicciolire.',play:'Gioca',chapters:'Capitoli',allGames:'Tutti i giochi',back:'Indietro',go:'Si parte!',paused:'Pausa',resume:'Continua',toCheck:'Alla lanterna',checkHint:'Bloccato? «Alla lanterna» ti riporta all’ultima lanterna, com’eri lì.',done:'Uscita segreta trovata!',doneT:'Merlino ci scivola dentro: un bosco più vicino a casa.',next:'Avanti',over:'Oh no!',overT:'Merlino non ha più vite. Rigioca il capitolo: riavrai le gemme e le cose dell’inizio.',again:'Riprova',end:'Finalmente a casa!',endT:'Merlino appende il berretto rosso, si toglie i calzini rossi e mette i piedi davanti al camino. Grazie per averlo riportato a casa!',keys:'Tastiera: ← → camminare · Spazio saltare · Maiusc correre · Q fungo · E fragola',chap:'Capitolo',life:'+1 vita!',eatM:'Mangia il fungo (cresci)',eatS:'Mangia la fragola (rimpicciolisci)',pause:'Pausa',sound:'Suoni',music:'Musica',locked:'bloccato',nuts:'Gemme',noRoom:'Non c’è spazio per crescere!',h0t:'Pollice sinistro: camminare, spingilo lontano per correre. Tocca a destra: saltare, tieni premuto per saltare più in alto. In una vecchia quercia c’è una porta nascosta.',moveT:'Scorri a sinistra per camminare, tocca a destra per saltare. Salta sugli scarabei!',runT:'Spingi il pollice lontano per correre: così salti anche più lontano.',shieldGot:'Una nocciola! Berretto rosso: reggi un colpo.',
  n:['Al limitare del bosco','La tana del topo','La grande rupe','La siepe di spine','Lo stagno scuro','La grotta delle radici','Tra le cime','La strada di casa'],
  h:['Cammina con ◀ ▶, salta con A, corri tenendo B. In una vecchia quercia c’è una porta nascosta.','Merlino trova una fragola. Se la mangi diventi minuscolo: passi da ogni tana di topo.','Un fungo fa crescere. I giganti saltano in alto, rompono le rocce crepate e schiacciano i ricci.','Le spine pungono! A volte devi essere minuscolo, a volte gigante.','Quanto è profonda l’acqua? Se sei più alto dell’acqua, la attraversi a piedi.','Sotto le radici è stretto. Se cresci nel posto sbagliato, vieni schiacciato.','Su tra le cime! Se cadi, devi riarrampicarti.','Quasi a casa! Ora ti serve tutto ciò che hai imparato.'],
- s:{move:'◀ ▶ camminare, A saltare. Salta sugli scarabei!',run:'Tieni B per correre: così salti anche più lontano.',door:'Una porta nella vecchia quercia: l’uscita segreta!',shrink:'Tocca la fragola in alto per diventare minuscolo.',tinyDoor:'Solo minuscolo passi dalla tana del topo.',grow:'Mangia il fungo! Da gigante sali sulla rupe.',brk:'I giganti rompono le rocce crepate: corrici contro (B)!',small:'Troppo grande per il passaggio? Una fragola ti rimpicciolisce.',careful:'Attenzione! Se cresci qui dentro, vieni schiacciato.',thorns:'Le spine pungono! Salta sopra o passa sotto da minuscolo.',grow2:'Due funghi: minuscolo → normale → gigante!',noJump:'Spine sopra di te: non saltare!',water:'Acqua profonda! Solo un gigante può attraversarla.',shallow:'Qui è basso, ma da minuscolo affogheresti.',cave:'Qui si stringe. Come passerai?',climb:'Arrampicati sui rami! Se cadi, risali.',knot:'Un buco nel tronco! Ci passi solo da minuscolo.',home:'Quasi a casa! Stai attento.',home2:'Ecco il fumo del camino!',hidden:'Alcune casse sono invisibili. Prova a saltare qui!'}},
-pt:{sub:'O caminho de casa',story:'O anão Merlin se perdeu na floresta encantada. Cada floresta esconde uma saída secreta – encontre-a e leve o Merlin para casa! Cogumelos fazem crescer, morangos encolher.',play:'Jogar',chapters:'Capítulos',allGames:'Todos os jogos',back:'Voltar',go:'Vamos lá!',paused:'Pausa',resume:'Continuar',toCheck:'Para a lanterna',checkHint:'Preso? «Para a lanterna» leva você de volta à última lanterna, do jeito que estava lá.',done:'Saída secreta encontrada!',doneT:'Merlin passa por ela – uma floresta mais perto de casa.',next:'Próximo',over:'Ah não!',overT:'Merlin não tem mais vidas. Tente o capítulo de novo – você recupera as nozes e coisas do começo.',again:'De novo',end:'Enfim em casa!',endT:'Merlin pendura o gorro vermelho, tira as meias vermelhas e põe os pés perto da lareira. Obrigado por levá-lo para casa!',keys:'Teclado: ← → andar · Espaço pular · Shift correr · Q cogumelo · E morango',chap:'Capítulo',life:'+1 vida!',eatM:'Comer cogumelo (crescer)',eatS:'Comer morango (encolher)',pause:'Pausa',sound:'Sons',music:'Música',locked:'bloqueado',nuts:'Nozes',noRoom:'Sem espaço para crescer!',h0t:'Polegar esquerdo: andar – empurre bem longe para correr. Toque à direita: pular, segure para pular mais alto. Num velho carvalho há uma porta escondida.',moveT:'Deslize à esquerda para andar, toque à direita para pular. Pule nos besouros!',runT:'Empurre o polegar bem longe para correr – assim você pula mais longe.',
+ s:{shield:'Le nocciole sono rare! Con una nocciola il berretto di Merlino diventa rosso e regge un colpo.',move:'◀ ▶ camminare, A saltare. Salta sugli scarabei!',run:'Tieni B per correre: così salti anche più lontano.',door:'Una porta nella vecchia quercia: l’uscita segreta!',shrink:'Tocca la fragola in alto per diventare minuscolo.',tinyDoor:'Solo minuscolo passi dalla tana del topo.',grow:'Mangia il fungo! Da gigante sali sulla rupe.',brk:'I giganti rompono le rocce crepate: corrici contro (B)!',small:'Troppo grande per il passaggio? Una fragola ti rimpicciolisce.',careful:'Attenzione! Se cresci qui dentro, vieni schiacciato.',thorns:'Le spine pungono! Salta sopra o passa sotto da minuscolo.',grow2:'Due funghi: minuscolo → normale → gigante!',noJump:'Spine sopra di te: non saltare!',water:'Acqua profonda! Solo un gigante può attraversarla.',shallow:'Qui è basso, ma da minuscolo affogheresti.',cave:'Qui si stringe. Come passerai?',climb:'Arrampicati sui rami! Se cadi, risali.',knot:'Un buco nel tronco! Ci passi solo da minuscolo.',home:'Quasi a casa! Stai attento.',home2:'Ecco il fumo del camino!',hidden:'Alcune casse sono invisibili. Prova a saltare qui!'}},
+pt:{sub:'O caminho de casa',story:'O anão Merlin se perdeu na floresta encantada. Cada floresta esconde uma saída secreta – encontre-a e leve o Merlin para casa! Cogumelos fazem crescer, morangos encolher.',play:'Jogar',chapters:'Capítulos',allGames:'Todos os jogos',back:'Voltar',go:'Vamos lá!',paused:'Pausa',resume:'Continuar',toCheck:'Para a lanterna',checkHint:'Preso? «Para a lanterna» leva você de volta à última lanterna, do jeito que estava lá.',done:'Saída secreta encontrada!',doneT:'Merlin passa por ela – uma floresta mais perto de casa.',next:'Próximo',over:'Ah não!',overT:'Merlin não tem mais vidas. Tente o capítulo de novo – você recupera as gemas e coisas do começo.',again:'De novo',end:'Enfim em casa!',endT:'Merlin pendura o gorro vermelho, tira as meias vermelhas e põe os pés perto da lareira. Obrigado por levá-lo para casa!',keys:'Teclado: ← → andar · Espaço pular · Shift correr · Q cogumelo · E morango',chap:'Capítulo',life:'+1 vida!',eatM:'Comer cogumelo (crescer)',eatS:'Comer morango (encolher)',pause:'Pausa',sound:'Sons',music:'Música',locked:'bloqueado',nuts:'Gemas',noRoom:'Sem espaço para crescer!',h0t:'Polegar esquerdo: andar – empurre bem longe para correr. Toque à direita: pular, segure para pular mais alto. Num velho carvalho há uma porta escondida.',moveT:'Deslize à esquerda para andar, toque à direita para pular. Pule nos besouros!',runT:'Empurre o polegar bem longe para correr – assim você pula mais longe.',shieldGot:'Uma noz! Gorro vermelho: você aguenta um golpe.',
  n:['A beira do bosque','A toca do rato','A grande rocha','A sebe de espinhos','O lago escuro','A caverna das raízes','Nas copas','O caminho de casa'],
  h:['Ande com ◀ ▶, pule com A, corra segurando B. Num velho carvalho há uma porta escondida.','Merlin encontra um morango. Coma e você fica minúsculo – cabe em qualquer toca de rato.','Um cogumelo faz crescer. Gigantes pulam alto, quebram rochas rachadas e esmagam ouriços.','Espinhos picam! Às vezes você precisa ser minúsculo, às vezes gigante.','Qual a profundidade da água? Se você for mais alto que a água é funda, atravessa andando.','Embaixo das raízes é apertado. Crescer no lugar errado esmaga você.','Para o alto das copas! Se cair, terá que subir de novo.','Quase em casa! Agora você precisa de tudo que aprendeu.'],
- s:{move:'◀ ▶ andar, A pular. Pule nos besouros!',run:'Segure B para correr – assim você pula mais longe.',door:'Uma porta no velho carvalho – a saída secreta!',shrink:'Toque no morango lá em cima para ficar minúsculo.',tinyDoor:'Só minúsculo você passa pela toca do rato.',grow:'Coma o cogumelo! Gigante, você sobe a rocha.',brk:'Gigantes quebram rochas rachadas – corra contra elas (B)!',small:'Grande demais para o túnel? Um morango deixa você menor.',careful:'Cuidado! Quem cresce aqui dentro é esmagado.',thorns:'Espinhos picam! Pule por cima – ou passe por baixo minúsculo.',grow2:'Dois cogumelos: minúsculo → normal → gigante!',noJump:'Espinhos acima: não pule!',water:'Água funda! Só um gigante atravessa.',shallow:'Aqui é raso – mas minúsculo você se afogaria.',cave:'Aqui fica apertado. Como você vai passar?',climb:'Suba pelos galhos! Se cair, suba de novo.',knot:'Um buraco no tronco! Só minúsculo você passa.',home:'Quase em casa! Cuidado.',home2:'Lá está a fumaça da chaminé!',hidden:'Algumas caixas são invisíveis. Pule aqui!'}}
+ s:{shield:'Nozes são raras! Com uma noz o gorro do Merlin fica vermelho – e ele aguenta um golpe.',move:'◀ ▶ andar, A pular. Pule nos besouros!',run:'Segure B para correr – assim você pula mais longe.',door:'Uma porta no velho carvalho – a saída secreta!',shrink:'Toque no morango lá em cima para ficar minúsculo.',tinyDoor:'Só minúsculo você passa pela toca do rato.',grow:'Coma o cogumelo! Gigante, você sobe a rocha.',brk:'Gigantes quebram rochas rachadas – corra contra elas (B)!',small:'Grande demais para o túnel? Um morango deixa você menor.',careful:'Cuidado! Quem cresce aqui dentro é esmagado.',thorns:'Espinhos picam! Pule por cima – ou passe por baixo minúsculo.',grow2:'Dois cogumelos: minúsculo → normal → gigante!',noJump:'Espinhos acima: não pule!',water:'Água funda! Só um gigante atravessa.',shallow:'Aqui é raso – mas minúsculo você se afogaria.',cave:'Aqui fica apertado. Como você vai passar?',climb:'Suba pelos galhos! Se cair, suba de novo.',knot:'Um buraco no tronco! Só minúsculo você passa.',home:'Quase em casa! Cuidado.',home2:'Lá está a fumaça da chaminé!',hidden:'Algumas caixas são invisíveis. Pule aqui!'}}
 };
 let lang='de',T=LANG.de;
 function setLang(k){lang=LANG[k]?k:'en';T=LANG[lang];document.documentElement.lang=lang;
@@ -307,6 +307,7 @@ function collect(W,P){
     if(c==='o'){W.items.delete(k);P.ev.push(['nut',x,y,1])}
     else if(c==='m'||c==='s'){if(P.inv[c]<9){W.items.delete(k);P.inv[c]++;P.ev.push(['get',c,x,y])}}
     else if(c==='+'){W.items.delete(k);P.ev.push(['life',x,y,1])}
+    else if(c==='n'){W.items.delete(k);P.ev.push(['shield',x,y])}
     else if(c==='K'){if(!it.lit){it.lit=1;P.ev.push(['check',x,y])}}
     else if((c==='D'||(c==='d'&&P.size===0))&&P.ground&&Math.abs(P.x-(x+.5))<.5)P.ev.push(['exit',x,y]);
   }
@@ -350,8 +351,8 @@ function eat(W,P,k){
 /*LEVELS-BEGIN*/
 /* ---------- levels: built with a few drawing commands (y counts up from the bottom here) ----------
    # earth  = stone  w log  x cracked rock (giants break it)  ^ thorns  - branch (stand on it, jump through from below)  ~ water
-   c crate with a nut  N crate with 6 nuts  M crate with a mushroom  S crate with a strawberry  L crate with a life
-   h / H invisible crate (life / nut)   o nut  m mushroom  s strawberry  + golden acorn (life)
+   c crate with a gem  N crate with 6 gems  M crate with a mushroom  S crate with a strawberry  L crate with a life
+   h / H invisible crate (life / gem)   o gem (100 = a life)  n nut (red hat: survives one hit)  m mushroom  s strawberry  + golden acorn (life)
    K lantern (checkpoint)  D secret door  d mouse-hole door (tiny only)  i sign  P start  E beetle  G hedgehog  F crow */
 function mk(w,h){const g=[];for(let r=0;r<h;r++)g.push(new Array(w).fill('.'));
   const b={w,h,g,
@@ -362,7 +363,7 @@ function mk(w,h){const g=[];for(let r=0;r<h;r++)g.push(new Array(w).fill('.'));
   return b}
 const LEVELS=[
  // 1 — Edge of the Wood: walk, jump, run, stomp. No power-ups.
- {w:190,h:15,theme:0,signs:['move','run','hidden','door'],build(b){
+ {w:190,h:15,theme:0,signs:['move','shield','run','hidden','door'],build(b){
   b.gr(0,30,2);b.gr(18,20,3);b.gr(21,23,4);
   b.put(3,2,'P');b.put(6,2,'i');
   b.row(9,5,'ooo');b.row(13,6,'cNc');b.put(19,4,'o');b.row(22,6,'oo');
@@ -391,6 +392,7 @@ const LEVELS=[
   b.row(150,5,'---');b.row(154,8,'----');b.row(154,9,'oooo');b.row(159,11,'---');b.row(159,12,'o+o');
   b.put(161,2,'E');b.put(165,2,'i');b.row(167,3,'ooo');
   b.put(172,2,'D');
+  b.put(21,4,'n');b.put(16,2,'i');b.put(151,6,'n');
  }},
  // 2 — The Mouse Hole: a strawberry right away, the rest of the wood is for tiny Merlin.
  {w:170,h:15,theme:1,signs:['shrink','tinyDoor'],build(b){
@@ -412,6 +414,7 @@ const LEVELS=[
   b.row(143,2,'www');b.put(144,3,'s');
   b.gr(151,169,2);b.put(153,2,'i');b.row(155,3,'ooo');
   b.put(160,2,'d');
+  b.put(55,2,'n');b.put(130,2,'n');
  }},
  // 3 — The High Rock: a mushroom, giant jumps, cracked rock, and a tunnel where growing is deadly.
  {w:180,h:18,theme:2,signs:['grow','brk','small','careful'],build(b){
@@ -435,6 +438,7 @@ const LEVELS=[
   b.gr(134,146,7);b.row(136,8,'oo');b.put(140,7,'G');
   b.put(143,7,'D');
   b.put(160,2,'E');b.row(150,5,'ooooo');
+  b.put(28,7,'n');b.put(92,2,'n');
  }},
  // 4 — The Thorn Hedge: tiny under the hedge, giant over it, normal through the thorn corridor.
  {w:200,h:16,theme:3,signs:['thorns','grow2','small','noJump','tinyDoor'],build(b){
@@ -459,6 +463,7 @@ const LEVELS=[
   b.put(165,6,'S');b.put(168,2,'s');b.put(175,2,'i');
   b.rect(181,199,3,3,'w');b.rect(181,199,4,15,'^');b.row(182,2,'ooo');
   b.put(188,2,'d');
+  b.put(57,2,'n');b.put(85,2,'n');b.put(147,2,'n');
  }},
  // 5 — The Dark Pond: water depth decides who gets through.
  {w:200,h:16,theme:4,signs:['water','shallow','small','grow'],build(b){
@@ -477,6 +482,7 @@ const LEVELS=[
   b.gr(151,175,9);b.put(160,9,'G');b.put(167,9,'G');b.row(156,12,'oooo');b.put(172,13,'+');
   b.gr(176,182,1);b.rect(176,182,1,3,'~');
   b.gr(183,199,4);b.put(190,4,'D');b.row(185,5,'ooo');
+  b.put(37,4,'n');b.put(139,4,'n');
  }},
  // 6 — The Root Cave: small, big, smaller, bigger – and growing in the wrong place squashes you.
  {w:190,h:16,theme:5,signs:['cave','grow2','small','careful','brk'],build(b){
@@ -501,6 +507,7 @@ const LEVELS=[
   b.gr(150,160,7);b.rect(150,160,2,2,'.');b.row(151,2,'ooooooooo');b.row(152,8,'oooo');
   b.put(165,6,'h');b.put(168,2,'E');b.row(170,4,'ooo');
   b.put(178,2,'D');
+  b.put(125,2,'n');b.put(164,2,'n');
  }},
  // 7 — In the Treetops: climbing, a knot hole for tiny Merlin, falling means climbing again.
  {w:94,h:30,theme:6,signs:['climb','knot'],build(b){
@@ -522,6 +529,7 @@ const LEVELS=[
   b.put(55,2,'E');b.put(75,2,'G');
   b.rect(90,93,2,24,'w');b.put(91,25,'D');
   b.row(83,24,'ooo');
+  b.put(5,2,'n');b.put(51,24,'n');
  }},
  // 8 — The Way Home: everything at once, and the cottage at the end.
  {w:230,h:16,theme:7,signs:['home','thorns','grow2','water','small','careful','home2'],build(b){
@@ -542,6 +550,7 @@ const LEVELS=[
   b.gr(171,229,3);b.put(175,3,'K');b.rect(181,183,3,3,'^');b.put(188,3,'E');b.put(192,3,'G');b.row(181,7,'ooo');
   b.put(200,3,'i');b.row(203,6,'c c c');
   b.put(215,3,'D');
+  b.put(14,3,'n');b.put(145,7,'n');b.put(172,3,'n');
  }}
 ];
 /* turn a level into tiles, items and creatures */
@@ -549,7 +558,7 @@ function buildLevel(n){
   const L=LEVELS[n],b=mk(L.w,L.h);L.build(b);
   const W={w:L.w,h:L.h,g:[],items:new Map(),nc:{},ents:[],start:null,door:null,signs:[],nutTotal:0,idx:n};
   for(let y=0;y<L.h;y++){W.g.push([]);for(let x=0;x<L.w;x++){let c=b.g[y][x];
-    if('omsK+Ddi'.indexOf(c)>=0){W.items.set(y*L.w+x,{c,x,y});if(c==='i')W.signs.push({x,y});if(c==='D'||c==='d')W.door={x,y,c};if(c==='o')W.nutTotal++;c='.'}
+    if('omsnK+Ddi'.indexOf(c)>=0){W.items.set(y*L.w+x,{c,x,y});if(c==='i')W.signs.push({x,y});if(c==='D'||c==='d')W.door={x,y,c};if(c==='o')W.nutTotal++;c='.'}
     else if(c==='P'){W.start={x:x+.5,y:y+1};c='.'}
     else if(c==='E'||c==='G'||c==='F'){W.ents.push({k:c,x:x+.5,y:y+1});c='.'}
     else if(c==='c'||c==='H')W.nutTotal++;else if(c==='N')W.nutTotal+=6;
@@ -578,7 +587,7 @@ function noise(dur,vol,delay=0,hp=600){
   s.connect(f);f.connect(g);g.connect(SG);s.start(t)}
 const SFX={
   jump(sz){const b=[620,440,300][sz];tone(b,b*2.1,.16,.07,0,'square')},
-  nut(){tone(1318,1318,.07,.06,0,'square');tone(1760,1760,.16,.06,.06,'square')},
+  nut(){tone(1568,1568,.06,.05,0,'triangle');tone(2093,2093,.14,.05,.05,'triangle')},
   bump(){tone(150,90,.09,.12,0,'triangle')},
   brk(){noise(.25,.25,0,300);tone(200,60,.2,.1,0,'triangle')},
   stomp(){tone(420,160,.12,.1,0,'square')},
@@ -592,7 +601,9 @@ const SFX={
   die(){[494,466,440,415,392,370,349,262].forEach((f,i)=>tone(f,f,.14,.08,.1+i*.13,'square'))},
   splash(){noise(.4,.2,0,900)},
   door(){[523,659,784,1047,784,1047,1319,1568].forEach((f,i)=>tone(f,f,.13,.07,i*.09,'square'));tone(1047,1047,.6,.05,.75,'triangle')},
-  no(){tone(180,150,.12,.08,0,'square')}
+  no(){tone(180,150,.12,.08,0,'square')},
+  shield(){[523,784,1047,1568].forEach((f,i)=>tone(f,f,.1,.07,i*.06,'triangle'))},
+  unshield(){tone(900,300,.25,.09,0,'square');noise(.12,.12,0,1500)}
 };
 const sfx=(k,a)=>{if(soundOn&&AC)SFX[k](a)};
 /* music: an original waltz in D minor, 3/4 — lute plucks and a recorder tune */
@@ -702,30 +713,31 @@ let autoRun=false;
 
 /* ---------- game state ---------- */
 let state='title',cur=null,W=null,P=null,ents=[],snap=null,lvlStart=null,cam={x:0,y:0},time=0,fx=[],pops=[],texts=[];
-let lives=3,nuts=0,gotNuts=0,freeze=0,resizeFrom=-1,inv_t=0,dieT=0,dieKind='',exitT=0,shake=0,introT=0;
+let shield=false,lives=3,nuts=0,gotNuts=0,freeze=0,resizeFrom=-1,inv_t=0,dieT=0,dieKind='',exitT=0,shake=0,introT=0;
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),1600)}
 function hudUpdate(){
   $('livesN').textContent=lives;$('nutsN').textContent=nuts;
+  $('hudHat').setAttribute('fill',shield?'#C8302A':'#3E6FD0');$('hudHat').setAttribute('stroke',shield?'#5E1610':'#1C326E');$('hudBand').setAttribute('stroke',shield?'#8E1E16':'#22408A');
   if(P){$('mN').textContent=P.inv.m;$('sN').textContent=P.inv.s;
     $('eatM').disabled=!(P.inv.m>0&&P.size<2);$('eatS').disabled=!(P.inv.s>0&&P.size>0)}}
 function show(id){['ovTitle','ovChaps','ovIntro','ovPause','ovDone','ovOver','ovEnd'].forEach(o=>$(o).hidden=o!==id)}
 function loadLevel(n){
   W=buildLevel(n);cur={idx:n};
-  lives=Math.max(1,save.lives|0);nuts=save.nuts|0;gotNuts=0;
+  lives=Math.max(1,save.lives|0);nuts=save.nuts|0;gotNuts=0;shield=!!save.shield;
   P=newPlayer(W.start.x,W.start.y,1,save.inv);
   ents=W.ents.map(e=>({...e,x0:e.x,y0:e.y,vx:e.k==='F'?-2.4:(e.k==='G'?-1.1:-1.6),vy:0,alive:true,dead:0,ph:Math.random()*6,awake:false}));
   fx=[];pops=[];texts=[];freeze=0;resizeFrom=-1;inv_t=0;exitT=0;
-  takeSnap(W.start.x,W.start.y);lvlStart={snap,lives,nuts};
+  takeSnap(W.start.x,W.start.y);lvlStart={snap,lives,nuts,shield};
   camSnap();bgCache=null;sprites={};
   $('lvlName').textContent=T.n[n];hudUpdate();
 }
 function takeSnap(x,y){
   snap={g:W.g.map(r=>r.slice()),items:new Map([...W.items].map(([k,v])=>[k,{...v}])),nc:{...W.nc},alive:ents.map(e=>e.alive),
-    inv:{...P.inv},size:P.size,nuts,gotNuts,x,y}}
+    inv:{...P.inv},size:P.size,nuts,gotNuts,shield,x,y}}
 function restoreSnap(s){
   W.g=s.g.map(r=>r.slice());W.items=new Map([...s.items].map(([k,v])=>[k,{...v}]));W.nc={...s.nc};
   ents.forEach((e,i)=>{e.alive=s.alive[i];e.dead=0;e.x=e.x0;e.y=e.y0;e.vy=0;e.vx=e.k==='F'?-2.4:(e.k==='G'?-1.1:-1.6);e.awake=false});
-  nuts=s.nuts;gotNuts=s.gotNuts;
+  nuts=s.nuts;gotNuts=s.gotNuts;shield=s.shield;
   P=newPlayer(s.x,s.y,s.size,s.inv);
   // a giant who no longer fits next to the lantern comes back normal-sized
   while(P.size>0&&!boxFree(W,P.x,P.y,P.size))P.size--;
@@ -752,9 +764,12 @@ function tryEat(k){
   for(let i=0;i<14;i++)fx.push({x:P.x+(Math.random()-.5)*SZ[P.size].w*1.6,y:P.y-Math.random()*SZ[P.size].h,vx:(Math.random()-.5)*3,vy:-Math.random()*3,l:.7,t:0,k:'spark',c:k==='m'?'#FFE07A':'#FFB0C8'});
   hudUpdate();
 }
-let dieAfterFreeze='';
+let dieAfterFreeze='',hatFlash=0;
 function hurt(){
   if(inv_t>0||dieT>0||exitT>0)return;
+  // red hat: the hit only costs the nut
+  if(shield){shield=false;inv_t=1.8;sfx('unshield');shake=.2;hatFlash=.6;
+    for(let i=0;i<10;i++)fx.push({x:P.x,y:P.y-SZ[P.size].h*.9,vx:(Math.random()-.5)*6,vy:-Math.random()*5,l:.6,t:0,k:'spark',c:'#E8483A'});hudUpdate();return}
   if(P.size===2){resizeFrom=2;P.size=1;freeze=.5;inv_t=1.8;sfx('hurt');shake=.25;hudUpdate()}
   else die('hit');
 }
@@ -772,7 +787,7 @@ function addNut(x,y,fromBox){
   nuts++;gotNuts++;
   if(nuts>=100){nuts-=100;gainLife(x,y)}
   if(fromBox)pops.push({k:'o',x:x+.5,y:y,t:0});
-  else for(let i=0;i<5;i++)fx.push({x:x+.5,y:y+.5,vx:(Math.random()-.5)*4,vy:-Math.random()*3-1,l:.45,t:0,k:'spark',c:'#FFE6A0'});
+  else for(let i=0;i<5;i++)fx.push({x:x+.5,y:y+.5,vx:(Math.random()-.5)*4,vy:-Math.random()*3-1,l:.45,t:0,k:'spark',c:'#FFB8DA'});
   sfx('nut');hudUpdate()}
 function gainLife(x,y){lives=Math.min(99,lives+1);texts.push({x:x+.5,y:y,t:0,s:T.life});sfx('life');hudUpdate()}
 function handleEvents(){
@@ -786,6 +801,8 @@ function handleEvents(){
     else if(k==='break'){sfx('brk');shake=.18;for(let i=0;i<8;i++)fx.push({x:e[1]+.5,y:e[2]+.5,vx:(Math.random()-.5)*8,vy:-Math.random()*9-2,l:1.2,t:0,k:'rock',r:Math.random()*6})}
     else if(k==='bonk')sfx('bump'),bumps.push({x:e[1],y:e[2],t:0});
     else if(k==='land'){if(P.size===2){shake=.12;sfx('bump')}for(let i=0;i<6;i++)fx.push({x:P.x+(Math.random()-.5)*SZ[P.size].w,y:P.y,vx:(Math.random()-.5)*3,vy:-Math.random()*1.5,l:.4,t:0,k:'dust'})}
+    else if(k==='shield'){if(shield)addNut(e[1],e[2],false),addNut(e[1],e[2],false),addNut(e[1],e[2],false);shield=true;hatFlash=.6;sfx('shield');hudUpdate();if(!powToastDone.n){powToastDone.n=1;toast(T.shieldGot)}
+      for(let i=0;i<10;i++)fx.push({x:e[1]+.5,y:e[2]+.5,vx:(Math.random()-.5)*5,vy:-Math.random()*4,l:.6,t:0,k:'spark',c:'#FF7A5A'})}
     else if(k==='check'){sfx('check');takeSnap(e[1]+.5,e[2]+1)}
     else if(k==='exit'&&!exitT){exitT=.001;P.vx=0;sfx('door');musPlaying=false}
   }
@@ -840,7 +857,7 @@ function frame(now){
   if(W)render(dt);else renderIdle(dt);
 }
 function update(dt){
-  if(inv_t>0)inv_t-=dt;if(shake>0)shake-=dt;
+  if(inv_t>0)inv_t-=dt;if(shake>0)shake-=dt;if(hatFlash>0)hatFlash-=dt;
   for(const b of bumps)b.t+=dt;while(bumps.length&&bumps[0].t>.2)bumps.shift();
   if(dieT>0){dieT+=dt;if(dieT>.45){P.dvy+=40*dt;P.dy+=P.dvy*dt}if(dieT>2.3)afterDeath();updFx(dt);return}
   if(exitT>0){exitT+=dt;updFx(dt);if(exitT>1.5)finishLevel();return}
@@ -869,7 +886,7 @@ function updFx(dt){
 }
 function finishLevel(){
   const n=cur.idx;state='done';
-  save.lives=lives;save.nuts=nuts;save.inv={...P.inv};save.unlocked=Math.max(save.unlocked,Math.min(LEVELS.length,n+2));
+  save.lives=lives;save.nuts=nuts;save.shield=shield;save.inv={...P.inv};save.unlocked=Math.max(save.unlocked,Math.min(LEVELS.length,n+2));
   save.best[n]=Math.max(save.best[n]||0,gotNuts);
   if(n===LEVELS.length-1)save.won=true;
   persist();
@@ -1068,7 +1085,7 @@ function tileSprite(c,x,y){
       g.fillStyle=full?'#A8743E':'#6E5236';g.fillRect(0,0,s,s);
       g.strokeStyle=full?'#5E3C1C':'#45321E';g.lineWidth=Math.max(1.5,s*.08);g.strokeRect(s*.05,s*.05,s*.9,s*.9);
       g.fillStyle='rgba(0,0,0,.18)';for(let k=1;k<3;k++)g.fillRect(s*.08,s*k/3,s*.84,Math.max(1,s*.04));
-      if(full){g.fillStyle='#E6B850';g.beginPath();g.ellipse(s*.5,s*.56,s*.17,s*.2,0,0,7);g.fill();g.fillStyle='#8A5A26';g.beginPath();g.ellipse(s*.5,s*.4,s*.21,s*.1,0,0,7);g.fill();g.fillRect(s*.48,s*.24,s*.05,s*.08)}
+      if(full){const r=s*.2,x=s*.5,y=s*.5;g.fillStyle='#E6B850';g.beginPath();g.moveTo(x-r*.6,y-r*.75);g.lineTo(x+r*.6,y-r*.75);g.lineTo(x+r,y-r*.2);g.lineTo(x,y+r);g.lineTo(x-r,y-r*.2);g.closePath();g.fill();g.strokeStyle='#8A5A26';g.lineWidth=Math.max(1,s*.04);g.stroke();g.beginPath();g.moveTo(x-r,y-r*.2);g.lineTo(x+r,y-r*.2);g.stroke()}
       else{g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.arc(s*.5,s*.5,s*.12,0,7);g.fill()}
     })}
   return null;
@@ -1076,7 +1093,14 @@ function tileSprite(c,x,y){
 function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
 
 /* items */
-function drawNut(g,x,y,s){g.fillStyle='#A86A32';g.beginPath();g.ellipse(x,y+s*.08,s*.28,s*.3,0,0,7);g.fill();g.fillStyle='#6B4A28';g.beginPath();g.ellipse(x,y-s*.12,s*.3,s*.14,0,Math.PI,0);g.fill();
+function drawGem(g,x,y,s){const r=s*.19,tw=.75+.25*Math.sin(time*5+x*.3);
+  g.fillStyle='#FF5FA8';g.beginPath();g.moveTo(x-r*.6,y-r*.75);g.lineTo(x+r*.6,y-r*.75);g.lineTo(x+r,y-r*.2);g.lineTo(x,y+r);g.lineTo(x-r,y-r*.2);g.closePath();g.fill();
+  g.strokeStyle='#A8245E';g.lineWidth=Math.max(1,s*.035);g.stroke();
+  g.fillStyle='#FFC8E2';g.beginPath();g.moveTo(x-r*.6,y-r*.75);g.lineTo(x,y-r*.75);g.lineTo(x-r*.25,y-r*.2);g.lineTo(x-r,y-r*.2);g.closePath();g.fill();
+  g.fillStyle='#D63C82';g.beginPath();g.moveTo(x+r*.2,y-r*.2);g.lineTo(x+r,y-r*.2);g.lineTo(x,y+r);g.closePath();g.fill();
+  g.fillStyle=`rgba(255,255,255,${tw})`;g.beginPath();g.moveTo(x-r*.55,y-r*.95);g.lineTo(x-r*.45,y-r*.55);g.lineTo(x-r*.1,y-r*.5);g.lineTo(x-r*.45,y-r*.42);g.lineTo(x-r*.55,y-r*.05);g.lineTo(x-r*.62,y-r*.42);g.lineTo(x-r*.98,y-r*.5);g.lineTo(x-r*.62,y-r*.55);g.closePath();g.fill()}
+function drawNut(g,x,y,s){g.save();g.shadowColor='#FF8A5A';g.shadowBlur=s*.45*(.7+.3*Math.sin(time*4));g.fillStyle='#A86A32';g.beginPath();g.ellipse(x,y+s*.08,s*.28,s*.3,0,0,7);g.fill();g.restore();
+g.fillStyle='#6B4A28';g.beginPath();g.ellipse(x,y-s*.12,s*.3,s*.14,0,Math.PI,0);g.fill();
   g.strokeStyle='#3E2A14';g.lineWidth=Math.max(1,s*.06);g.beginPath();g.moveTo(x,y-s*.24);g.lineTo(x+s*.04,y-s*.34);g.stroke();g.fillStyle='rgba(255,230,180,.7)';g.beginPath();g.ellipse(x-s*.1,y+s*.05,s*.05,s*.11,.3,0,7);g.fill()}
 function drawMush(g,x,y,s){g.fillStyle='#F4ECD8';g.fillRect(x-s*.12,y-s*.1,s*.24,s*.42);g.fillStyle='#D63A2C';g.beginPath();g.moveTo(x-s*.42,y);g.quadraticCurveTo(x-s*.42,y-s*.44,x,y-s*.44);g.quadraticCurveTo(x+s*.42,y-s*.44,x+s*.42,y);g.closePath();g.fill();
   g.fillStyle='#FFF8EA';[[-.2,-.18,.07],[.08,-.3,.06],[.24,-.1,.06],[-.02,-.1,.05]].forEach(([a,b,r])=>{g.beginPath();g.arc(x+a*s,y+b*s,r*s,0,7);g.fill()})}
@@ -1087,7 +1111,7 @@ function drawAcorn(g,x,y,s){g.save();g.shadowColor='#FFE07A';g.shadowBlur=s*.5;g
   g.fillStyle='#9A6A20';g.beginPath();g.ellipse(x,y-s*.14,s*.3,s*.14,0,Math.PI,0);g.fill();g.fillRect(x-s*.03,y-s*.36,s*.06,s*.1);g.fillStyle='#FFF4C0';g.beginPath();g.ellipse(x-s*.09,y+s*.04,s*.05,s*.1,.3,0,7);g.fill()}
 
 /* Merlin: red hat, white beard, blue coat, red socks */
-function drawMerlin(g,x,y,size,face,pose,alpha){
+function drawMerlin(g,x,y,size,face,pose,alpha,red){
   const u=SZ[size].h*TS/100;
   g.save();g.globalAlpha=alpha==null?1:alpha;g.translate(x,y);g.scale(face*u,u);if(pose.rot)g.rotate(pose.rot*face);
   const lw=k=>Math.max(.6,k);
@@ -1117,11 +1141,12 @@ function drawMerlin(g,x,y,size,face,pose,alpha){
   g.fillStyle='#FFFFFF';g.beginPath();g.ellipse(6,-75.5,5.5,2.2,-.15,0,7);g.fill();
   // hat, the tip flops backwards
   const fl=(pose.hat||0)*.6;
-  g.fillStyle='#C8302A';g.beginPath();g.moveTo(-11,-75);g.quadraticCurveTo(-13,-92,-20+fl*2,-101+fl);g.quadraticCurveTo(-27+fl*3,-104+fl*2,-28+fl*4,-97+fl*3);g.quadraticCurveTo(-21,-99,-14,-97);
+  const HAT=red?['#C8302A','#7A1A12','#8E1E16']:['#3E6FD0','#1C326E','#22408A'];
+  g.fillStyle=HAT[0];g.beginPath();g.moveTo(-11,-75);g.quadraticCurveTo(-13,-92,-20+fl*2,-101+fl);g.quadraticCurveTo(-27+fl*3,-104+fl*2,-28+fl*4,-97+fl*3);g.quadraticCurveTo(-21,-99,-14,-97);
   g.quadraticCurveTo(4,-96,13,-76);g.closePath();g.fill();
-  g.strokeStyle='#7A1A12';g.lineWidth=1.6;g.stroke();
+  g.strokeStyle=HAT[1];g.lineWidth=1.6;g.stroke();
   g.fillStyle='rgba(255,255,255,.16)';g.beginPath();g.moveTo(-6,-79);g.quadraticCurveTo(-4,-90,-12,-98);g.quadraticCurveTo(-1,-92,4,-80);g.fill();
-  g.fillStyle='#8E1E16';rr(g,-13,-79,28,5.5,2.5);g.fill();
+  g.fillStyle=HAT[2];rr(g,-13,-79,28,5.5,2.5);g.fill();
   arm(pose.armF,true);
   g.restore();
 }
@@ -1243,18 +1268,20 @@ function render(dt){
   for(const it of W.items.values()){
     if(it.x<x0||it.x>x1||it.y<y0||it.y>y1)continue;
     const px=(it.x+.5-cam.x)*TS,py=(it.y+.5-cam.y)*TS+Math.sin(time*3+it.x)*TS*.06;
-    if(it.c==='o')drawNut(g,px,py,TS);else if(it.c==='m')drawMush(g,px,py+TS*.15,TS);else if(it.c==='s')drawBerry(g,px,py,TS);else if(it.c==='+')drawAcorn(g,px,py,TS);
+    if(it.c==='o')drawGem(g,px,py,TS);else if(it.c==='n')drawNut(g,px,py,TS);else if(it.c==='m')drawMush(g,px,py+TS*.15,TS);else if(it.c==='s')drawBerry(g,px,py,TS);else if(it.c==='+')drawAcorn(g,px,py,TS);
     else if(it.c==='K')drawLantern(it);else if(it.c==='i'){drawSign(it);if(Math.abs(P.x-it.x-.5)<2.2&&Math.abs(P.y-it.y-1)<3)nearSign=it}
   }
   for(const p of pops){const px=(p.x-cam.x)*TS,py=(p.y-cam.y)*TS-TS*.3-p.t*TS*2.2;g.save();g.globalAlpha=Math.min(1,(.9-p.t)*3);
-    if(p.k==='o')drawNut(g,px,py,TS);else if(p.k==='m')drawMush(g,px,py,TS);else if(p.k==='s')drawBerry(g,px,py,TS);else drawAcorn(g,px,py,TS);g.restore()}
+    if(p.k==='o')drawGem(g,px,py,TS);else if(p.k==='m')drawMush(g,px,py,TS);else if(p.k==='s')drawBerry(g,px,py,TS);else drawAcorn(g,px,py,TS);g.restore()}
   for(const e of ents)if(e.alive||e.dead>0&&e.dead<1.5)if(e.x>x0-2&&e.x<x1+2)drawEnt(e);
   // Merlin
   if(!(exitT>.7)){
     const px=(P.x-cam.x)*TS,py=(P.y-cam.y+(dieT>.45?P.dy:0))*TS;
     let a=1;if(inv_t>0&&!dieT)a=(time*16|0)%2?.35:1;if(exitT>0)a=1-exitT/.7;
     let sz=P.size;if(resizeFrom>=0&&freeze>0)sz=((freeze*14)|0)%2?resizeFrom:P.size;
-    drawMerlin(g,px,py,sz,P.face,merlinPose(),a);
+    // the hat blinks between both colours for a moment when it changes
+    const red=hatFlash>0?((hatFlash*12)|0)%2===0:shield;
+    drawMerlin(g,px,py,sz,P.face,merlinPose(),a,red);
   }
   // water in front
   for(let y=Math.max(0,y0);y<=Math.min(W.h-1,y1);y++)for(let x=Math.max(0,x0);x<=Math.min(W.w-1,x1);x++){
@@ -1297,7 +1324,7 @@ function renderIdle(){ctx.setTransform(1,0,0,1,0,0);const gr=ctx.createLinearGra
 function drawPortrait(svgEl,home){
   const c=mkC(240,240),g=c.getContext('2d');
   const gr=g.createRadialGradient(120,110,10,120,120,130);gr.addColorStop(0,home?'#FFD98A':'#CFE3C4');gr.addColorStop(1,home?'#C9784A':'#3E7266');g.fillStyle=gr;g.beginPath();g.arc(120,120,116,0,7);g.fill();
-  const old=TS;TS=100/1.7*1.62;drawMerlin(g,122,232,1,1,{legF:.2,legB:-.2,armF:home?-2.6:-.4,armB:.2,hat:2},1);TS=old;
+  const old=TS;TS=100/1.7*1.62;drawMerlin(g,122,232,1,1,{legF:.2,legB:-.2,armF:home?-2.6:-.4,armB:.2,hat:2},1,true);TS=old;
   g.strokeStyle='#C9A24A';g.lineWidth=6;g.beginPath();g.arc(120,120,114,0,7);g.stroke();
   svgEl.innerHTML=`<image href="${c.toDataURL()}" width="120" height="120"/>`;
 }
@@ -1319,7 +1346,7 @@ $('bResume').onclick=resume;
 $('bCheck').onclick=()=>{if(state!=='pause')return;restoreSnap(snap);dieT=0;exitT=0;state='play';show(null)};
 $('bPChaps').onclick=$('bDChaps').onclick=$('bOChaps').onclick=$('bEChaps').onclick=()=>{musPlaying=false;buildChaps();state='menu';show('ovChaps')};
 $('bNext').onclick=()=>openLevel(Math.min(cur.idx+1,LEVELS.length-1));
-$('bAgain').onclick=()=>{save.lives=3;save.nuts=lvlStart.nuts;save.inv={...lvlStart.snap.inv};persist();openLevel(cur.idx)};
+$('bAgain').onclick=()=>{save.lives=3;save.nuts=lvlStart.nuts;save.shield=lvlStart.shield;save.inv={...lvlStart.snap.inv};persist();openLevel(cur.idx)};
 $('eatM').addEventListener('pointerdown',e=>{e.stopPropagation();audio();tryEat('m')});
 $('eatS').addEventListener('pointerdown',e=>{e.stopPropagation();audio();tryEat('s')});
 $('eatM').onclick=$('eatS').onclick=e=>e.preventDefault();
