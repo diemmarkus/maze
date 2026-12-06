@@ -275,10 +275,10 @@ function moveY(W,P){
   if(P.vy>=0){
     const k=Math.ceil(pb-1e-6);
     if(P.y>=k){
-      let land=false;const brk=[];
+      let land=false,pad=false;const brk=[];
       for(let tx=c0;tx<=c1;tx++){const c=tile(W,tx,k);
-        if(c==='-'||solidC(c)){if(c==='x'&&P.size===2&&P.vy>9){brk.push(tx);continue}land=true;if(c==='^')P.hurt=1}}
-      if(land){P.y=k;P.vy=0;P.ground=true;P.jumping=false;if(pv>8)P.ev.push(['land',pv])}
+        if(c==='-'||solidC(c)){if(c==='x'&&P.size===2&&P.vy>9){brk.push(tx);continue}land=true;if(c==='^')P.hurt=1;if(c==='-'&&tile(W,tx,k+1)==='~')pad=true}}
+      if(land){P.y=k;P.vy=0;P.ground=true;P.jumping=false;P.pad=pad;if(pv>8)P.ev.push(['land',pv])}
       else for(const tx of brk){setT(W,tx,k,'.');P.ev.push(['break',tx,k])}
     }
   }else{
@@ -316,12 +316,12 @@ function step(W,P,inp){
   const S=SZ[P.size];P.hurt=0;P.drown=0;
   const max=(inp.run?S.run:S.walk)*(P.water?.55:1);
   if(inp.dx){
-    if(P.ground&&P.vx*inp.dx<-.4){P.vx+=inp.dx*SKID*DT;P.skid=true}
+    if(P.ground&&P.vx*inp.dx<-.4){P.vx+=inp.dx*SKID*(P.pad?2.5:1)*DT;P.skid=true}
     else{P.skid=false;const a=P.ground?(inp.run?RACC:ACC):AIRACC;
       if(P.vx*inp.dx<max){P.vx+=inp.dx*a*DT;if(P.vx*inp.dx>max)P.vx=inp.dx*max}
       else if(P.ground){P.vx-=inp.dx*FRIC*.5*DT;if(P.vx*inp.dx<max)P.vx=inp.dx*max}}
     if(!P.skid)P.face=inp.dx;
-  }else{P.skid=false;if(P.ground){const d=FRIC*DT;if(Math.abs(P.vx)<=d)P.vx=0;else P.vx-=Math.sign(P.vx)*d}}
+  }else{P.skid=false;if(P.ground){const d=FRIC*(P.pad?5:1)*DT;if(Math.abs(P.vx)<=d)P.vx=0;else P.vx-=Math.sign(P.vx)*d}}
   if(inp.jump&&!P.held)P.jbuf=.12;
   P.held=inp.jump;
   if(P.ground)P.coy=.09;else P.coy-=DT;
@@ -475,7 +475,7 @@ const LEVELS=[
   b.gr(76,95,4);b.rect(76,95,7,15,'=');b.row(78,4,'oooooooooooooooo');b.put(86,6,'H');
   b.gr(96,99,4);
   b.rect(100,134,0,3,'~');
-  b.row(102,3,'--');b.row(107,3,'--');b.row(112,3,'--');b.row(117,3,'--');b.row(122,3,'--');b.row(127,3,'--');b.row(132,3,'--');
+  for(const x of [101,106,111,116,121,126,131])b.row(x,3,'---');
   b.row(107,6,'oo');b.row(117,6,'oo');b.row(127,6,'oo');
   b.put(110,8,'F');b.put(125,7,'F');
   b.gr(135,150,4);b.put(138,4,'K');b.put(140,4,'i');b.put(144,8,'M');
@@ -534,7 +534,7 @@ const LEVELS=[
  // 8 — The Way Home: everything at once, and the cottage at the end.
  {w:230,h:16,theme:7,signs:['home','thorns','grow2','water','small','careful','home2'],build(b){
   b.gr(0,20,3);b.put(2,3,'P');b.put(5,3,'i');b.put(11,3,'E');b.row(8,7,'cNc');
-  b.rect(21,34,0,2,'~');b.row(23,2,'--');b.row(28,2,'--');b.row(33,2,'--');b.row(23,6,'oo');b.row(28,6,'oo');
+  b.rect(21,34,0,2,'~');b.row(22,2,'---');b.row(27,2,'---');b.row(32,2,'---');b.row(23,6,'oo');b.row(28,6,'oo');
   b.put(26,7,'F');
   b.gr(35,58,3);b.put(37,3,'s');b.put(39,3,'i');
   b.rect(42,52,4,4,'w');b.rect(42,52,5,15,'^');b.row(43,3,'oooooooooo');
@@ -1285,7 +1285,10 @@ function render(dt){
   }
   // water in front
   for(let y=Math.max(0,y0);y<=Math.min(W.h-1,y1);y++)for(let x=Math.max(0,x0);x<=Math.min(W.w-1,x1);x++){
-    if(W.g[y][x]!=='~')continue;const px=Math.round((x-cam.x)*TS),py=Math.round((y-cam.y)*TS),surf=tile(W,x,y-1)!=='~'&&tile(W,x,y-1)!=='-';
+    const c=W.g[y][x];
+    if(c==='-'&&tile(W,x,y+1)==='~'){ // water under a lily pad
+      const px=Math.round((x-cam.x)*TS),py=Math.round((y-cam.y)*TS);g.fillStyle=THEMES[LEVELS[cur.idx].theme].night?'rgba(30,70,100,.78)':'rgba(40,96,104,.72)';g.fillRect(px,py+Math.round(TS*.22),TS+1,TS-Math.round(TS*.22)+1);continue}
+    if(c!=='~')continue;const px=Math.round((x-cam.x)*TS),py=Math.round((y-cam.y)*TS),surf=tile(W,x,y-1)!=='~'&&tile(W,x,y-1)!=='-';
     g.fillStyle=THEMES[LEVELS[cur.idx].theme].night?'rgba(30,70,100,.78)':'rgba(40,96,104,.72)';g.fillRect(px,py,TS+1,TS+1);
     if(surf){g.fillStyle='rgba(200,236,230,.7)';const w=Math.sin(time*2.4+x*.9)*TS*.05;g.fillRect(px,py+TS*.05+w,TS+1,Math.max(2,TS*.07));
       g.strokeStyle='rgba(200,236,230,.35)';g.lineWidth=Math.max(1,TS*.04);g.beginPath();g.arc(px+TS*.5,py+TS*.45,TS*.25,Math.PI*1.15,Math.PI*1.85);g.stroke()}
