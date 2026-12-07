@@ -167,7 +167,7 @@ body:not(.dark) #home{color:#3e2210}
     <path d="M253 453l2 10M259 453l2 10M265 453l2 10M271 453l-1 10" stroke="#1d1410" stroke-width="1.4"/>
     <g transform="rotate(-30 262 458)"><rect x="244" y="452" width="36" height="12" rx="3" fill="#e9cfa4" opacity=".92"/><g fill="#c9ae84"><circle cx="258" cy="456" r="1"/><circle cx="266" cy="456" r="1"/><circle cx="258" cy="460" r="1"/><circle cx="266" cy="460" r="1"/></g></g>
     <!-- eyepatch -->
-    <path d="M232 520l64 30M226 548l70-12" stroke="#1d1410" stroke-width="2"/>
+    <path d="M238 524q24 4 48 30" fill="none" stroke="#1d1410" stroke-width="2.5"/>
     <ellipse cx="262" cy="540" rx="13" ry="11" fill="#1d1410"/>
   </g>
   <!-- left wing: the one that reaches the switch -->
@@ -228,7 +228,7 @@ function place(){const p=svg.createSVGPoint();p.x=201;p.y=148;const q=p.matrixTr
 addEventListener('resize',place);
 
 // eyes look around
-let tgt=null,forced=null,lastMove=0;
+let stage='dark',tgt=null,forced=null,lastMove=0;
 function look(px,py){for(const e of E){if(e.s)continue;const dx=px-e.x,dy=py-e.y,d=Math.hypot(dx,dy)||1,k=Math.min(1,d/140)*e.r*.38;e.pup.setAttribute('transform',`translate(${dx/d*k} ${dy/d*k})`)}}
 function toSvg(ev){const p=svg.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())}
 svg.addEventListener('pointermove',ev=>{tgt=toSvg(ev);lastMove=Date.now()});
@@ -243,7 +243,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function tween(from,to,ms){return new Promise(res=>{const t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/ms),e=k<.5?2*k*k:1-(-2*k+2)**2/2;wL.setAttribute('transform',`rotate(${from+(to-from)*e} 112 380)`);k<1?requestAnimationFrame(f):res()})(t0)})}
 const lit=on=>document.body.classList.toggle('dark',!on);
 
-let stage='dark',run=0,darkLoop,hintT;
+let run=0,darkLoop,hintT;
 const darkLines=['hello?','hi there…','hello?','anybody?','…hello?'];
 function start(){run++;stage='dark';lit(false);again.style.display='none';plate.style.display='none';forced=null;wL.removeAttribute('transform');tog.setAttribute('y','290');
   let i=0;clearInterval(darkLoop);talk(darkLines[i++]);darkLoop=setInterval(()=>talk(darkLines[i++%darkLines.length]),2300);
