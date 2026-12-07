@@ -5,176 +5,207 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The End</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Gochi+Hand&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
 <style>
-/* VOICE: a tiny comic short, dark-room gag that pays off with a reveal
-   IDEA: a stage with one light switch; the room is the punchline
-   PICTURE: one battered eye-covered bird, full screen, everything drawn in SVG
-   COLOUR and TYPE: pitch black, then warm mustard wall, teal bird, brass and leather; Gochi Hand
-   LAYOUT: full-bleed scene, speech bubble over the head, one small replay button */
+/* VOICE: dry, weary, adult; a veteran airman in a dark workshop
+   IDEA: a stage play in a riveted hangar; one bulb, one knife switch
+   PICTURE: a bird that is mostly two huge eyes in brass goggle housings, patched with brass parts
+   COLOUR and TYPE: soot black, umber iron, brass, copper, verdigris, amber bulb light; IM Fell English + Cinzel
+   LAYOUT: full-bleed scene, paper label for speech, engraved brass plate at the end */
 :root{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;overflow:hidden}
-body{background:#d7a443;font:18px/1.3 'Gochi Hand',cursive;color:#1d1410;-webkit-tap-highlight-color:transparent;transition:background .12s}
-body.dark{background:#040406}
-svg#s{position:fixed;inset:0;width:100%;height:100%;overflow:visible;touch-action:manipulation}
+body{background:#2a211b;font:18px/1.3 'IM Fell English',Georgia,serif;color:#1c140e;-webkit-tap-highlight-color:transparent;transition:background .12s}
+body.dark{background:#040304}
+svg#s{position:fixed;inset:0;width:100%;height:100%;overflow:visible;touch-action:none}
 .lit{transition:opacity .12s}
 body.dark .lit{opacity:0}
-body.dark .lid{fill:#0b0b10}
-.lid{transform-box:fill-box;transform-origin:50% 0;transform:scaleY(var(--l));transition:transform .09s ease-in}
+body.dark .lid{fill:#09080a}
+.lid{transform-box:fill-box;transform-origin:50% 0;transform:scaleY(var(--l));transition:transform .1s ease-in}
 .eye.blink .lid,.eye.shut .lid{transform:scaleY(1)}
-.eye{cursor:pointer}
+.eye,[data-say]{cursor:pointer}
 #bird{transform-box:fill-box;transform-origin:50% 100%}
-body.dark #bird{animation:bob 2.4s ease-in-out infinite}
-body:not(.dark) #bird{animation:breathe 3.6s ease-in-out infinite}
-#bird.shake{animation:shake .32s linear 2!important}
-@keyframes bob{50%{transform:translateY(-12px)}}
-@keyframes breathe{50%{transform:scale(1.012,.992)}}
+body.dark #bird{animation:bob 2.6s ease-in-out infinite}
+body:not(.dark) #bird{animation:breathe 4s ease-in-out infinite}
+#bird.shake{animation:shake .3s linear 2!important}
+@keyframes bob{50%{transform:translateY(-10px)}}
+@keyframes breathe{50%{transform:scale(1.01,.993)}}
 @keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
-#say{position:fixed;left:50%;top:0;transform:translate(-50%,-100%);max-width:min(78vw,300px);padding:10px 16px;background:#fffaf0;border:3px solid #1d1410;border-radius:22px;font-size:clamp(20px,5.4vw,26px);text-align:center;opacity:0;transition:opacity .2s;pointer-events:none;box-shadow:4px 4px 0 #1d1410}
-#say::after{content:"";position:absolute;left:50%;bottom:-14px;width:18px;height:18px;background:#fffaf0;border:3px solid #1d1410;border-top:0;border-left:0;transform:translateX(-50%) rotate(45deg)}
+.steam{animation:steam 3.2s ease-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+.steam:nth-child(2){animation-delay:1.1s}.steam:nth-child(3){animation-delay:2.1s}
+@keyframes steam{0%{opacity:0;transform:translate(0,0) scale(.4)}20%{opacity:.5}100%{opacity:0;transform:translate(14px,-60px) scale(2.2)}}
+#needle{transform-box:view-box;transform-origin:352px 214px;animation:needle 2.4s ease-in-out infinite}
+@keyframes needle{0%,100%{transform:rotate(30deg)}40%{transform:rotate(52deg)}45%{transform:rotate(44deg)}70%{transform:rotate(58deg)}}
+#scarf{transform-box:fill-box;transform-origin:0 0;animation:sway 3.5s ease-in-out infinite}
+@keyframes sway{50%{transform:rotate(4deg)}}
+#say{position:fixed;left:50%;top:0;transform:translate(-50%,-100%) rotate(-1deg);max-width:min(80vw,320px);padding:9px 16px 10px;background:#efe2c2;background-image:linear-gradient(transparent 92%,rgba(120,80,30,.12));border:1.5px solid #4a3522;border-radius:3px;font-size:clamp(19px,5vw,23px);font-style:italic;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.45)}
 #say.on{opacity:1}
-#say.loud{font-size:clamp(24px,6.6vw,32px);color:#b3261e}
-body.dark #say{background:none;border:0;box-shadow:none;color:#e8e4d8;font-style:italic}
-body.dark #say::after{display:none}
-#hint{position:fixed;left:0;right:0;bottom:max(24px,env(safe-area-inset-bottom));text-align:center;color:#6d6a63;font-size:18px;opacity:0;transition:opacity .6s;pointer-events:none}
+#say.loud{font-style:normal;font-family:Cinzel,serif;font-weight:800;letter-spacing:.04em;color:#7a1d12}
+body.dark #say{background:none;border:0;box-shadow:none;color:#cfc6b4}
+#hint{position:fixed;left:0;right:0;bottom:max(24px,env(safe-area-inset-bottom));text-align:center;color:#5d564c;font-style:italic;opacity:0;transition:opacity .6s;pointer-events:none}
 #hint.on{opacity:1}
-#plate{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);padding:6px 22px 8px;background:linear-gradient(#e2bb5c,#a8781f);border:3px solid #3e2210;border-radius:10px;box-shadow:inset 0 2px 0 #f6dd96,4px 4px 0 #3e2210;text-align:center;color:#2b1a0b;display:none;white-space:nowrap}
-#plate b{display:block;font-size:34px;line-height:1;letter-spacing:.08em}#plate small{font-size:15px}
-#home{position:fixed;left:12px;top:max(10px,env(safe-area-inset-top));min-height:44px;display:flex;align-items:center;padding:0 10px;color:#8a857a;text-decoration:none;font-size:18px}
-body:not(.dark) #home{color:#3e2210}
-#again{position:fixed;right:12px;top:max(10px,env(safe-area-inset-top));min-height:44px;padding:8px 18px;font:20px 'Gochi Hand',cursive;background:#1d1410;color:#f6e7c4;border:0;border-radius:22px;cursor:pointer;display:none}
-#again:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#plate{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);padding:8px 26px 9px;background:linear-gradient(#c99a46,#8a6224 55%,#a77a33);border:2px solid #2b1c0e;border-radius:4px;box-shadow:inset 0 1px 0 #f0d08a,inset 0 -2px 0 #5a3c14,0 8px 20px rgba(0,0,0,.5);text-align:center;color:#2b1c0e;display:none;white-space:nowrap}
+#plate b{display:block;font:800 32px/1 Cinzel,serif;letter-spacing:.14em;text-shadow:0 1px 0 #e8c578}
+#plate small{font-size:15px;font-style:italic}
+#plate::before,#plate::after{content:"";position:absolute;top:50%;width:7px;height:7px;margin-top:-4px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f3d68f,#5a3c14)}
+#plate::before{left:8px}#plate::after{right:8px}
+#home,#again{position:fixed;top:max(10px,env(safe-area-inset-top));min-height:44px;display:flex;align-items:center;font:italic 18px 'IM Fell English',serif}
+#home{left:12px;padding:0 10px;color:#6f675b;text-decoration:none}
+body:not(.dark) #home{color:#d9c49a}
+body.dark #home{display:none}
+#again{right:12px;padding:6px 16px;background:#1c140e;color:#e3c98e;border:1.5px solid #8a6224;border-radius:3px;cursor:pointer;display:none}
+#home:focus-visible,#again:focus-visible{outline:2px solid #e3c98e;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body class="dark">
 <svg id="s" viewBox="0 0 400 700" preserveAspectRatio="xMidYMid meet" aria-label="A dark room with two eyes">
 <defs>
-  <radialGradient id="shade" r=".5"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#5a3a20" stop-opacity=".28"/></radialGradient>
-  <radialGradient id="glow" r=".5"><stop offset="0" stop-color="#fff4c2" stop-opacity=".85"/><stop offset=".4" stop-color="#ffe08a" stop-opacity=".25"/><stop offset="1" stop-color="#ffe08a" stop-opacity="0"/></radialGradient>
-  <radialGradient id="bodyG" cx=".38" cy=".3" r=".75"><stop offset="0" stop-color="#4a9493"/><stop offset=".6" stop-color="#2f6b6d"/><stop offset="1" stop-color="#1f4d50"/></radialGradient>
-  <radialGradient id="headG" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#4f9899"/><stop offset=".7" stop-color="#3b7f80"/><stop offset="1" stop-color="#2a6062"/></radialGradient>
-  <linearGradient id="leather" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f5a33"/><stop offset="1" stop-color="#5e361c"/></linearGradient>
-  <radialGradient id="lens" cx=".35" cy=".35"><stop offset="0" stop-color="#bfe6dc"/><stop offset="1" stop-color="#3f7f74"/></radialGradient>
+  <radialGradient id="shade" r=".5"><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#3a1e0e" stop-opacity=".4"/></radialGradient>
+  <radialGradient id="glow" r=".5"><stop offset="0" stop-color="#ffd27a" stop-opacity=".55"/><stop offset=".35" stop-color="#ff9e3d" stop-opacity=".16"/><stop offset="1" stop-color="#ff9e3d" stop-opacity="0"/></radialGradient>
+  <linearGradient id="cone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffcf7a" stop-opacity=".22"/><stop offset="1" stop-color="#ffcf7a" stop-opacity="0"/></linearGradient>
+  <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e1814"/><stop offset=".5" stop-color="#3a2d23"/><stop offset="1" stop-color="#2a211b"/></linearGradient>
+  <radialGradient id="feather" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#5b5650"/><stop offset=".6" stop-color="#3d3a36"/><stop offset="1" stop-color="#25221f"/></radialGradient>
+  <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e7c27a"/><stop offset=".45" stop-color="#a77a33"/><stop offset="1" stop-color="#5e3f15"/></linearGradient>
+  <linearGradient id="copper" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d98c5f"/><stop offset=".5" stop-color="#9a4f2c"/><stop offset="1" stop-color="#5a2a14"/></linearGradient>
+  <linearGradient id="leather" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6e4428"/><stop offset="1" stop-color="#3a2212"/></linearGradient>
+  <radialGradient id="lens" cx=".35" cy=".3"><stop offset="0" stop-color="#d9efe6" stop-opacity=".8"/><stop offset="1" stop-color="#3d6b62" stop-opacity=".85"/></radialGradient>
+  <pattern id="rivets" width="40" height="40" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2" fill="#5a4535"/><circle cx="3.4" cy="3.4" r=".8" fill="#8a7055"/></pattern>
 </defs>
 
-<!-- room -->
+<!-- workshop -->
 <g class="lit">
-  <rect x="-1200" y="-1200" width="2800" height="1820" fill="#d7a443"/>
-  <rect x="-1200" y="520" width="2800" height="100" fill="#c08b35"/>
-  <rect x="-1200" y="518" width="2800" height="6" fill="#8d6122"/>
-  <rect x="-1200" y="620" width="2800" height="1400" fill="#6b4524"/>
-  <rect x="-1200" y="614" width="2800" height="8" fill="#3e2713"/>
-  <path d="M-1200 660H1600M-1200 720H1600" stroke="#5a3a1d" stroke-width="2"/>
-  <!-- bunting -->
-  <path d="M-30 86Q200 140 430 70" fill="none" stroke="#3e2713" stroke-width="2"/>
-  <g id="flags"></g>
-  <!-- framed photo of a biplane, crooked -->
-  <g transform="rotate(7 340 300)">
-    <rect x="304" y="262" width="74" height="60" fill="#3e2713"/>
-    <rect x="310" y="268" width="62" height="48" fill="#8ec5d6"/>
-    <path d="M322 296h34M326 288h26M339 288v16M320 296l-4 -6M350 300l6 4" stroke="#7a2e1c" stroke-width="3" stroke-linecap="round"/>
-    <circle cx="358" cy="296" r="3" fill="#1d1410"/>
-    <path d="M306 318l10-10" stroke="#f4efe2" stroke-width="1.5"/>
-  </g>
-  <!-- deflated balloon & bottle on floor -->
-  <path d="M318 640q14-14 34-6q10 10-4 16q-20 6-30-10z" fill="#d6455f"/>
-  <path d="M352 646q14 8 6 22q-6 10 10 16" fill="none" stroke="#f4efe2" stroke-width="1.5"/>
-  <g transform="rotate(-78 70 648)"><rect x="60" y="618" width="18" height="44" rx="6" fill="#3d7a3a"/><rect x="65" y="606" width="8" height="16" fill="#3d7a3a"/></g>
-  <!-- bulb -->
-  <path d="M200 -1200V28" stroke="#1d1410" stroke-width="2"/>
-  <circle cx="200" cy="44" r="150" fill="url(#glow)"/>
-  <rect x="193" y="26" width="14" height="10" fill="#555"/>
-  <circle cx="200" cy="46" r="12" fill="#fff6d0"/>
-  <ellipse cx="200" cy="625" rx="120" ry="12" fill="#2b1a0b" opacity=".45"/>
+  <rect x="-1200" y="-1200" width="2800" height="1820" fill="url(#wall)"/>
+  <rect x="-1200" y="-1200" width="2800" height="1820" fill="url(#rivets)" opacity=".7"/>
+  <path d="M-1200 160H1600M-1200 360H1600M-60 -1200V620M120 -1200V160M280 -1200V160M120 360V620M300 360V620" stroke="#17110d" stroke-width="2"/>
+  <rect x="-1200" y="560" width="2800" height="60" fill="#241b15"/>
+  <rect x="-1200" y="616" width="2800" height="1400" fill="#33261c"/>
+  <path d="M-1200 616H1600" stroke="#120d09" stroke-width="5"/>
+  <path d="M-1200 668H1600M-1200 730H1600M60 616l-30 120M260 616l40 120" stroke="#271c14" stroke-width="2"/>
+  <ellipse cx="320" cy="668" rx="36" ry="7" fill="#1b130e" opacity=".8"/>
+  <!-- pipe with valve and steam -->
+  <rect x="-1200" y="96" width="2800" height="16" fill="url(#copper)"/>
+  <rect x="-1200" y="96" width="2800" height="3" fill="#e6a27a" opacity=".5"/>
+  <g fill="url(#brass)"><rect x="58" y="90" width="10" height="28" rx="2"/><rect x="330" y="90" width="10" height="28" rx="2"/><rect x="240" y="90" width="10" height="28" rx="2"/></g>
+  <path d="M352 112v70" stroke="url(#copper)" stroke-width="10"/>
+  <g transform="translate(96 104)"><circle r="12" fill="none" stroke="#7a1d12" stroke-width="4"/><path d="M-12 0h24M0-12v24" stroke="#7a1d12" stroke-width="3"/><circle r="3" fill="url(#brass)"/></g>
+  <g fill="#d8d0c2"><circle class="steam" cx="150" cy="92" r="6"/><circle class="steam" cx="150" cy="92" r="5"/><circle class="steam" cx="150" cy="92" r="7"/></g>
+  <rect x="144" y="94" width="12" height="6" fill="#1b130e"/>
+  <!-- pressure gauge -->
+  <circle cx="352" cy="214" r="34" fill="url(#brass)"/>
+  <circle cx="352" cy="214" r="27" fill="#e9dcc0"/>
+  <g stroke="#2b1c0e" stroke-width="1.4"><path d="M330 226l4-2M327 214h5M330 202l4 2M340 193l2 4M352 189v5M364 193l-2 4M374 202l-4 2M377 214h-5"/></g>
+  <path d="M364 224a14 14 0 0 0 8-14" stroke="#7a1d12" stroke-width="3" fill="none"/>
+  <path id="needle" d="M352 214l0-22" stroke="#1c140e" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="352" cy="214" r="3" fill="#1c140e"/>
+  <path d="M338 228l26-28" stroke="#fff" stroke-width="1" opacity=".5"/>
+  <!-- broken propeller -->
+  <g transform="rotate(-12 350 520)"><path d="M346 400q12 60 8 120l-8 6q-10-60 0-126z" fill="#5a3a22"/><path d="M346 400q-3 30 2 120" stroke="#7a5233" stroke-width="2" fill="none"/><circle cx="350" cy="520" r="10" fill="url(#brass)"/><path d="M352 528l4 34l-10 4z" fill="#5a3a22"/></g>
+  <!-- old map, pinned -->
+  <g transform="rotate(-4 60 470)"><rect x="12" y="430" width="92" height="66" fill="#bda57a"/><path d="M20 470q20-20 40 0t40-8M30 450l14 8l12-6M70 486l10-12" stroke="#6a4a2a" stroke-width="1.4" fill="none"/><path d="M58 458l6 6m0-6l-6 6" stroke="#7a1d12" stroke-width="2"/><circle cx="16" cy="434" r="2.5" fill="url(#brass)"/><circle cx="100" cy="434" r="2.5" fill="url(#brass)"/></g>
+  <!-- empty champagne bottle and a broken glass -->
+  <g transform="rotate(-82 84 640)"><path d="M76 600h16v40q0 8-8 8t-8-8z" fill="#1f3a2a"/><rect x="80" y="584" width="8" height="18" fill="#1f3a2a"/><rect x="79" y="582" width="10" height="8" fill="#c9a04a"/><rect x="78" y="612" width="12" height="14" fill="#e9dcc0" opacity=".8"/></g>
+  <path d="M128 648l6-14l6 14zM146 650l4-6l2 6z" fill="#cfd8d6" opacity=".6"/>
+  <!-- bulb with cone of light -->
+  <path d="M200 -1200V32" stroke="#120d09" stroke-width="2"/>
+  <path d="M200 60L-40 700H440z" fill="url(#cone)"/>
+  <circle cx="200" cy="56" r="170" fill="url(#glow)"/>
+  <rect x="192" y="28" width="16" height="14" fill="url(#brass)"/>
+  <path d="M188 44h24q8 26-12 34q-20-8-12-34z" fill="#fff3d0" opacity=".9"/>
+  <path d="M195 46l2 18q3 6 6 0l2-18" stroke="#ff9e3d" stroke-width="1.6" fill="none"/>
+  <ellipse cx="204" cy="624" rx="125" ry="12" fill="#0d0907" opacity=".6"/>
 </g>
 
-<!-- light switch: plate is lit, green dot glows in the dark -->
+<!-- knife switch: base is lit, red pilot lamp glows in the dark -->
 <g>
-  <rect class="lit" x="6" y="262" width="32" height="54" rx="5" fill="#f1e8d2" stroke="#8d6122" stroke-width="2"/>
-  <rect class="lit" id="tog" x="16" y="290" width="12" height="16" rx="3" fill="#cfc4a8" stroke="#8d6122"/>
-  <circle id="dot" cx="22" cy="273" r="2.6" fill="#6fff8a" opacity=".9"/>
-  <text id="click" x="44" y="268" font-family="Gochi Hand" font-size="18" fill="#fffaf0" opacity="0">click!</text>
+  <g class="lit">
+    <rect x="8" y="288" width="44" height="96" rx="3" fill="#e2d8c4" stroke="#3a2a1a" stroke-width="2"/>
+    <rect x="8" y="288" width="44" height="96" rx="3" fill="url(#shade)"/>
+    <g fill="url(#brass)"><rect x="24" y="296" width="12" height="10"/><rect x="24" y="366" width="12" height="10"/></g>
+    <circle cx="30" cy="336" r="4" fill="url(#brass)"/>
+    <g id="lever"><rect x="27" y="336" width="6" height="40" fill="url(#copper)"/><rect x="20" y="374" width="20" height="9" rx="4" fill="#1c140e"/></g>
+  </g>
+  <circle class="lit" id="lamp" cx="44" cy="296" r="3" fill="#ff4a2a"/>
+  <text id="clack" x="58" y="300" font-family="Cinzel" font-weight="800" font-size="15" fill="#ffd27a" opacity="0">CLACK</text>
 </g>
 
 <g id="bird">
   <g class="lit">
-    <!-- tail -->
-    <path d="M240 540q60 10 96 60q-40 0-104-32z" fill="#285c5e"/>
-    <path d="M228 556q50 30 70 84q-22-6-46-34q-4-10-38-40z" fill="#22504f"/>
-    <path d="M300 636l12 18" stroke="#22504f" stroke-width="8" stroke-linecap="round"/>
-    <!-- legs -->
-    <path d="M178 562l-4 56M224 562l6 56" stroke="#e39a2b" stroke-width="8" stroke-linecap="round"/>
-    <path d="M174 618l-16 6M174 618l2 8M174 618l14 5M230 618l-12 6M230 618l4 8M230 618l16 4" stroke="#e39a2b" stroke-width="5" stroke-linecap="round"/>
-    <rect x="221" y="584" width="16" height="9" rx="2" fill="#e9cfa4" transform="rotate(-8 229 588)"/>
-    <!-- right wing, bandaged -->
-    <path d="M290 370c42 30 52 100 34 160c-17-10-32-30-42-60z" fill="#285c5e"/>
-    <path d="M324 530l-8-14l-4 18l-8-12" fill="none" stroke="#1f4d50" stroke-width="3"/>
-    <g transform="rotate(-18 312 440)"><rect x="284" y="430" width="56" height="10" fill="#f4efe2"/><rect x="286" y="444" width="52" height="9" fill="#ebe3cf"/><circle cx="318" cy="440" r="4" fill="#c7584a" opacity=".55"/></g>
+    <!-- tail: long, singed -->
+    <path d="M250 540q70 6 110 56q-50 2-118-30z" fill="#2f2c29"/>
+    <path d="M236 556q56 32 76 88q-26-6-50-36z" fill="#262320"/>
+    <path d="M348 590l14 8l-8 2M300 636l10 10" stroke="#0e0c0a" stroke-width="5" stroke-linecap="round"/>
+    <!-- legs: one real, one brass peg with spring -->
+    <path d="M182 560l-4 58" stroke="#4a3a2a" stroke-width="7" stroke-linecap="round"/>
+    <path d="M178 618l-18 5M178 618l2 8M178 618l15 4" stroke="#4a3a2a" stroke-width="4" stroke-linecap="round"/>
+    <rect x="222" y="560" width="14" height="22" rx="2" fill="url(#brass)"/>
+    <path d="M229 582l-7 4l14 4l-14 4l14 4l-14 4l7 4" stroke="#c9a04a" stroke-width="2" fill="none"/>
+    <rect x="224" y="606" width="10" height="14" fill="url(#brass)"/>
+    <ellipse cx="229" cy="620" rx="11" ry="3" fill="#2b1c0e"/>
+    <!-- right wing: feathered, bandaged -->
+    <path d="M292 400c40 30 50 100 32 160c-18-10-34-30-44-62z" fill="#34312d"/>
+    <path d="M324 560l-6-16l-6 14l-6-14" fill="none" stroke="#1c1a18" stroke-width="2.5"/>
+    <g transform="rotate(-16 312 470)"><rect x="286" y="462" width="54" height="10" fill="#cfc2a4"/><rect x="288" y="475" width="50" height="8" fill="#bfb194"/><circle cx="316" cy="470" r="5" fill="#6a2a1a" opacity=".55"/></g>
     <!-- body -->
-    <ellipse cx="200" cy="445" rx="118" ry="128" fill="url(#bodyG)"/>
-    <g id="tex" fill="none" stroke="#235a5c" stroke-width="2" stroke-linecap="round"></g>
-    <!-- chest scar with stitches -->
-    <path d="M236 330l40 36" stroke="#c98a7a" stroke-width="3" stroke-linecap="round"/>
-    <path d="M246 332l-6 8M256 341l-6 8M266 350l-6 8" stroke="#1d1410" stroke-width="1.6"/>
-    <!-- medal -->
-    <path d="M144 326l2 26M154 326l-4 26" stroke="#c13b33" stroke-width="5"/>
-    <path d="M149 326v26" stroke="#f4efe2" stroke-width="2"/>
-    <circle cx="149" cy="362" r="10" fill="#d4a63a" stroke="#7d5a12" stroke-width="2"/>
-    <path d="M149 355l2 5h5l-4 3l2 5l-5-3l-5 3l2-5l-4-3h5z" fill="#7d5a12"/>
-    <!-- head -->
-    <circle cx="201" cy="248" r="84" fill="url(#headG)"/>
-    <path d="M120 250q-12-4-14 6M282 250q12-4 14 6M124 262q-10 2-8 12" stroke="#3b7f80" stroke-width="5" stroke-linecap="round" fill="none"/>
-    <!-- eye bags -->
-    <path d="M152 278q20 10 40 0M214 278q16 8 32 0" fill="none" stroke="#295d5f" stroke-width="3" stroke-linecap="round"/>
-    <!-- beak with chip, party blower -->
-    <path d="M186 284q15-7 30 0l-13 28z" fill="#e39a2b" stroke="#8d5a12" stroke-width="2" stroke-linejoin="round"/>
-    <path d="M211 291l5-6l2 9z" fill="#3b7f80"/>
-    <path d="M206 300l44 8" stroke="#e8558a" stroke-width="7" stroke-linecap="round"/>
-    <path d="M206 300l44 8" stroke="#fff" stroke-width="7" stroke-dasharray="3 6"/>
-    <path d="M250 308q12 2 10 10q-2 8-10 4q-5-4 0-6" fill="none" stroke="#e8558a" stroke-width="5" stroke-linecap="round"/>
+    <ellipse cx="205" cy="468" rx="98" ry="102" fill="url(#feather)"/>
+    <g id="tex" fill="none" stroke="#2a2724" stroke-width="1.6" stroke-linecap="round"></g>
+    <!-- copper chest plate -->
+    <path d="M168 420h74l-6 70q-31 26-62 0z" fill="url(#copper)" stroke="#3a1a0a" stroke-width="2"/>
+    <path d="M176 428h58" stroke="#e6a27a" stroke-width="1.5" opacity=".6"/>
+    <g fill="#e6b48a"><circle cx="174" cy="428" r="2"/><circle cx="236" cy="428" r="2"/><circle cx="176" cy="478" r="2"/><circle cx="234" cy="478" r="2"/><circle cx="205" cy="502" r="2"/></g>
+    <circle cx="218" cy="458" r="5" fill="#1c140e"/><path d="M214 452l8 12M224 452l-8 12" stroke="#d98c5f" stroke-width="1"/>
+    <path d="M186 440q6 20 0 36" stroke="#5a2a14" stroke-width="1.5" fill="none"/>
+    <!-- scarf -->
+    <path d="M120 388q85 34 170 0l-4 22q-81 30-162 0z" fill="#6e1a1a"/>
+    <path d="M128 396q77 26 154 0" stroke="#8c2a24" stroke-width="2" fill="none"/>
+    <path id="scarf" d="M272 398q24 40 18 90l-4 10l-6-8l-4 10l-6-10q8-50-12-86z" fill="#5e1515"/>
+    <!-- medal on the scarf -->
+    <path d="M150 404l-2 22M158 404l2 22" stroke="#2a3a5a" stroke-width="5"/>
+    <path d="M154 426l9 6v10l-9 6l-9-6v-10z" fill="url(#brass)" stroke="#3a2a10"/>
+    <!-- head: almost nothing but eyes -->
+    <ellipse cx="203" cy="300" rx="150" ry="96" fill="url(#feather)"/>
+    <path d="M58 300q-16 6-10 20M348 302q16 6 10 20M70 336q-12 10-2 20" stroke="#3d3a36" stroke-width="5" stroke-linecap="round" fill="none"/>
     <!-- helmet -->
-    <path d="M114 250C106 140 296 140 288 250C262 214 140 214 114 250z" fill="url(#leather)" stroke="#3e2210" stroke-width="2.5"/>
-    <path d="M201 164v52M150 176q-14 30-24 60M252 176q14 30 24 60" fill="none" stroke="#e0bd8c" stroke-width="1.6" stroke-dasharray="4 4"/>
-    <path d="M168 180q-6 14 4 22" stroke="#b07a48" stroke-width="3" fill="none" opacity=".7"/>
-    <path d="M116 236c-10 26-6 64 12 76c14-12 18-44 12-74z" fill="url(#leather)" stroke="#3e2210" stroke-width="2.5"/>
-    <path d="M286 236c10 26 6 64-12 76c-14-12-18-44-12-74z" fill="url(#leather)" stroke="#3e2210" stroke-width="2.5"/>
-    <rect x="262" y="262" width="12" height="9" fill="#a8754a" stroke="#3e2210" transform="rotate(14 268 266)"/>
-    <path d="M128 312q-8 20 -4 38" stroke="#5e361c" stroke-width="7" fill="none" stroke-linecap="round"/>
-    <rect x="114" y="346" width="18" height="12" rx="2" fill="none" stroke="#c99a3b" stroke-width="3"/>
-    <path d="M274 312q2 10-2 16" stroke="#5e361c" stroke-width="7" fill="none" stroke-linecap="round"/>
-    <!-- goggles -->
-    <path d="M116 206C150 188 252 188 286 206" fill="none" stroke="#2d1d12" stroke-width="10"/>
-    <path d="M190 196q11-8 22 0" fill="none" stroke="#a37a2a" stroke-width="6"/>
-    <circle cx="168" cy="196" r="21" fill="url(#lens)" stroke="#c99a3b" stroke-width="7"/>
-    <circle cx="234" cy="196" r="21" fill="url(#lens)" stroke="#c99a3b" stroke-width="7"/>
-    <circle cx="168" cy="196" r="24.5" fill="none" stroke="#7d5a12" stroke-width="1.5"/>
-    <circle cx="234" cy="196" r="24.5" fill="none" stroke="#7d5a12" stroke-width="1.5"/>
-    <path d="M160 188a10 10 0 0 1 10-6" stroke="#fff" stroke-width="3" fill="none" opacity=".7"/>
-    <path d="M226 186l9 9l-3 9l8 6M235 195l9-5" stroke="#f4efe2" stroke-width="1.4" fill="none"/>
-    <g fill="#7d5a12"><circle cx="152" cy="182" r="1.6"/><circle cx="184" cy="210" r="1.6"/><circle cx="250" cy="182" r="1.6"/><circle cx="218" cy="210" r="1.6"/></g>
-    <!-- streamer round neck -->
-    <path d="M128 322c20 10 30 22 44 14s26 10 40 4s24 8 36-2s18 2 26-16" fill="none" stroke="#f2c230" stroke-width="5" stroke-linecap="round"/>
-    <path d="M274 322c10 16-6 22 4 34s-4 20 8 30" fill="none" stroke="#f2c230" stroke-width="5" stroke-linecap="round"/>
-    <g id="confetti"></g>
+    <path d="M82 268C70 138 336 138 324 268C290 226 116 226 82 268z" fill="url(#leather)" stroke="#1f120a" stroke-width="2.5"/>
+    <path d="M203 160v66M140 176q-18 30-34 76M266 176q18 30 34 76" fill="none" stroke="#a87a50" stroke-width="1.4" stroke-dasharray="4 4"/>
+    <path d="M120 200q20-18 40-24" stroke="#8a5a36" stroke-width="3" fill="none" opacity=".6"/>
+    <circle cx="246" cy="182" r="4.5" fill="#1a0f08"/><path d="M240 176l12 12M252 176l-12 12" stroke="#5a3a22" stroke-width="1"/>
+    <path d="M150 196l22-8l4 14l-22 8z" fill="#5a3a22" stroke="#1f120a"/><path d="M154 200l18-6" stroke="#c9a46a" stroke-dasharray="2 2"/>
+    <path d="M84 256c-14 30-10 74 10 88c16-14 20-50 14-84z" fill="url(#leather)" stroke="#1f120a" stroke-width="2.5"/>
+    <path d="M322 256c14 30 10 74-10 88c-16-14-20-50-14-84z" fill="url(#leather)" stroke="#1f120a" stroke-width="2.5"/>
+    <path d="M94 344q-6 24 0 44" stroke="#3a2212" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <rect x="86" y="384" width="16" height="11" rx="1" fill="none" stroke="url(#brass)" stroke-width="3"/>
+    <!-- ace of spades tucked in the strap -->
+    <g transform="rotate(14 300 210)"><rect x="288" y="188" width="24" height="34" rx="2" fill="#efe6d2" stroke="#3a2a1a"/><path d="M300 198q-7 8-4 12q2 2 4-1q2 3 4 1q3-4-4-12zM300 208l-2 6h4z" fill="#1c140e"/></g>
+    <!-- goggle strap behind the eyes -->
+    <path d="M70 296Q203 250 336 296" fill="none" stroke="#1c120a" stroke-width="12"/>
+    <!-- flipped-up cracked lens over the right eye -->
+    <g transform="rotate(-8 262 228)"><ellipse cx="262" cy="228" rx="44" ry="13" fill="url(#lens)" stroke="url(#brass)" stroke-width="6"/><path d="M246 224l10 4l6-6l10 8M262 222l2 10" stroke="#f2f0e6" stroke-width="1.2" fill="none"/></g>
+    <rect x="252" y="238" width="18" height="8" fill="url(#brass)"/>
+    <!-- brass housings around the eyes -->
+    <circle cx="148" cy="298" r="71" fill="none" stroke="url(#brass)" stroke-width="13"/>
+    <circle cx="260" cy="304" r="62" fill="none" stroke="url(#brass)" stroke-width="12"/>
+    <circle cx="148" cy="298" r="77.5" fill="none" stroke="#3a2610" stroke-width="1.5"/>
+    <circle cx="260" cy="304" r="68" fill="none" stroke="#3a2610" stroke-width="1.5"/>
+    <g id="rv" fill="#f0d08a"></g>
+    <path d="M196 300q8-10 16 0" stroke="url(#brass)" stroke-width="8" fill="none"/>
+    <path d="M96 262l20 14M100 256l22 16" stroke="#5e3f15" stroke-width="1.4"/>
+    <!-- lipstick mark on the brass -->
+    <g transform="translate(300 352) rotate(-20)" fill="#a3192a" opacity=".75"><path d="M-9 0q4-6 9-2q5-4 9 2q-4 2-9 1q-5 1-9-1z"/><path d="M-8 1q8 7 16 0q-8 3-16 0z"/></g>
+    <!-- beak with a riveted patch -->
+    <path d="M190 368q15-6 30 0l-13 34z" fill="#2e2620" stroke="#120d09" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M200 374h12v8h-12z" fill="url(#brass)"/><circle cx="203" cy="378" r="1" fill="#3a2610"/><circle cx="209" cy="378" r="1" fill="#3a2610"/>
   </g>
-  <g id="bodyEyes" class="lit"></g>
   <g id="mainEyes"></g>
-  <g class="lit" pointer-events="none">
-    <!-- stitched-shut eye with plaster -->
-    <path d="M250 458h24" stroke="#1d1410" stroke-width="2"/>
-    <path d="M253 453l2 10M259 453l2 10M265 453l2 10M271 453l-1 10" stroke="#1d1410" stroke-width="1.4"/>
-    <g transform="rotate(-30 262 458)"><rect x="244" y="452" width="36" height="12" rx="3" fill="#e9cfa4" opacity=".92"/><g fill="#c9ae84"><circle cx="258" cy="456" r="1"/><circle cx="266" cy="456" r="1"/><circle cx="258" cy="460" r="1"/><circle cx="266" cy="460" r="1"/></g></g>
-    <!-- eyepatch -->
-    <path d="M238 524q24 4 48 30" fill="none" stroke="#1d1410" stroke-width="2.5"/>
-    <ellipse cx="262" cy="540" rx="13" ry="11" fill="#1d1410"/>
-  </g>
-  <!-- left wing: the one that reaches the switch -->
-  <g id="wL" class="lit">
-    <path d="M112 370c-42 30-52 100-34 160c17-10 32-30 42-60z" fill="#285c5e" stroke="#1f4d50" stroke-width="2"/>
-    <path d="M80 526q8 8 10 -6q8 6 12 -10q6 4 10 -10" fill="none" stroke="#1f4d50" stroke-width="2"/>
-    <circle cx="92" cy="470" r="7" fill="#fbf6e9" stroke="#1d1410" stroke-width="1.5"/><circle cx="91" cy="471" r="3.4" fill="#1d1410"/>
+  <!-- left wing: brass prosthetic, the one that pulls the switch -->
+  <g id="wL" class="lit" data-say="wing">
+    <path d="M120 430q-36 40-34 130" stroke="#3a2610" stroke-width="5" fill="none"/>
+    <path d="M118 430l-30 128l14 2l26-120z" fill="url(#brass)" stroke="#3a2610" stroke-width="1.5"/>
+    <path d="M122 436l-18 118l12 2l14-110z" fill="url(#copper)" stroke="#3a2610" stroke-width="1.5"/>
+    <path d="M126 440l-6 104l10 0l4-96z" fill="url(#brass)" stroke="#3a2610" stroke-width="1.5"/>
+    <g fill="#f0d08a"><circle cx="104" cy="500" r="1.6"/><circle cx="112" cy="510" r="1.6"/><circle cx="124" cy="512" r="1.6"/><circle cx="96" cy="540" r="1.6"/></g>
+    <circle cx="120" cy="436" r="13" fill="url(#brass)" stroke="#3a2610" stroke-width="2"/>
+    <g id="gear" transform="translate(120 436)"><path d="M0-9l2 3h3l1 3l3 2l-1 3l1 3l-3 2l-1 3h-3l-2 3l-2-3h-3l-1-3l-3-2l1-3l-1-3l3-2l1-3h3z" fill="#5e3f15"/><circle r="3" fill="#e7c27a"/></g>
   </g>
 </g>
 </svg>
@@ -186,93 +217,79 @@ body:not(.dark) #home{color:#3e2210}
 
 <script>
 {
-const plate=document.getElementById('plate'),svg=document.getElementById('s'),say=document.getElementById('say'),hint=document.getElementById('hint'),again=document.getElementById('again'),bird=document.getElementById('bird'),wL=document.getElementById('wL'),tog=document.getElementById('tog'),click=document.getElementById('click');
-const HEAD='#3b7f80',BODY='#2f6b6d',WING='#285c5e';
+const $=id=>document.getElementById(id);
+const svg=$('s'),say=$('say'),hint=$('hint'),again=$('again'),plate=$('plate'),bird=$('bird'),wL=$('wL'),lever=$('lever'),clack=$('clack'),gear=$('gear');
+let stage='dark',run=0,darkLoop,hintT,tgt=null,forced=null,lastMove=0,held=false;
 const E=[
- {x:172,y:252,r:24,l:.28,m:1,c:'#e0b63c',v:1,k:HEAD},
- {x:230,y:255,r:19,l:.42,m:1,c:'#7fc4d8',v:1,k:HEAD},
- {x:156,y:300,r:8,l:.2,c:'#9bd36a',k:HEAD},
- {x:248,y:303,r:7,l:.35,c:'#e07a4a',k:HEAD},
- {x:200,y:366,r:16,l:.2,c:'#c48ad8'},
- {x:160,y:402,r:13,l:.35,c:'#e0b63c'},
- {x:248,y:398,r:18,l:.55,c:'#7fc4d8',v:1},
- {x:196,y:442,r:23,l:.18,c:'#e07a4a'},
- {x:160,y:496,r:15,l:.32,c:'#9bd36a'},
- {x:232,y:505,r:17,l:.25,c:'#e0b63c',v:1},
- {x:200,y:548,r:10,l:.3,c:'#c48ad8'},
- {x:140,y:538,r:8,l:.45,c:'#7fc4d8'},
- {x:318,y:476,r:7,l:.3,c:'#e0b63c',k:WING},
- {x:306,y:508,r:6,l:.3,c:'#9bd36a',k:WING},
- {x:262,y:458,r:12,l:1,s:1,c:'#000'},
- {x:262,y:540,r:10,l:.2,p:1,c:'#e07a4a'}
+ {x:148,y:298,r:64,l:.34,c1:'#c98a2e',c2:'#5a3510'},
+ {x:260,y:304,r:56,l:.44,c1:'#5f9aa3',c2:'#1f3d44'}
 ];
-const eyeSvg=(e,i)=>{const r=e.r;return `<g class="eye${e.s?' shut':''}" data-i="${i}" transform="translate(${e.x} ${e.y})"><clipPath id="c${i}"><circle r="${r}"/></clipPath><g clip-path="url(#c${i})"><circle r="${r}" fill="#fbf6e9"/>${e.v?`<path d="M${r*.95} ${r*.15}l${-r*.35} ${r*.05}l${-r*.12} ${r*.15}M${-r*.95} ${r*.25}l${r*.3} ${-r*.04}" stroke="#d2463c" stroke-width="1.1" fill="none"/>`:''}<circle r="${r}" fill="url(#shade)"/><g class="pup"><circle r="${r*.58}" fill="${e.c}"/><circle r="${r*.3}" fill="#120d0a"/><circle cx="${-r*.18}" cy="${-r*.22}" r="${r*.13}" fill="#fff"/></g><circle class="lid" r="${r}" fill="${e.k||BODY}" stroke="#1d1410" stroke-width="${Math.max(1.6,r*.1)}" style="--l:${e.l}"/></g><circle r="${r}" fill="none" stroke="#1d1410" stroke-width="${Math.max(1.5,r*.1)}"/><circle r="${r+6}" fill="transparent"/></g>`};
-document.getElementById('mainEyes').innerHTML=E.map((e,i)=>e.m?eyeSvg(e,i):'').join('');
-document.getElementById('bodyEyes').innerHTML=E.map((e,i)=>e.m?'':eyeSvg(e,i)).join('');
-const els=[...document.querySelectorAll('.eye')].sort((a,b)=>a.dataset.i-b.dataset.i);
-els.forEach(g=>{E[g.dataset.i].g=g;E[g.dataset.i].pup=g.querySelector('.pup')});
+const eyeSvg=(e,i)=>{const r=e.r;let st='';for(let a=0;a<36;a++){const t=a/36*6.283,r1=r*.18,r2=r*.5;st+=`M${(Math.cos(t)*r1).toFixed(1)} ${(Math.sin(t)*r1).toFixed(1)}L${(Math.cos(t)*r2).toFixed(1)} ${(Math.sin(t)*r2).toFixed(1)}`}
+ return `<g class="eye" data-i="${i}" transform="translate(${e.x} ${e.y})"><clipPath id="c${i}"><circle r="${r}"/></clipPath><g clip-path="url(#c${i})"><circle r="${r}" fill="#efe6d4"/>
+ <path d="M${r*.96} ${r*.12}q${-r*.2} ${r*.02} ${-r*.34} ${r*.1}t${-r*.14} ${r*.16}M${r*.9} ${-r*.3}q${-r*.16} ${r*.06} ${-r*.24} ${r*.02}M${-r*.97} ${r*.2}q${r*.2} ${-r*.04} ${r*.32} ${r*.04}M${-r*.9} ${r*.4}l${r*.2} ${-r*.1}" stroke="#b4473a" stroke-width="1.1" fill="none" opacity=".8"/>
+ <circle r="${r}" fill="url(#shade)"/>
+ <g class="pup"><radialGradient id="ir${i}"><stop offset=".2" stop-color="${e.c1}"/><stop offset=".85" stop-color="${e.c2}"/></radialGradient><circle r="${r*.52}" fill="url(#ir${i})" stroke="#140c06" stroke-width="${r*.05}"/><path d="${st}" stroke="${e.c2}" stroke-width=".8" opacity=".55"/><circle r="${r*.21}" fill="#0b0705"/><circle cx="${-r*.17}" cy="${-r*.19}" r="${r*.09}" fill="#fff" opacity=".9"/><circle cx="${r*.15}" cy="${r*.14}" r="${r*.035}" fill="#fff" opacity=".7"/></g>
+ <circle class="lid" r="${r}" fill="#3d3a36" stroke="#120e0b" stroke-width="3" style="--l:${e.l}"/></g>
+ <circle r="${r}" fill="none" stroke="#120e0b" stroke-width="3"/><circle r="${r+14}" fill="transparent"/></g>`};
+$('mainEyes').innerHTML=E.map(eyeSvg).join('');
+document.querySelectorAll('.eye').forEach(g=>{const e=E[g.dataset.i];e.g=g;e.pup=g.querySelector('.pup')});
 
-// decoration: feather texture, bunting, confetti
-const tex=[];for(let row=0;row<6;row++)for(let c=0;c<7;c++){const x=110+c*30+(row%2)*15,y=340+row*40;if(((x-200)/112)**2+((y-445)/122)**2<.9)tex.push(`<path d="M${x-8} ${y}q8 8 16 0"/>`)}
-document.getElementById('tex').innerHTML=tex.join('');
-const fc=['#c13b33','#2f6b6d','#f4efe2','#e8558a','#3e2713'];let fl='';
-for(let i=0;i<11;i++){const t=i/10,x=-30+460*t,y=(1-t)**2*86+2*(1-t)*t*140+t*t*70;fl+=i===6?`<path d="M${x-9} ${y}l18 0l-6 12l-4-4z" fill="${fc[i%5]}"/>`:`<path d="M${x-9} ${y}l18 0l-9 22z" fill="${fc[i%5]}"/>`}
-document.getElementById('flags').innerHTML=fl;
-const cf=[[150,170,'#e8558a'],[226,160,'#f2c230'],[262,178,'#f4efe2'],[134,214,'#f2c230'],[196,150,'#c48ad8'],[300,360,'#e8558a'],[110,380,'#f2c230'],[284,410,'#c48ad8']];
-document.getElementById('confetti').innerHTML=cf.map(([x,y,c],i)=>`<rect x="${x}" y="${y}" width="6" height="3" fill="${c}" transform="rotate(${i*47} ${x} ${y})"/>`).join('');
+// rivets round the housings, feather texture
+let rv='';[[148,298,71,14],[260,304,62,12]].forEach(([x,y,r,n])=>{for(let k=0;k<n;k++){const t=k/n*6.283+.2;rv+=`<circle cx="${(x+Math.cos(t)*r).toFixed(1)}" cy="${(y+Math.sin(t)*r).toFixed(1)}" r="2.2"/>`}});$('rv').innerHTML=rv;
+const tex=[];for(let row=0;row<5;row++)for(let c=0;c<7;c++){const x=118+c*29+(row%2)*14,y=400+row*34;if(((x-205)/92)**2+((y-468)/96)**2<.9&&!(x>160&&x<250&&y>410&&y<500))tex.push(`<path d="M${x-8} ${y}q8 7 16 0"/>`)}$('tex').innerHTML=tex.join('');
 
 // speech
 let sayT;
-function talk(t,loud){say.textContent=t;say.classList.toggle('loud',!!loud);place();say.classList.add('on');clearTimeout(sayT);sayT=setTimeout(()=>say.classList.remove('on'),2200)}
-function place(){const p=svg.createSVGPoint();p.x=201;p.y=148;const q=p.matrixTransform(svg.getScreenCTM());say.style.left=q.x+'px';say.style.top=Math.max(q.y,say.offsetHeight+12)+'px'}
+function talk(t,loud){say.textContent=t;say.classList.toggle('loud',!!loud);place();say.classList.add('on');clearTimeout(sayT);sayT=setTimeout(()=>say.classList.remove('on'),2600)}
+function place(){const p=svg.createSVGPoint();p.x=203;p.y=150;const q=p.matrixTransform(svg.getScreenCTM());say.style.left=q.x+'px';say.style.top=Math.max(q.y,say.offsetHeight+64)+'px'}
 addEventListener('resize',place);
 
-// eyes look around
-let stage='dark',tgt=null,forced=null,lastMove=0;
-function look(px,py){for(const e of E){if(e.s)continue;const dx=px-e.x,dy=py-e.y,d=Math.hypot(dx,dy)||1,k=Math.min(1,d/140)*e.r*.38;e.pup.setAttribute('transform',`translate(${dx/d*k} ${dy/d*k})`)}}
+// looking
+function look(px,py){for(const e of E){const dx=px-e.x,dy=py-e.y,d=Math.hypot(dx,dy)||1,k=Math.min(1,d/180)*e.r*.36;e.pup.setAttribute('transform',`translate(${(dx/d*k).toFixed(1)} ${(dy/d*k).toFixed(1)})`)}}
 function toSvg(ev){const p=svg.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())}
-svg.addEventListener('pointermove',ev=>{tgt=toSvg(ev);lastMove=Date.now()});
-setInterval(()=>{if(forced)return look(forced.x,forced.y);if(Date.now()-lastMove>2500)tgt={x:40+Math.random()*320,y:80+Math.random()*560};if(tgt)look(tgt.x,tgt.y)},700);
-svg.addEventListener('pointermove',()=>{if(!forced&&tgt)look(tgt.x,tgt.y)});
+const follow=ev=>{tgt=toSvg(ev);lastMove=Date.now();if(!forced)look(tgt.x,tgt.y)};
+svg.addEventListener('pointermove',follow);
+svg.addEventListener('pointerdown',ev=>{held=true;follow(ev)});
+addEventListener('pointerup',()=>{held=false;lastMove=Date.now()});addEventListener('pointercancel',()=>{held=false});
+setInterval(()=>{if(forced)return look(forced.x,forced.y);if(!held&&Date.now()-lastMove>2600)tgt={x:40+Math.random()*320,y:120+Math.random()*520};if(tgt)look(tgt.x,tgt.y)},900);
 
-// blinking
-function blink(e,ms=160){if(!e||e.s)return;e.g.classList.add('blink');setTimeout(()=>e.g.classList.remove('blink'),ms)}
-(function loop(){const e=E[Math.floor(Math.random()*E.length)];if(!(stage==='ouch'&&e.m))blink(e);setTimeout(loop,250+Math.random()*900)})();
+// blinking: usually together, sometimes one lazy eye
+function blink(e,ms=170){e.g.classList.add('blink');setTimeout(()=>e.g.classList.remove('blink'),ms)}
+(function loop(){if(stage!=='ouch'){if(Math.random()<.75)E.forEach(e=>blink(e));else blink(E[Math.random()<.5?0:1],320)}setTimeout(loop,1400+Math.random()*2600)})();
 
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-function tween(from,to,ms){return new Promise(res=>{const t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/ms),e=k<.5?2*k*k:1-(-2*k+2)**2/2;wL.setAttribute('transform',`rotate(${from+(to-from)*e} 112 380)`);k<1?requestAnimationFrame(f):res()})(t0)})}
+function tween(from,to,ms){return new Promise(res=>{const t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/ms),e=k<.5?2*k*k:1-(-2*k+2)**2/2,a=from+(to-from)*e;wL.setAttribute('transform',`rotate(${a} 120 436)`);gear.setAttribute('transform',`translate(120 436) rotate(${a*3})`);k<1?requestAnimationFrame(f):res()})(t0)})}
 const lit=on=>document.body.classList.toggle('dark',!on);
 
-let run=0,darkLoop,hintT;
-const darkLines=['hello?','hi there…','hello?','anybody?','…hello?'];
-function start(){run++;stage='dark';lit(false);again.style.display='none';plate.style.display='none';forced=null;wL.removeAttribute('transform');tog.setAttribute('y','290');
-  let i=0;clearInterval(darkLoop);talk(darkLines[i++]);darkLoop=setInterval(()=>talk(darkLines[i++%darkLines.length]),2300);
+const darkLines=['Hello?','Is someone there?','…hello?','I can hear you breathing.'];
+function start(){run++;stage='dark';lit(false);again.style.display='none';plate.style.display='none';forced=null;wL.removeAttribute('transform');lever.removeAttribute('transform');
+  let i=0;clearInterval(darkLoop);talk(darkLines[i++]);darkLoop=setInterval(()=>talk(darkLines[i++%darkLines.length]),2600);
   clearTimeout(hintT);hint.classList.remove('on');hintT=setTimeout(()=>stage==='dark'&&hint.classList.add('on'),6000)}
 
 async function ouch(){const id=run;stage='ouch';clearInterval(darkLoop);hint.classList.remove('on');
-  E.filter(e=>e.m).forEach(e=>e.g.classList.add('shut'));bird.classList.add('shake');
-  talk('OUCH! That hurt!',1);await sleep(1500);if(id!==run)return;
-  bird.classList.remove('shake');E.filter(e=>e.m).forEach(e=>e.g.classList.remove('shut'));
-  talk('…phew.');await sleep(1300);if(id!==run)return;
-  talk('hang on, where is it…');forced={x:22,y:290};look(22,290);await sleep(900);if(id!==run)return;
-  await tween(0,119,650);if(id!==run)return;
-  tog.setAttribute('y','270');click.setAttribute('opacity','1');
-  for(const [on,ms] of [[1,70],[0,110],[1,50],[0,220],[1,0]]){lit(on);if(ms)await sleep(ms)}
-  setTimeout(()=>click.setAttribute('opacity','0'),700);
-  talk('There we go.');await sleep(900);if(id!==run)return;
-  await tween(119,0,700);forced=null;if(id!==run)return;
-  await sleep(700);talk('Rough week. Lots of battles. More parties.');
-  await sleep(2400);if(id!==run)return;stage='lit';again.style.display='block';plate.style.display='block'}
+  E.forEach(e=>e.g.classList.add('shut'));bird.classList.add('shake');
+  talk('Ow! That hurt.',1);await sleep(1500);if(id!==run)return;
+  bird.classList.remove('shake');E.forEach(e=>e.g.classList.remove('shut'));
+  talk('Phew.');await sleep(1200);if(id!==run)return;
+  talk('Now — where is that blasted switch…');forced={x:30,y:330};look(30,330);await sleep(1300);if(id!==run)return;
+  await tween(0,127,750);if(id!==run)return;
+  lever.setAttribute('transform','rotate(180 30 336)');clack.setAttribute('opacity','1');
+  for(const [on,ms] of [[1,60],[0,140],[1,40],[0,260],[1,0]]){lit(on);if(ms)await sleep(ms)}
+  setTimeout(()=>clack.setAttribute('opacity','0'),800);
+  talk('Ah. Better.');await sleep(1100);if(id!==run)return;
+  await tween(127,0,800);forced=null;if(id!==run)return;
+  await sleep(600);talk('Forgive the state of me. Long war. Longer parties.');
+  await sleep(2800);if(id!==run)return;stage='lit';again.style.display='flex';plate.style.display='block'}
 
-const idle=['Hey! Watch it.',"That's my good eye.",'Ow. Still sore from Tuesday.','Three dogfights and a wedding. Same week.',"Don't ask about the goggles.",'I see you. All of you.',"Party's over, pal.",'Easy! I bruise like a peach.'];
+const idle=['Mind the eyes. They are the only originals.','I have seen things. Mostly ceilings.','Steady on.','Twelve campaigns. Thirteen hangovers.','Still ringing from the last barrage.','Do you mind? I was brooding.','Careful. I bruise like a pear.'];
+const parts={wing:'Brass. Cheaper than feathers, and it never moults.'};
 let n=0;
 svg.addEventListener('pointerdown',ev=>{const g=ev.target.closest('.eye');
-  if(stage==='dark'){if(g&&E[g.dataset.i].m)ouch();return}
-  if(stage!=='lit'||!g)return;const e=E[g.dataset.i];
-  if(e.s)return talk("That one doesn't open anymore.");
-  if(e.p)return talk('Not the patch!');
-  e.g.classList.add('shut');setTimeout(()=>e.g.classList.remove('shut'),500);
-  talk(e.m?'Again?! Seriously?':idle[n++%idle.length],e.m)});
+  if(stage==='dark'){if(g)ouch();return}
+  if(stage!=='lit')return;
+  const p=ev.target.closest('[data-say]');if(!g&&p)return talk(parts[p.dataset.say]);
+  if(!g)return;const e=E[g.dataset.i];e.g.classList.add('shut');setTimeout(()=>e.g.classList.remove('shut'),550);
+  talk(n%4===3?'Again?! Seriously?':idle[n%idle.length],n%4===3);n++});
 again.addEventListener('click',start);
 start();
 }
