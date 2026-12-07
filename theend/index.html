@@ -59,11 +59,10 @@ body.dark #say{background:none;border:0;box-shadow:none;color:#cfc6b4}
 #plate small{font-size:15px;font-style:italic}
 #plate::before,#plate::after{content:"";position:absolute;top:50%;width:7px;height:7px;margin-top:-4px;border-radius:50%;background:#e7c27a;box-shadow:inset -1px -1px 0 #5e3f15}
 #plate::before{left:8px}#plate::after{right:8px}
-#home,#again{position:fixed;top:max(10px,env(safe-area-inset-top));min-height:44px;display:flex;align-items:center;font:italic 18px 'IM Fell English',serif}
+#home{position:fixed;top:max(10px,env(safe-area-inset-top));min-height:44px;display:flex;align-items:center;font:italic 18px 'IM Fell English',serif}
 #home{left:12px;padding:0 10px;color:#d9c49a;text-decoration:none}
 body.dark #home{display:none}
-#again{right:12px;padding:6px 16px;background:#1c140e;color:#e3c98e;border:1.5px solid #8a6224;border-radius:3px;cursor:pointer;display:none}
-#home:focus-visible,#again:focus-visible{outline:2px solid #e3c98e;outline-offset:2px}
+#home:focus-visible{outline:2px solid #e3c98e;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -119,8 +118,9 @@ body.dark #home{display:none}
   <ellipse cx="206" cy="618" rx="70" ry="8" fill="#0d0907" opacity=".6"/>
 </g>
 
-<!-- knife switch -->
-<g class="lit">
+<!-- knife switch: tap it when the light is on to switch it off -->
+<g class="lit" id="sw" style="cursor:pointer">
+  <rect x="-6" y="366" width="72" height="124" fill="transparent"/>
   <rect x="8" y="380" width="44" height="96" rx="3" fill="#e2d8c4" stroke="#3a2a1a" stroke-width="2"/>
   <rect x="11" y="383" width="38" height="4" fill="#fff8e8"/>
   <g fill="#b8893a"><rect x="24" y="388" width="12" height="10"/><rect x="24" y="458" width="12" height="10"/></g>
@@ -173,12 +173,11 @@ body.dark #home{display:none}
 <div id="hint">tap the eyes</div>
 <a id="home" href="../">← Jonas' Spiele</a>
 <div id="plate"><b>THE END</b><small>ein Steampunk-Spiel · kommt bald</small></div>
-<button id="again" type="button">Licht aus</button>
 
 <script>
 {
 const $=id=>document.getElementById(id);
-const svg=$('s'),say=$('say'),hint=$('hint'),again=$('again'),plate=$('plate'),bird=$('bird'),wL=$('wL'),lever=$('lever'),clack=$('clack'),claw=$('claw'),rs=[$('r1'),$('r2'),$('r3')];
+const svg=$('s'),say=$('say'),hint=$('hint'),plate=$('plate'),bird=$('bird'),wL=$('wL'),lever=$('lever'),clack=$('clack'),claw=$('claw'),rs=[$('r1'),$('r2'),$('r3')];
 let stage='dark',run=0,darkLoop,hintT,tgt=null,forced=null,lastMove=0,held=false;
 const SH={x:178,y:532};
 const E=[
@@ -226,7 +225,7 @@ const T={x:30,y:444},dx=T.x-SH.x,dy=T.y-SH.y,ANG=Math.atan2(-dx,dy)*180/Math.PI,
 const lit=on=>document.body.classList.toggle('dark',!on);
 
 const darkLines=['Hello?','Is someone there?','…hello?','I can hear you breathing.'];
-function start(){run++;stage='dark';lit(false);again.style.display='none';plate.style.display='none';forced=null;arm(0,0);lever.removeAttribute('transform');
+function start(){run++;stage='dark';lit(false);plate.style.display='none';forced=null;arm(0,0);lever.removeAttribute('transform');
   let i=0;clearInterval(darkLoop);talk(darkLines[i++]);darkLoop=setInterval(()=>talk(darkLines[i++%darkLines.length]),2600);
   clearTimeout(hintT);hint.classList.remove('on');hintT=setTimeout(()=>stage==='dark'&&hint.classList.add('on'),6000)}
 
@@ -243,18 +242,18 @@ async function ouch(){const id=run;stage='ouch';clearInterval(darkLoop);hint.cla
   hop();wig();talk('Ah. Better.');await sleep(1100);if(id!==run)return;
   await anim(500,k=>arm(ANG,LEN*(1-k)));await anim(400,k=>arm(ANG*(1-k),0));forced=null;if(id!==run)return;
   await sleep(500);talk('Forgive the state of me. Long war. Longer parties.');
-  await sleep(2800);if(id!==run)return;stage='lit';again.style.display='flex';plate.style.display='block'}
+  await sleep(2800);if(id!==run)return;stage='lit';plate.style.display='block'}
 
 const idle=['Mind the eyes. They are the only originals.','I have seen things. Mostly ceilings.','Steady on.','Twelve campaigns. Thirteen hangovers.','Still ringing from the last barrage.','Do you mind? I was brooding.','Yes, the body is small. The eyes did the fighting.'];
 const parts={wing:'Telescopic. Lost the real one over Flanders.'};
 let n=0;
 svg.addEventListener('pointerdown',ev=>{const g=ev.target.closest('.eye');
+  if(stage!=='dark'&&!document.body.classList.contains('dark')&&ev.target.closest('#sw')){start();talk('…oh. Not again.');return}
   if(stage==='dark'){if(g)ouch();return}
   if(stage!=='lit')return;
   const p=ev.target.closest('[data-say]');if(!g&&p)return talk(parts[p.dataset.say]);
   if(!g)return;const e=E[g.dataset.i];e.g.classList.add('shut');setTimeout(()=>e.g.classList.remove('shut'),450);wig();if(n%4===3)hop();
   talk(n%4===3?'Again?! Seriously?':idle[n%idle.length],n%4===3);n++});
-again.addEventListener('click',start);
 start();
 }
 </script>
