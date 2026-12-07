@@ -153,9 +153,9 @@ body.dark #home{display:none}
     <path d="M78 372c-12 30-8 70 12 84c14-14 18-48 12-82zM328 372c12 30 8 70-12 84c-14-14-18-48-12-82z" fill="#6b4226"/>
     <path d="M120 300q36-34 84-38" fill="none" stroke="#8c5a36" stroke-width="6"/>
     <!-- goggle housings -->
-    <ellipse cx="144" cy="418" rx="61" ry="71" fill="#c49440"/>
-    <ellipse cx="262" cy="418" rx="59" ry="69" fill="#c49440"/>
-    <path d="M100 372a58 66 0 0 1 50-28M218 372a56 64 0 0 1 48-28" fill="none" stroke="#ecc97e" stroke-width="5"/>
+    <ellipse cx="154" cy="418" rx="61" ry="71" fill="#c49440"/>
+    <ellipse cx="254" cy="418" rx="59" ry="69" fill="#c49440"/>
+    <path d="M110 372a58 66 0 0 1 50-28M210 372a56 64 0 0 1 48-28" fill="none" stroke="#ecc97e" stroke-width="5"/>
     <!-- beak -->
     <path d="M192 474q11-7 22 0q0 20-11 30q-11-10-11-30z" fill="#e0a23a"/>
   </g>
@@ -181,8 +181,8 @@ const svg=$('s'),say=$('say'),hint=$('hint'),plate=$('plate'),bird=$('bird'),wL=
 let stage='dark',run=0,darkLoop,hintT,tgt=null,forced=null,lastMove=0,held=false;
 const SH={x:178,y:532};
 const E=[
- {x:144,y:418,rx:52,ry:62,l:.34,c:'#d08c2a',d:'#6a3f12'},
- {x:262,y:418,rx:50,ry:60,l:.4,c:'#4f9aa6',d:'#1f4a52'}
+ {x:154,y:418,rx:52,ry:62,l:.34,c:'#d08c2a',d:'#6a3f12'},
+ {x:254,y:418,rx:50,ry:60,l:.4,c:'#d08c2a',d:'#6a3f12'}
 ];
 E.forEach(e=>e.ir=Math.min(e.rx,e.ry)*.46);
 const eyeSvg=(e,i)=>{const {rx,ry,ir}=e;
