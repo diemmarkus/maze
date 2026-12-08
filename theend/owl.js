@@ -9,6 +9,9 @@ const lever = $('lever'), clack = $('clack'), arm = $('arm'), r = [$('r1'), $('r
 const needle = $('needle'), steamG = $('steamG'), valve = $('valve'), bulb = $('bulb'), stub = $('stub'), light = $('light'), boom = $('boom'), flash = $('flash');
 const NS = 'http://www.w3.org/2000/svg';
 const winClouds = $('winClouds');
+const blinds = $('blinds'), blindSlats = $('blindSlats'), blindBar = $('blindBar'), blindCords = $('blindCords');
+const BLIND_DOWN = 540, BLIND_UP = -96; let blindY = BLIND_DOWN, blindT = BLIND_DOWN;
+const blindsUp = (ms = 700) => setTimeout(() => { blindT = BLIND_UP; }, ms);
 const steam = Array.from({ length: 9 }, () => { const c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', 150); c.setAttribute('cy', 92); steamG.appendChild(c); return c; });
 const sparkG = document.createElementNS(NS, 'g'); sparkG.setAttribute('pointer-events', 'none'); svg.appendChild(sparkG);
 let sparks = [], fizzleUntil = 0;
@@ -111,6 +114,12 @@ function frame(now) {
   r.forEach((el, i) => { el.setAttribute('x', (i * seg * .94 - (i ? 0 : 4)).toFixed(1)); el.setAttribute('width', Math.max(0, seg + 4).toFixed(1)); });
   hand.setAttribute('transform', `translate(${armLen.toFixed(1)} 0)`);
 
+  // blinds glide up or down
+  blindY += (blindT - blindY) * .022;
+  { const top = -90, h = Math.max(0, blindY - top);
+    blindSlats.setAttribute('height', h.toFixed(1)); blindBar.setAttribute('y', (blindY - 4).toFixed(1));
+    blindCords.setAttribute('d', `M120 ${top}V${(blindY - 4).toFixed(1)}M280 ${top}V${(blindY - 4).toFixed(1)}`);
+    blinds.setAttribute('opacity', blindY < -80 ? 0 : 1); }
   // outside the factory window: clouds drift past the parked biplane
   winClouds.setAttribute('transform', `translate(${(((t * 2) % 120) - 60).toFixed(1)} 0)`);
   // room: steam puffs and a twitchy gauge
@@ -168,7 +177,7 @@ const lit = on => body.classList.toggle('dark', !on);
 const darkLines = ['Hello?', 'Hi there…', 'Hello?', 'Is someone there?'];
 
 function start() {
-  run++; bulb.setAttribute('opacity', 1); bulbBroken = false; $('bulbGlass').setAttribute('opacity', 1); stub.setAttribute('opacity', 0); light.setAttribute('opacity', 1); svg.style.transform = ''; stage = 'dark'; lit(false); plate.style.display = 'none'; showInstall(false); forced = null; armOn = false;
+  run++; blindY = blindT = BLIND_DOWN; bulb.setAttribute('opacity', 1); bulbBroken = false; $('bulbGlass').setAttribute('opacity', 1); stub.setAttribute('opacity', 0); light.setAttribute('opacity', 1); svg.style.transform = ''; stage = 'dark'; lit(false); plate.style.display = 'none'; showInstall(false); forced = null; armOn = false;
   lever.removeAttribute('transform'); S.brow.t = 0;
   let i = 0; clearInterval(darkLoop); talk(darkLines[i++]);
   darkLoop = setInterval(() => talk(darkLines[i++ % darkLines.length]), 2600);
@@ -187,6 +196,7 @@ async function ouch() {
   lever.setAttribute('transform', 'rotate(180 30 428)'); clack.setAttribute('opacity', '1');
   for (const [on, ms] of [[1, 60], [0, 140], [1, 40], [0, 240], [1, 0]]) { lit(on); if (ms) await sleep(ms); }
   setTimeout(() => clack.setAttribute('opacity', '0'), 800);
+  blindsUp(900);
   setTimeout(() => { if (id === run) { plate.style.display = 'block'; showInstall(true); } }, 500);
   armOn = false; forced = null; S.brow.t = -10; hop(7); wiggle();
   talk('Ah. That’s better.'); await sleep(1500); if (id !== run) return;
@@ -449,7 +459,7 @@ installBtn.addEventListener('click', async () => {
 
 if (location.hash === '#lit') {
   history.replaceState(null, '', location.pathname + location.search);
-  stage = 'lit'; lit(true); lever.setAttribute('transform', 'rotate(180 30 428)'); plate.style.display = 'block'; showInstall(true);
+  stage = 'lit'; lit(true); lever.setAttribute('transform', 'rotate(180 30 428)'); plate.style.display = 'block'; showInstall(true); blindY = blindT = BLIND_UP;
   setTimeout(() => { talk(['Back in one piece!', 'Still flying, then.', 'Nice landing. Mostly.'][Math.floor(Math.random() * 3)]); hop(5); }, 300);
 } else start();
 })();
