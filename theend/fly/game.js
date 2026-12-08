@@ -12,12 +12,12 @@ const LANG = {
   de: { sub: 'Der erste Flug', level: 'Level', go: 'Abheben!', kids: 'Kindermodus', back: '← zurück zu Birdy', paused: 'Pause', resume: 'Weiter', restart: 'Neu starten', levels: 'Levels', gears: 'Zahnräder', shield: 'Schild', again: 'Nochmal', done: 'Gelandet!', next: 'Nächstes Level',
     crashed: 'Abgestürzt!', crashedP: 'Der Schild war leer. Birdy klopft sich den Staub vom Helm.', noFuel: 'Kein Benzin!', noFuelP: 'Der Motor hustet und schweigt. Sammle unterwegs Benzinkanister ein.',
     doneP: 'Sauber gelandet. Die Zahnräder kommen in die Werkstatt.', bank: n => `In der Werkstatt: ${n} Zahnräder · Aufrüsten kommt bald`,
-    info: n => n <= 2 ? 'Übungsflug: ein voller Tank reicht.' : n <= 4 ? 'Ein Tank reicht nicht mehr – Kanister sammeln!' : 'Wenig Benzin, viele Feinde. Viel Glück, Pilot.',
+    info: n => n <= 3 ? 'Übungsflug: ein voller Tank reicht.' : n <= 4 ? 'Ein Tank reicht nicht mehr – Kanister sammeln!' : 'Wenig Benzin, viele Feinde. Viel Glück, Pilot.',
     kidsOn: 'Kindermodus: 10× Schild und 10× Tank', kidsOff: 'Kindermodus aus', hMove: 'Linker Daumen: fliegen', hShoot: 'Rechts tippen: schießen', fuel: 'Benzin! Fang den Kanister', shieldUp: 'Schild! Flieg drüber zum Reparieren', lowFuel: 'Benzin wird knapp!', lowShield: 'Schild fast leer!', gear: 'Zahnräder sammeln – für die Werkstatt', field: 'Landeplatz in Sicht!' },
   en: { sub: 'The first flight', level: 'Level', go: 'Take off!', kids: 'Kids mode', back: '← back to Birdy', paused: 'Paused', resume: 'Resume', restart: 'Restart', levels: 'Levels', gears: 'Gears', shield: 'Shield', again: 'Again', done: 'Landed!', next: 'Next level',
     crashed: 'Crashed!', crashedP: 'The shield ran out. Birdy dusts off his helmet.', noFuel: 'Out of fuel!', noFuelP: 'The engine coughs and goes quiet. Grab fuel cans on the way.',
     doneP: 'A clean landing. The gears go to the workshop.', bank: n => `In the workshop: ${n} gears · upgrades coming soon`,
-    info: n => n <= 2 ? 'Practice flight: one full tank is enough.' : n <= 4 ? 'One tank won’t do any more – grab the cans!' : 'Little fuel, lots of enemies. Good luck, pilot.',
+    info: n => n <= 3 ? 'Practice flight: one full tank is enough.' : n <= 4 ? 'One tank won’t do any more – grab the cans!' : 'Little fuel, lots of enemies. Good luck, pilot.',
     kidsOn: 'Kids mode: 10× shield and 10× fuel tank', kidsOff: 'Kids mode off', hMove: 'Left thumb: fly', hShoot: 'Tap right: shoot', fuel: 'Fuel! Catch the can', shieldUp: 'Shield! Fly over it to patch up', lowFuel: 'Fuel is running low!', lowShield: 'Shield almost gone!', gear: 'Collect gears – for the workshop', field: 'Airfield in sight!' },
 };
 let T = LANG.de;
@@ -140,40 +140,43 @@ let sel = Math.min(unlocked, store.get('theend.sel', unlocked));
 // Each level is a list of events along the flight distance. Fuel gets tighter with every level:
 // levels 1–2 one tank is plenty, from level 3 on cans have to be caught, and fewer spare ones are placed.
 function makeLevel(n) {
-  const R = rng(n * 7919 + 13);
-  const speed = 60 + 4 * Math.min(n, 10);
-  const L = 3800 + 800 * Math.min(n - 1, 12);
+  // Difficulty ramps up gently: "e" grows half as fast as the level number, and each new enemy type
+  // or rule gets a couple of levels of its own before the next one arrives.
+  const R = rng(n * 7919 + 13), e = 1 + (n - 1) * .5;
+  const speed = 60 + 2.5 * Math.min(n - 1, 12);
+  const L = 3800 + 500 * Math.min(n - 1, 14);
   const D = L / speed, CAN = 40;
+  // fuel: one tank is enough for levels 1–3, then cans are needed, with plenty of spares at first
   let need, cans;
-  if (n <= 2) { need = 100 / 1.5; cans = 1; }
+  if (n <= 3) { need = 100 / 1.5; cans = 1; }
   else {
-    need = 100 * (1 + .42 * (n - 2));
+    need = 100 * (1 + .25 * (n - 3));
     const req = (need - 100 + 10) / CAN;
-    cans = Math.ceil(req * Math.max(1.15, 2.1 - .12 * n));
+    cans = Math.ceil(req * Math.max(1.25, 2.4 - .08 * n)) + (n <= 6 ? 1 : 0);
   }
   const burn = need / D;
   const ev = [];
-  // fuel cans: the first one comes before the tank could run dry, the rest evenly to the end
-  const f0 = n <= 2 ? .45 : Math.min(.28, .6 * 100 / need), f1 = .93;
+  const f0 = n <= 3 ? .45 : Math.min(.3, .6 * 100 / need), f1 = .93;
   // shield repair kits floating in the air: one in the first level, a few more later
   const shields = Math.min(5, 1 + Math.floor(n / 2));
   for (let i = 0; i < shields; i++) ev.push({ d: L * (.3 + .6 * (i + R() * .6) / shields), t: 'shield', x: 50 + R() * 260 });
   for (let i = 0; i < cans; i++) { const f = cans === 1 ? f0 : f0 + (f1 - f0) * i / (cans - 1); ev.push({ d: L * f + (R() - .5) * 60, t: 'can', x: 50 + R() * 260 }); }
-  // enemy waves
-  const gap = Math.max(150, 330 - 22 * n);
-  const kinds = [['line', 3], ['vee', 2], ['snake', 2], ['balloons', 2], ['turret', 2]];
-  if (n >= 2) kinds.push(['gyro', 2 + n * .3]);
-  if (n >= 3) kinds.push(['zeppelin', .6 + n * .1]);
-  if (n >= 4) kinds.push(['turret', 1]);
+  // enemy waves: copters from level 3, airships from level 5, double cannons from level 7
+  const gap = Math.max(160, 340 - 18 * (e - 1));
+  const kinds = [['line', 3], ['vee', 2], ['snake', 2], ['balloons', 2], ['turret', 1.6]];
+  if (n >= 3) kinds.push(['gyro', 1.5 + e * .25]);
+  if (n >= 5) kinds.push(['zeppelin', .4 + e * .08]);
+  if (n >= 7) kinds.push(['turret', .8]);
   const tot = kinds.reduce((a, k) => a + k[1], 0);
   for (let d = 420; d < L - 260; d += gap * (.75 + R() * .5)) {
     let r = R() * tot, k = kinds[0][0]; for (const [kk, w] of kinds) { if ((r -= w) <= 0) { k = kk; break; } }
-    ev.push({ d, t: k, x: 40 + R() * 280, side: R() < .5 ? -1 : 1, cnt: 3 + Math.floor(R() * (2 + Math.min(n, 4))) });
-    // gears floating in the air between waves
+    ev.push({ d, t: k, x: 40 + R() * 280, side: R() < .5 ? -1 : 1, cnt: 3 + Math.floor(R() * (1 + Math.min(e, 4))) });
     if (R() < .55) ev.push({ d: d + gap * .5, t: R() < .5 ? 'gearRow' : 'gearArc', x: 50 + R() * 260, cnt: 4 + Math.floor(R() * 3) });
   }
   ev.sort((a, b) => a.d - b.d);
-  return { n, R, speed, L, burn, ev, i: 0, shootLv: n >= 2, turretRate: n === 1 ? 3.4 : Math.max(1.5, 2.8 - n * .12), seed: n * 101 };
+  // ornithopters start shooting in level 2, but only a few of them, more each level
+  const fireChance = n === 1 ? 0 : Math.min(.45, .1 + .05 * (n - 2));
+  return { n, e, R, speed, L, burn, ev, i: 0, shootLv: n >= 2, fireChance, turretRate: n <= 2 ? 3.4 : Math.max(1.6, 3.4 - (n - 2) * .12), seed: n * 101 };
 }
 
 // ---------- world ----------
@@ -216,13 +219,13 @@ function spawn(e) {
     case 'line': { const n = Math.min(e.cnt, 5), sp = 52, x0 = clamp(e.x, 30 + (n - 1) * sp / 2, 330 - (n - 1) * sp / 2) - (n - 1) * sp / 2; for (let i = 0; i < n; i++) ents.push(fighter(x0 + i * sp, top, 0)); break; }
     case 'vee': { const n = 5, x0 = clamp(e.x, 90, 270); for (let i = 0; i < n; i++) { const o = i - 2; ents.push(fighter(x0 + o * 32, top - Math.abs(o) * 26, 0)); } break; }
     case 'snake': { const n = Math.min(e.cnt, 6), x0 = clamp(e.x, 90, 270); for (let i = 0; i < n; i++) { const f = fighter(x0, top - i * 34, 1); f.amp = 60; f.ph = -i * .5; ents.push(f); } break; }
-    case 'gyro': { const n = Math.min(2 + (LV.n > 4 ? 1 : 0), e.cnt); for (let i = 0; i < n; i++) ents.push({ k: 'gyro', x: e.side < 0 ? -20 - i * 40 : W + 20 + i * 40, y: 70 + i * 36 + Math.random() * 40, vx: -e.side * 80, vy: 18, hp: 2, r: 10, rot: 0, fire: 1 + i * .5, gears: 2 }); break; }
-    case 'turret': { const n = LV.n >= 4 && Math.random() < .5 ? 2 : 1; for (let i = 0; i < n; i++) ents.push({ k: 'turret', x: clamp(e.x + i * 90 * (e.x > 180 ? -1 : 1), 30, 330), wy: dist + BASE() + 30 + i * 30, hp: 3, r: 11, aim: Math.PI / 2, fire: LV.turretRate * (.5 + Math.random() * .5), gears: 3, ground: true }); break; }
+    case 'gyro': { const n = Math.min(2 + (LV.n > 7 ? 1 : 0), e.cnt); for (let i = 0; i < n; i++) ents.push({ k: 'gyro', x: e.side < 0 ? -20 - i * 40 : W + 20 + i * 40, y: 70 + i * 36 + Math.random() * 40, vx: -e.side * 80, vy: 18, hp: 2, r: 10, rot: 0, fire: 1 + i * .5, gears: 2 }); break; }
+    case 'turret': { const n = LV.n >= 7 && Math.random() < .5 ? 2 : 1; for (let i = 0; i < n; i++) ents.push({ k: 'turret', x: clamp(e.x + i * 90 * (e.x > 180 ? -1 : 1), 30, 330), wy: dist + BASE() + 30 + i * 30, hp: 3, r: 11, aim: Math.PI / 2, fire: LV.turretRate * (.5 + Math.random() * .5), gears: 3, ground: true }); break; }
     case 'balloons': { const n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) ents.push({ k: 'balloon', x: clamp(e.x + (i - n / 2) * 46 + rand(-10, 10), 24, 336), wy: dist + BASE() + 30 + rand(0, 70), hp: 2, r: 10, gears: 1, bob: Math.random() * 6, ground: true, air: true }); break; }
-    case 'zeppelin': ents.push({ k: 'zep', x: clamp(e.x, 60, 300), y: -80, vy: 26, hp: 10 + LV.n, r: 14, ry: 36, fire: 2, gears: 8, rot: 0 }); break;
+    case 'zeppelin': ents.push({ k: 'zep', x: clamp(e.x, 60, 300), y: -80, vy: 26, hp: 8 + Math.round(LV.e * 1.5), r: 14, ry: 36, fire: 2, gears: 8, rot: 0 }); break;
   }
 }
-function fighter(x, y, path) { return { k: 'fighter', x, y, x0: x, vy: 110 + Math.random() * 25 + LV.speed * .3, hp: 1, r: 10, path, amp: 0, ph: 0, t: 0, prop: Math.random() * 6, fire: LV.shootLv && Math.random() < .45 ? rand(.4, 1.6) : 99, gears: 1 }; }
+function fighter(x, y, path) { return { k: 'fighter', x, y, x0: x, vy: 110 + Math.random() * 25 + LV.speed * .3, hp: 1, r: 10, path, amp: 0, ph: 0, t: 0, prop: Math.random() * 6, fire: Math.random() < LV.fireChance ? rand(.4, 1.6) : 99, gears: 1 }; }
 
 // ---------- ground chunks (pre-rendered steampunk countryside: patchwork fields, a canal, a railway,
 // brass pipelines, windmills, water towers and little towns with steaming chimneys) ----------
