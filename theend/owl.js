@@ -8,7 +8,7 @@ const pup = { L: $('pupL'), R: $('pupR') }, lid = { L: $('lidL'), R: $('lidR') }
 const lever = $('lever'), clack = $('clack'), arm = $('arm'), r = [$('r1'), $('r2'), $('r3')], hand = $('hand');
 const needle = $('needle'), steamG = $('steamG'), valve = $('valve'), bulb = $('bulb'), stub = $('stub'), light = $('light'), boom = $('boom'), flash = $('flash');
 const NS = 'http://www.w3.org/2000/svg';
-const winPlane = $('winPlane'), prop = $('prop'), winClouds = $('winClouds');
+const winClouds = $('winClouds');
 const steam = Array.from({ length: 9 }, () => { const c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', 150); c.setAttribute('cy', 92); steamG.appendChild(c); return c; });
 const sparkG = document.createElementNS(NS, 'g'); sparkG.setAttribute('pointer-events', 'none'); svg.appendChild(sparkG);
 let sparks = [], fizzleUntil = 0;
@@ -111,11 +111,8 @@ function frame(now) {
   r.forEach((el, i) => { el.setAttribute('x', (i * seg * .94 - (i ? 0 : 4)).toFixed(1)); el.setAttribute('width', Math.max(0, seg + 4).toFixed(1)); });
   hand.setAttribute('transform', `translate(${armLen.toFixed(1)} 0)`);
 
-  // outside the factory window: the yellow biplane crosses the dusk sky, clouds drift
-  { const k = (t / 16) % 1, px = 60 + k * 290, py = 196 + Math.sin(t * .9) * 8 + Math.sin(k * Math.PI) * -14;
-    winPlane.setAttribute('transform', `translate(${px.toFixed(1)} ${py.toFixed(1)}) rotate(${(Math.cos(t * .9) * 4).toFixed(1)}) scale(1.25)`);
-    prop.setAttribute('ry', (5 + Math.abs(Math.sin(t * 40)) * 5).toFixed(1));
-    winClouds.setAttribute('transform', `translate(${(((t * 2) % 120) - 60).toFixed(1)} 0)`); }
+  // outside the factory window: clouds drift past the parked biplane
+  winClouds.setAttribute('transform', `translate(${(((t * 2) % 120) - 60).toFixed(1)} 0)`);
   // room: steam puffs and a twitchy gauge
   steamRate += ((valveOpen ? 4.5 : 1) - steamRate) * .04; steamPhase += dt * steamRate / 3.2;
   const live = valveOpen ? 9 : 3;
@@ -134,6 +131,7 @@ function frame(now) {
   quake *= .9; svg.style.transform = quake > .3 ? `translate(${((Math.random() - .5) * quake).toFixed(1)}px,${((Math.random() - .5) * quake).toFixed(1)}px)` : '';
 
   stepSparks();
+  stepGlass();
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
@@ -272,6 +270,59 @@ calOv.addEventListener('pointerdown', e => { if (e.target === calOv) calOv.hidde
 syncWall();
 addEventListener('pageshow', syncWall);
 
+// ---------- factory window: tap a pane once and it cracks, twice and it shatters ----------
+const WIN = { x0: 40, x1: 360, y0: 118, yb: 540, cols: 8, rh: 40 };
+const panesG = $('panes'), panes = [], glass = [];
+{
+  const cw = (WIN.x1 - WIN.x0) / WIN.cols; let m = '';
+  for (let c = 1; c < WIN.cols; c++) m += `M${WIN.x0 + c * cw} ${WIN.y0}V${WIN.yb}`;
+  for (let y = WIN.yb - WIN.rh; y > WIN.y0 + 10; y -= WIN.rh) m += `M${WIN.x0} ${y}H${WIN.x1}`;
+  $('mullions').setAttribute('d', m);
+  for (let y = WIN.yb - WIN.rh; y > WIN.y0 - WIN.rh; y -= WIN.rh) for (let c = 0; c < WIN.cols; c++) {
+    const r = document.createElementNS(NS, 'rect'), x = WIN.x0 + c * cw, top = Math.max(y, WIN.y0 - 4), h = y + WIN.rh - top;
+    r.setAttribute('x', x); r.setAttribute('y', top); r.setAttribute('width', cw); r.setAttribute('height', h);
+    r.setAttribute('fill', '#cfe0d8'); r.setAttribute('fill-opacity', (.04 + Math.random() * .1).toFixed(2)); r.classList.add('pane');
+    const pane = { r, x, y: top, w: cw, h, hits: 0 }; r._pane = pane; panes.push(pane); panesG.appendChild(r);
+  }
+}
+const crackLines = p => { const cx = p.x + p.w * (.3 + Math.random() * .4), cy = p.y + p.h * (.3 + Math.random() * .4); let d = '';
+  for (let i = 0; i < 5; i++) { const a = i / 5 * 6.28 + Math.random(), l = 8 + Math.random() * 14; d += `M${cx.toFixed(1)} ${cy.toFixed(1)}l${(Math.cos(a) * l * .5).toFixed(1)} ${(Math.sin(a) * l * .5).toFixed(1)}l${(Math.cos(a + .4) * l * .5).toFixed(1)} ${(Math.sin(a + .4) * l * .5).toFixed(1)}`; } return d; };
+function hitPane(p) {
+  if (p.hits >= 2) return;
+  p.hits++;
+  if (p.hits === 1) {
+    const c = document.createElementNS(NS, 'path'); c.setAttribute('d', crackLines(p)); c.setAttribute('stroke', '#eef2ea'); c.setAttribute('stroke-width', '.9'); c.setAttribute('fill', 'none'); c.setAttribute('pointer-events', 'none');
+    panesG.appendChild(c); p.crack = c; p.r.setAttribute('fill-opacity', '.16');
+    talk(['Careful. That’s old glass.', 'Don’t you dare.', 'Hey. Hands off the window.'][Math.floor(Math.random() * 3)]); S.brow.t = 6; setTimeout(() => S.brow.t = 0, 700);
+    return;
+  }
+  // shatter: the pane turns into a hole with jagged leftovers, the shards fall to the floor
+  p.crack && p.crack.remove(); p.r.setAttribute('fill-opacity', '0');
+  const j = document.createElementNS(NS, 'path'), {x, y, w, h} = p;
+  j.setAttribute('d', `M${x} ${y}h${w * .3}l-${w * .12} ${h * .25}l-${w * .18} ${h * .1}zM${x + w} ${y}v${h * .35}l-${w * .2} -${h * .12}l-${w * .1} -${h * .23}zM${x} ${y + h}v-${h * .3}l${w * .22} ${h * .14}l${w * .1} ${h * .16}zM${x + w} ${y + h}h-${w * .25}l${w * .08} -${h * .2}l${w * .17} -${h * .12}z`);
+  j.setAttribute('fill', '#cfe0d8'); j.setAttribute('fill-opacity', '.28'); j.setAttribute('stroke', '#eef2ea'); j.setAttribute('stroke-width', '.6'); j.setAttribute('pointer-events', 'none'); panesG.appendChild(j); p.jag = j;
+  for (let i = 0; i < 9; i++) {
+    const el = document.createElementNS(NS, 'path'), sz = 3 + Math.random() * 5;
+    el.setAttribute('d', `M0 0l${sz} ${sz * .4}l-${sz * .6} ${sz}z`); el.setAttribute('fill', '#dfeee8'); el.setAttribute('fill-opacity', '.75'); el.setAttribute('stroke', '#ffffff'); el.setAttribute('stroke-width', '.5');
+    sparkG.appendChild(el);
+    glass.push({ el, x: x + Math.random() * w, y: y + Math.random() * h, vx: (Math.random() - .5) * 2.4, vy: -Math.random() * 1.5, rot: Math.random() * 360, vr: (Math.random() - .5) * 20, life: 1, rest: 0 });
+  }
+  quake = Math.max(quake, 5); shake = 3; S.brow.t = -12; setTimeout(() => S.brow.t = 0, 900); hop(4);
+  const broken = panes.filter(q => q.hits >= 2).length;
+  talk(broken === 1 ? 'Oh, wonderful. Now there’s a draught.' : broken < 5 ? ['There goes another one.', 'I’m sending you the bill.', 'Who taught you manners?'][broken % 3] : 'Fine. Smash it all. See if I care.', broken === 1);
+}
+function stepGlass() {
+  for (const g of glass) {
+    if (!g.rest) { g.vy += .32; g.x += g.vx; g.y += g.vy; g.rot += g.vr; if (g.y >= 616 + Math.random() * 14) { g.rest = 1; g.vr = 0; } }
+    else g.life -= .004;
+    g.el.setAttribute('transform', `translate(${g.x.toFixed(1)} ${g.y.toFixed(1)}) rotate(${g.rot.toFixed(0)})`);
+    g.el.setAttribute('opacity', Math.max(0, Math.min(1, g.life * 2)).toFixed(2));
+    if (g.life <= 0) g.el.remove();
+  }
+  for (let i = glass.length - 1; i >= 0; i--) if (glass[i].life <= 0) glass.splice(i, 1);
+}
+function repairWindow() { for (const p of panes) { p.hits = 0; p.crack && p.crack.remove(); p.jag && p.jag.remove(); p.crack = p.jag = null; p.r.setAttribute('fill-opacity', (.04 + Math.random() * .1).toFixed(2)); } }
+
 // ---------- wall clock (real time) and the settings it opens ----------
 {
   const ticks = $('clockTicks');
@@ -313,6 +364,7 @@ svg.addEventListener('pointerdown', ev => {
     if (valveOpen) { explode(); return; }
     bulbSwingV += 2.5; talk('Don’t. Touch. The bulb.'); return;
   }
+  if (!body.classList.contains('dark') && stage !== 'boom' && ev.target.classList && ev.target.classList.contains('pane')) { hitPane(ev.target._pane); return; }
   if (!body.classList.contains('dark') && stage !== 'boom' && ev.target.closest('#clock')) { talk('Ah, the old clock. Settings.'); openSettings(); return; }
   if (!body.classList.contains('dark') && stage !== 'boom' && ev.target.closest('#cal')) { talk('The flight calendar. Pick a day.'); hop(4); openCal(); return; }
   if (!body.classList.contains('dark') && stage !== 'boom' && ev.target.closest('#kidhelm')) {
