@@ -298,6 +298,8 @@ $('setKids').onclick = () => {
   if (on) { talk('Extra protection turned on!', 1); hop(6); wiggle(); } else talk('Extra protection off. Brave.');
 };
 $('setInstall').onclick = () => { closeSettings(); $('install').click(); };
+// reload, skipping any cached copy so the newest version arrives
+$('setReload').onclick = () => { location.replace(location.pathname + '?r=' + Date.now()); };
 $('setIntro').onclick = () => { closeSettings(); start(); talk('…oh. Not again.'); };
 
 const idle = ['Hey! Watch it.', 'Mind the eyes. They’re the only originals.', 'Steady on.', 'Twelve campaigns. Thirteen hangovers.', 'Do you mind? I was brooding.', 'I see you. Both of you. Wait…'];
