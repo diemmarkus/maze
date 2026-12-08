@@ -295,10 +295,11 @@ svg.addEventListener('pointerdown', ev => {
 });
 
 // ---------- fullscreen & install as an app ----------
-svg.addEventListener('pointerdown', () => {
+// the browser drops fullscreen on every page change (e.g. back from the flight), so ask again on any tap
+document.addEventListener('pointerdown', () => {
   const d = document.documentElement;
   try { if (!document.fullscreenElement && d.requestFullscreen) d.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('portrait')).catch(() => {}); } catch (_) {}
-}, { once: true });
+}, true);
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 let installEv = null; const installBtn = $('install');
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; installBtn.hidden = false; });
