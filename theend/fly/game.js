@@ -838,7 +838,7 @@ function update(dt) {
   }
   ents = ents.filter(e => !e.dead);
   // enemy bullets hit Birdy
-  if (state === 'play') for (const b of eb) { if (Math.hypot(b.x - P.x, b.y - P.y) < 9) { b.dead = true; hurt(10); } }
+  if (state === 'play') for (const b of eb) { if (Math.hypot(b.x - P.x, b.y - P.y) < 8) { b.dead = true; hurt(10); } }
 
   // items
   for (const it of items) {
@@ -901,7 +901,8 @@ function render() {
   for (const c of clouds) drawCloud(c, false);
   // bullets
   ctx.fillStyle = '#f4ead0'; for (const b of pb) { ctx.fillRect(b.x - 1, b.y - 4, 2, 7); }
-  for (const b of eb) { ctx.fillStyle = 'rgba(245,240,228,.85)'; ctx.beginPath(); ctx.arc(b.x, b.y, 4.6, 0, 7); ctx.fill(); ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(time * 14); ctx.fillStyle = '#2a2420'; ctx.beginPath(); for (let i = 0; i < 12; i++) { const q = i % 2 ? 2.2 : 3.4, a = i / 12 * 6.283; ctx.lineTo(Math.cos(a) * q, Math.sin(a) * q); } ctx.closePath(); ctx.fill(); ctx.fillStyle = '#e6dcc4'; ctx.beginPath(); ctx.arc(0, 0, .9, 0, 7); ctx.fill(); ctx.restore(); }
+  // enemy shots: small dark bolts like ours, with a light rim so they show on the town
+  for (const b of eb) { ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(b.vy, b.vx) - Math.PI / 2); ctx.fillStyle = 'rgba(245,240,228,.9)'; rr(-2.2, -4.6, 4.4, 9.2, 2); ctx.fill(); ctx.fillStyle = '#2a2420'; rr(-1.2, -3.6, 2.4, 7.2, 1.2); ctx.fill(); ctx.restore(); }
 
   // Birdy & the plane
   drawPlayer();
