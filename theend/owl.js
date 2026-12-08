@@ -168,7 +168,7 @@ const lit = on => body.classList.toggle('dark', !on);
 const darkLines = ['Hello?', 'Hi there…', 'Hello?', 'Is someone there?'];
 
 function start() {
-  run++; bulb.setAttribute('opacity', 1); stub.setAttribute('opacity', 0); light.setAttribute('opacity', 1); svg.style.transform = ''; stage = 'dark'; lit(false); plate.style.display = 'none'; showInstall(false); forced = null; armOn = false;
+  run++; bulb.setAttribute('opacity', 1); bulbBroken = false; $('bulbGlass').setAttribute('opacity', 1); stub.setAttribute('opacity', 0); light.setAttribute('opacity', 1); svg.style.transform = ''; stage = 'dark'; lit(false); plate.style.display = 'none'; showInstall(false); forced = null; armOn = false;
   lever.removeAttribute('transform'); S.brow.t = 0;
   let i = 0; clearInterval(darkLoop); talk(darkLines[i++]);
   darkLoop = setInterval(() => talk(darkLines[i++ % darkLines.length]), 2600);
@@ -195,25 +195,21 @@ async function ouch() {
   stage = 'lit';
 }
 
-// the bulb just pops: a little flash, glass rains down, the room goes dark
-async function burst(gasOut) {
-  const id = ++run; stage = 'boom'; plate.style.display = 'none'; showInstall(false);
-  flash.setAttribute('opacity', .35); bulb.setAttribute('opacity', 0); stub.setAttribute('opacity', 1); light.setAttribute('opacity', 0);
-  for (let i = 0; i < 26; i++) { const a = Math.random() * Math.PI * 2, v = 1.5 + Math.random() * 4; spark(200, 60, Math.cos(a) * v, Math.sin(a) * v - 1, .8 + Math.random() * .8); }
-  fizzleUntil = performance.now() + 2000;
+// the bulb just pops: glass rains down, the bare filament keeps glowing, the light stays on
+let bulbBroken = false;
+function burst(gasOut) {
+  bulbBroken = true;
+  $('bulbGlass').setAttribute('opacity', 0); stub.setAttribute('opacity', 1);
+  flash.setAttribute('opacity', .25); setTimeout(() => flash.setAttribute('opacity', 0), 80);
+  for (let i = 0; i < 18; i++) { const a = Math.random() * Math.PI * 2, v = 1.5 + Math.random() * 3.5; spark(200, 60, Math.cos(a) * v, Math.sin(a) * v - 1, .7 + Math.random() * .6); }
   for (let i = 0; i < 10; i++) {
     const el = document.createElementNS(NS, 'path'), sz = 2 + Math.random() * 4;
     el.setAttribute('d', `M0 0l${sz} ${sz * .4}l-${sz * .6} ${sz}z`); el.setAttribute('fill', '#fff3d0'); el.setAttribute('fill-opacity', '.8'); el.setAttribute('stroke', '#fff'); el.setAttribute('stroke-width', '.5'); sparkG.appendChild(el);
     glass.push({ el, x: 194 + Math.random() * 12, y: 50 + Math.random() * 20, vx: (Math.random() - .5) * 3, vy: -Math.random() * 2, rot: Math.random() * 360, vr: (Math.random() - .5) * 20, life: 1, rest: 0 });
   }
-  shake = 3; S.brow.t = -10; blink();
-  talk('Pop.', 1);
-  setTimeout(() => flash.setAttribute('opacity', 0), 90);
-  await sleep(140); if (id !== run) return;
-  lit(false);
-  await sleep(1300); if (id !== run) return;
+  shake = 2; S.brow.t = -8; blink(); setTimeout(() => S.brow.t = 0, 900);
   if (gasOut) { valveOpen = false; valveTo = Math.round(valveTo / 360) * 360; }
-  start(); talk(gasOut ? 'Lucky you. The gas went out the window.' : 'That was my last bulb.');
+  talk(gasOut ? 'Pop. Lucky you – the gas went out the window.' : 'Pop. That was my last bulb.');
 }
 
 // easter egg: full pressure + bulb = boom
@@ -413,6 +409,7 @@ svg.addEventListener('pointerdown', ev => {
   }
   if (!body.classList.contains('dark') && stage !== 'boom' && ev.target.closest('#bulb')) {
     // full pressure and a sealed room: BOOM. Gas could escape through a broken pane, or there is no gas: the bulb just bursts.
+    if (bulbBroken) { talk('It’s already broken. Happy now?'); return; }
     if (valveOpen && !panes.some(q => q.broken)) explode(); else burst(valveOpen);
     return;
   }
