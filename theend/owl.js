@@ -55,8 +55,9 @@ function frame(now) {
   const o = L ? toOwl(L.x, L.y) : { x: 300, y: 290 };
   for (const side of ['L', 'R']) {
     const e = EYE[side], dx = o.x - e.cx, dy = o.y - e.cy, d = Math.hypot(dx, dy) || 1, s = L ? Math.min(1, d / 160) : 0;
-    S['p' + side + 'x'].t = e.cx + dx / d * RX * s - e.bx;
-    S['p' + side + 'y'].t = e.cy + dy / d * RY * s - e.by;
+    // looking at you = the pupils sit where they are drawn in the art
+    S['p' + side + 'x'].t = L ? e.cx + dx / d * RX * s - e.bx : 0;
+    S['p' + side + 'y'].t = L ? e.cy + dy / d * RY * s - e.by : 0;
     pup[side].setAttribute('transform', `translate(${step(S['p' + side + 'x']).toFixed(1)} ${step(S['p' + side + 'y']).toFixed(1)})`);
     const lt = now < blinkUntil[side] ? 1 : now < squintUntil[side] ? .62 : lidBase[side];
     S['lid' + side].t = lt;
