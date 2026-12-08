@@ -22,7 +22,7 @@ body.dark .lidf{fill:#060506}
 body.dark #say{background:none;border:0;box-shadow:none;color:#cfc6b4}
 #hint{position:fixed;left:0;right:0;bottom:max(24px,env(safe-area-inset-bottom));text-align:center;color:#5d564c;font-style:italic;opacity:0;transition:opacity .6s;pointer-events:none}
 #hint.on{opacity:1}
-#plate{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);padding:8px 26px 9px;background:#a77a33;border:2px solid #2b1c0e;border-radius:4px;box-shadow:inset 0 2px 0 #e7c27a,inset 0 -3px 0 #6e4c1a,0 8px 20px rgba(0,0,0,.5);text-align:center;color:#2b1c0e;display:none;white-space:nowrap}
+#plate{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);padding:8px 26px 9px;background:#a77a33;border:2px solid #2b1c0e;border-radius:4px;box-shadow:inset 0 2px 0 #e7c27a,inset 0 -3px 0 #6e4c1a,0 8px 20px rgba(0,0,0,.5);text-align:center;color:#2b1c0e;display:none;white-space:nowrap;text-decoration:none;cursor:pointer}
 #plate b{display:block;font:800 32px/1 Cinzel,serif;letter-spacing:.14em}
 #plate small{font-size:15px;font-style:italic}
 #home{position:fixed;left:12px;top:max(10px,env(safe-area-inset-top));min-height:44px;display:flex;align-items:center;padding:0 10px;color:#d9c49a;text-decoration:none;font-style:italic}
@@ -256,7 +256,7 @@ body.dark #home{display:none}
 <div id="say" role="status" aria-live="polite"></div>
 <div id="hint">tap the eyes</div>
 <a id="home" href="../">← Jonas' Spiele</a>
-<div id="plate"><b>THE END</b><small>ein Steampunk-Spiel · kommt bald</small></div>
+<a id="plate" href="fly/"><b>THE END</b><small>ein Steampunk-Spiel · ▶ abheben</small></a>
 <script src="owl.js?v=20261208-2032"></script>
 </body>
 </html>
