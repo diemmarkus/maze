@@ -271,7 +271,7 @@ syncWall();
 addEventListener('pageshow', syncWall);
 
 // ---------- factory window: tap a pane once and it cracks, twice and it shatters ----------
-const WIN = { x0: 40, x1: 360, y0: 118, yb: 540, cols: 8, rh: 40 };
+const WIN = { x0: 40, x1: 360, y0: 30, yb: 540, cols: 8, rh: 40 };
 const panesG = $('panes'), panes = [], glass = [];
 {
   const cw = (WIN.x1 - WIN.x0) / WIN.cols; let m = '';
