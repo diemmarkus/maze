@@ -298,9 +298,10 @@ function hitPane(p) {
   }
   // shatter: the pane turns into a hole with jagged leftovers, the shards fall to the floor
   p.crack && p.crack.remove(); p.r.setAttribute('fill-opacity', '0');
-  const j = document.createElementNS(NS, 'path'), {x, y, w, h} = p;
-  j.setAttribute('d', `M${x} ${y}h${w * .3}l-${w * .12} ${h * .25}l-${w * .18} ${h * .1}zM${x + w} ${y}v${h * .35}l-${w * .2} -${h * .12}l-${w * .1} -${h * .23}zM${x} ${y + h}v-${h * .3}l${w * .22} ${h * .14}l${w * .1} ${h * .16}zM${x + w} ${y + h}h-${w * .25}l${w * .08} -${h * .2}l${w * .17} -${h * .12}z`);
-  j.setAttribute('fill', '#cfe0d8'); j.setAttribute('fill-opacity', '.28'); j.setAttribute('stroke', '#eef2ea'); j.setAttribute('stroke-width', '.6'); j.setAttribute('pointer-events', 'none'); panesG.appendChild(j); p.jag = j;
+  const j = document.createElementNS(NS, 'path');
+  j.setAttribute('d', leftovers(p));
+  const { x, y, w, h } = p;
+  j.setAttribute('fill', '#cfe0d8'); j.setAttribute('fill-opacity', '.28'); j.setAttribute('fill-rule', 'evenodd'); j.setAttribute('stroke', '#eef2ea'); j.setAttribute('stroke-width', '.6'); j.setAttribute('pointer-events', 'none'); panesG.appendChild(j); p.jag = j;
   for (let i = 0; i < 9; i++) {
     const el = document.createElementNS(NS, 'path'), sz = 3 + Math.random() * 5;
     el.setAttribute('d', `M0 0l${sz} ${sz * .4}l-${sz * .6} ${sz}z`); el.setAttribute('fill', '#dfeee8'); el.setAttribute('fill-opacity', '.75'); el.setAttribute('stroke', '#ffffff'); el.setAttribute('stroke-width', '.5');
@@ -310,6 +311,28 @@ function hitPane(p) {
   quake = Math.max(quake, 5); shake = 3; S.brow.t = -12; setTimeout(() => S.brow.t = 0, 900); hop(4);
   const broken = panes.filter(q => q.hits >= 2).length;
   talk(broken === 1 ? 'Oh, wonderful. Now there’s a draught.' : broken < 5 ? ['There goes another one.', 'I’m sending you the bill.', 'Who taught you manners?'][broken % 3] : 'Fine. Smash it all. See if I care.', broken === 1);
+}
+// what is left in the frame after a pane shatters: a few different, slightly random shapes
+function leftovers({ x, y, w, h }) {
+  const r = (a, b) => a + Math.random() * (b - a), P = pts => 'M' + pts.map(([px, py]) => `${(x + px * w).toFixed(1)} ${(y + py * h).toFixed(1)}`).join('L') + 'Z';
+  const zig = (n, y0, amp) => Array.from({ length: n + 1 }, (_, i) => [i / n, y0 + (i % 2 ? amp : -amp) * r(.4, 1)]);
+  const kind = Math.floor(Math.random() * 6);
+  if (kind === 0) // four jagged corners
+    return P([[0, 0], [r(.25, .4), 0], [r(.1, .2), r(.15, .3)], [0, r(.3, .45)]]) + P([[1, 0], [1, r(.3, .45)], [r(.75, .85), r(.12, .25)], [r(.6, .75), 0]])
+      + P([[0, 1], [0, r(.6, .75)], [r(.15, .3), r(.8, .9)], [r(.3, .45), 1]]) + P([[1, 1], [r(.6, .75), 1], [r(.8, .9), r(.75, .85)], [1, r(.55, .7)]]);
+  if (kind === 1) // one long dagger hanging from the top
+    { const c = r(.3, .7); return P([[0, 0], [1, 0], [1, r(.08, .16)], [c + r(.1, .2), r(.12, .2)], [c + r(-.05, .05), r(.7, .9)], [c - r(.1, .18), r(.15, .25)], [0, r(.06, .14)]]); }
+  if (kind === 2) // bottom half still in place, jagged top edge
+    return P([[0, 1], ...zig(5, r(.45, .6), .12).map(([a, b]) => [a, b]), [1, 1]]);
+  if (kind === 3) // a strip left on one side with spikes
+    { const L = Math.random() < .5; const e = [[r(.2, .3), 0], [r(.35, .5), r(.2, .3)], [r(.15, .25), r(.45, .55)], [r(.35, .45), r(.7, .8)], [r(.2, .3), 1]];
+      return L ? P([[0, 0], ...e, [0, 1]]) : P([[1, 0], ...e.map(([a, b]) => [1 - a, b]), [1, 1]]); }
+  if (kind === 4) // star-shaped hole in the middle, the rest stays
+    { let d = `M${x} ${y}h${w}v${h}h${-w}Z`; const cx = x + w * r(.4, .6), cy = y + h * r(.4, .6), n = 7;
+      d += 'M' + Array.from({ length: n * 2 }, (_, i) => { const a = i / (n * 2) * 6.283, rr = (i % 2 ? r(.12, .2) : r(.3, .42)); return `${(cx + Math.cos(a) * rr * w).toFixed(1)} ${(cy + Math.sin(a) * rr * h).toFixed(1)}`; }).join('L') + 'Z';
+      return d; }
+  // almost all gone: two small teeth
+  return P([[0, 0], [r(.18, .28), 0], [0, r(.2, .3)]]) + P([[1, 1], [r(.75, .85), 1], [1, r(.7, .8)]]);
 }
 function stepGlass() {
   for (const g of glass) {
