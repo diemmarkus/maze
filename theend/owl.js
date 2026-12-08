@@ -183,11 +183,12 @@ async function ouch() {
   lever.setAttribute('transform', 'rotate(180 30 428)'); clack.setAttribute('opacity', '1');
   for (const [on, ms] of [[1, 60], [0, 140], [1, 40], [0, 240], [1, 0]]) { lit(on); if (ms) await sleep(ms); }
   setTimeout(() => clack.setAttribute('opacity', '0'), 800);
+  setTimeout(() => { if (id === run) plate.style.display = 'block'; }, 500);
   armOn = false; forced = null; S.brow.t = -10; hop(7); wiggle();
   talk('Ah. That’s better.'); await sleep(1500); if (id !== run) return;
   S.brow.t = 0; await sleep(600);
   talk('Forgive the state of me. Long war. Longer parties.'); await sleep(2800); if (id !== run) return;
-  stage = 'lit'; plate.style.display = 'block';
+  stage = 'lit';
 }
 
 // easter egg: full pressure + bulb = boom
