@@ -117,6 +117,7 @@ function frame(now) {
 
   // blinds glide up or down
   blindY += (blindT - blindY) * .022;
+  if (body.classList.contains('winvis') && blindY > BLIND_DOWN - 4) body.classList.remove('winvis'); // shade is down: now it is really dark
   { const top = -90, h = Math.max(0, blindY - top);
     blindSlats.setAttribute('height', h.toFixed(1)); blindBar.setAttribute('y', (blindY - 4).toFixed(1));
     blindCords.setAttribute('d', `M120 ${top}V${(blindY - 4).toFixed(1)}M280 ${top}V${(blindY - 4).toFixed(1)}`);
@@ -178,7 +179,7 @@ const lit = on => body.classList.toggle('dark', !on);
 const darkLines = ['Hello?', 'Hi there…', 'Hello?', 'Is someone there?'];
 
 function start() {
-  run++; blindY = blindT = BLIND_DOWN; bulb.setAttribute('opacity', 1); bulbBroken = false; $('bulbGlass').setAttribute('opacity', 1); stub.setAttribute('opacity', 0); light.setAttribute('opacity', 1); svg.style.transform = ''; stage = 'dark'; lit(false); plate.style.display = 'none'; showInstall(false); forced = null; armOn = false;
+  run++; blindY = blindT = BLIND_DOWN; body.classList.remove('winvis'); bulb.setAttribute('opacity', 1); bulbBroken = false; $('bulbGlass').setAttribute('opacity', 1); stub.setAttribute('opacity', 0); light.setAttribute('opacity', 1); svg.style.transform = ''; stage = 'dark'; lit(false); plate.style.display = 'none'; showInstall(false); forced = null; armOn = false;
   lever.removeAttribute('transform'); S.brow.t = 0;
   let i = 0; clearInterval(darkLoop); talk(darkLines[i++]);
   darkLoop = setInterval(() => talk(darkLines[i++ % darkLines.length]), 2600);
@@ -413,7 +414,7 @@ svg.addEventListener('pointerdown', ev => {
   held = true; target = toSvg(ev); lastMove = performance.now();
   const onEye = ev.target.closest('.eyehit');
   if (stage === 'dark') { if (onEye) ouch(); return; }
-  if (!body.classList.contains('dark') && ev.target.closest('#sw')) { start(); talk('…oh. Not again.'); return; }
+  if (!body.classList.contains('dark') && ev.target.closest('#sw')) { const y = blindY; start(); blindY = y; blindT = BLIND_DOWN; body.classList.add('winvis'); talk('…oh. Not again.'); return; }
   if (!body.classList.contains('dark') && stage !== 'boom' && ev.target.closest('#valve')) {
     valveTo += valveOpen ? -360 : 360; valveOpen = !valveOpen;
     talk(valveOpen ? 'Easy on the pressure, friend…' : 'Thank you.'); S.brow.t = valveOpen ? -6 : 0; return;
