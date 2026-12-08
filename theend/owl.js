@@ -229,6 +229,42 @@ async function explode() {
   start(); talk('Thanks for nothing.');
 }
 
+// ---------- flight calendar (levels) and the kids-mode helmet ----------
+const store = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (_) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} } };
+const cal = $('cal'), calOv = $('calOv'), kidhelm = $('kidhelm');
+function syncWall() {
+  const unlocked = store.get('theend.level', 1), sel = Math.min(unlocked, store.get('theend.sel', unlocked));
+  $('calNum').textContent = sel;
+  plate.href = 'fly/?level=' + sel;
+  // small days on the calendar page; finished levels are crossed off
+  const g = $('calGrid'); g.replaceChildren();
+  for (let i = 0; i < 12; i++) {
+    const x = 238 + (i % 6) * 9.6, y = 210 + Math.floor(i / 6) * 10, d = document.createElementNS(NS, 'rect');
+    d.setAttribute('x', x); d.setAttribute('y', y); d.setAttribute('width', 7); d.setAttribute('height', 7);
+    d.setAttribute('fill', i + 1 < unlocked ? '#d9c9a6' : '#f4ead2'); d.setAttribute('stroke', '#6b543a'); d.setAttribute('stroke-width', .8); g.appendChild(d);
+    if (i + 1 < unlocked) { const xx = document.createElementNS(NS, 'path'); xx.setAttribute('d', `M${x + 1} ${y + 1}l5 5m0 -5l-5 5`); xx.setAttribute('stroke', '#a3271a'); xx.setAttribute('stroke-width', 1.2); g.appendChild(xx); }
+  }
+  kidhelm.classList.toggle('on', store.get('theend.kids', false) === true);
+}
+function openCal() {
+  const unlocked = store.get('theend.level', 1), sel = Math.min(unlocked, store.get('theend.sel', unlocked)), days = $('days');
+  days.replaceChildren();
+  const n = Math.max(24, Math.ceil(unlocked / 6) * 6);
+  for (let i = 1; i <= n; i++) {
+    const b = document.createElement('button'); b.textContent = i;
+    if (i > unlocked) b.disabled = true;
+    if (i < unlocked) b.classList.add('done');
+    if (i === sel) b.classList.add('now');
+    b.onclick = () => { store.set('theend.sel', i); location.href = 'fly/?level=' + i; };
+    days.appendChild(b);
+  }
+  calOv.hidden = false;
+}
+$('calX').onclick = () => { calOv.hidden = true; };
+calOv.addEventListener('pointerdown', e => { if (e.target === calOv) calOv.hidden = true; });
+syncWall();
+addEventListener('pageshow', syncWall);
+
 const idle = ['Hey! Watch it.', 'Mind the eyes. They’re the only originals.', 'Steady on.', 'Twelve campaigns. Thirteen hangovers.', 'Do you mind? I was brooding.', 'I see you. Both of you. Wait…'];
 let n = 0;
 svg.addEventListener('pointerdown', ev => {
@@ -243,6 +279,12 @@ svg.addEventListener('pointerdown', ev => {
   if (!body.classList.contains('dark') && stage !== 'boom' && ev.target.closest('#bulb')) {
     if (valveOpen) { explode(); return; }
     bulbSwingV += 2.5; talk('Don’t. Touch. The bulb.'); return;
+  }
+  if (!body.classList.contains('dark') && stage !== 'boom' && ev.target.closest('#cal')) { talk('The flight calendar. Pick a day.'); hop(4); openCal(); return; }
+  if (!body.classList.contains('dark') && stage !== 'boom' && ev.target.closest('#kidhelm')) {
+    const on = !(store.get('theend.kids', false) === true); store.set('theend.kids', on); syncWall();
+    if (on) { talk('Extra protection turned on!', 1); hop(6); wiggle(); } else { talk('Extra protection off. Brave.'); S.brow.t = -6; setTimeout(() => S.brow.t = 0, 900); }
+    return;
   }
   if (stage !== 'lit' || !onEye) return;
   const side = onEye.closest('#eyeL') ? 'L' : 'R';
@@ -262,5 +304,9 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e
 addEventListener('appinstalled', () => { installEv = null; installBtn.hidden = true; });
 installBtn.addEventListener('click', async () => { if (!installEv) return; installEv.prompt(); try { await installEv.userChoice; } catch (_) {} installEv = null; installBtn.hidden = true; });
 
-start();
+if (location.hash === '#lit') {
+  history.replaceState(null, '', location.pathname + location.search);
+  stage = 'lit'; lit(true); lever.setAttribute('transform', 'rotate(180 30 428)'); plate.style.display = 'block';
+  setTimeout(() => { talk(['Back in one piece!', 'Still flying, then.', 'Nice landing. Mostly.'][Math.floor(Math.random() * 3)]); hop(5); }, 300);
+} else start();
 })();
