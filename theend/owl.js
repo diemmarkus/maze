@@ -102,7 +102,7 @@ function frame(now) {
   tail.setAttribute('transform', `rotate(${step(S.tail).toFixed(2)} 343 452)`);
 
   // telescopic arm
-  const tip = { x: OX + 156 * K, y: OY + 492 * K + hopY }, goal = { x: 30, y: 468 };
+  const tip = { x: OX + 156 * K, y: OY + 492 * K + hopY }, goal = { x: 30, y: 458 };
   const ang = Math.atan2(goal.y - tip.y, goal.x - tip.x) * 180 / Math.PI, full = Math.hypot(goal.x - tip.x, goal.y - tip.y);
   armLen += ((armOn ? full : 0) - armLen) * .14;
   arm.setAttribute('opacity', armLen > 2 ? 1 : 0);
@@ -292,7 +292,7 @@ syncWall();
 addEventListener('pageshow', syncWall);
 
 // ---------- factory window: tap a pane once and it cracks, twice and it shatters ----------
-const WIN = { x0: 40, x1: 360, y0: 30, yb: 540, cols: 8, rh: 40 };
+const WIN = { x0: 40, x1: 360, y0: -70, yb: 540, cols: 8, rh: 40 };
 const panesG = $('panes'), panes = [], glass = [];
 {
   const cw = (WIN.x1 - WIN.x0) / WIN.cols; let m = '';
