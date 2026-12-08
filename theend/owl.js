@@ -14,6 +14,8 @@ const BLIND_DOWN = 540, BLIND_UP = -96; let blindY = BLIND_DOWN, blindT = BLIND_
 const blindsUp = (ms = 700) => setTimeout(() => { blindT = BLIND_UP; }, ms);
 const steam = Array.from({ length: 9 }, () => { const c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', 150); c.setAttribute('cy', 92); steamG.appendChild(c); return c; });
 const sparkG = document.createElementNS(NS, 'g'); sparkG.setAttribute('pointer-events', 'none'); svg.appendChild(sparkG);
+// falling window glass lives behind Birdy
+const glassG = document.createElementNS(NS, 'g'); glassG.setAttribute('pointer-events', 'none'); svg.insertBefore(glassG, owlPos);
 let sparks = [], fizzleUntil = 0;
 function spark(x, y, vx, vy, life = 1) {
   const el = document.createElementNS(NS, 'line'); el.setAttribute('stroke-linecap', 'round');
@@ -216,7 +218,7 @@ function burst(gasOut) {
   for (let i = 0; i < 18; i++) { const a = Math.random() * Math.PI * 2, v = 1.5 + Math.random() * 3.5; spark(200, 60, Math.cos(a) * v, Math.sin(a) * v - 1, .7 + Math.random() * .6); }
   for (let i = 0; i < 10; i++) {
     const el = document.createElementNS(NS, 'path'), sz = 2 + Math.random() * 4;
-    el.setAttribute('d', `M0 0l${sz} ${sz * .4}l-${sz * .6} ${sz}z`); el.setAttribute('fill', '#fff3d0'); el.setAttribute('fill-opacity', '.8'); el.setAttribute('stroke', '#fff'); el.setAttribute('stroke-width', '.5'); sparkG.appendChild(el);
+    el.setAttribute('d', `M0 0l${sz} ${sz * .4}l-${sz * .6} ${sz}z`); el.setAttribute('fill', '#fff3d0'); el.setAttribute('fill-opacity', '.8'); el.setAttribute('stroke', '#fff'); el.setAttribute('stroke-width', '.5'); glassG.appendChild(el);
     glass.push({ el, x: 194 + Math.random() * 12, y: 50 + Math.random() * 20, vx: (Math.random() - .5) * 3, vy: -Math.random() * 2, rot: Math.random() * 360, vr: (Math.random() - .5) * 20, life: 1, rest: 0 });
   }
   shake = 2; S.brow.t = -8; blink(); setTimeout(() => S.brow.t = 0, 900);
@@ -341,7 +343,7 @@ function hitPane(p) {
   for (let i = 0; i < (clean ? 14 : 9); i++) {
     const el = document.createElementNS(NS, 'path'), sz = 3 + Math.random() * 5;
     el.setAttribute('d', `M0 0l${sz} ${sz * .4}l-${sz * .6} ${sz}z`); el.setAttribute('fill', '#dfeee8'); el.setAttribute('fill-opacity', '.75'); el.setAttribute('stroke', '#ffffff'); el.setAttribute('stroke-width', '.5');
-    sparkG.appendChild(el);
+    glassG.appendChild(el);
     glass.push({ el, x: x + Math.random() * w, y: y + Math.random() * h, vx: (Math.random() - .5) * 2.4, vy: -Math.random() * 1.5, rot: Math.random() * 360, vr: (Math.random() - .5) * 20, life: 1, rest: 0 });
   }
   quake = Math.max(quake, 5); shake = 3; S.brow.t = -12; setTimeout(() => S.brow.t = 0, 900); hop(4);
