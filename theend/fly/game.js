@@ -219,7 +219,7 @@ function spawn(e) {
 function fighter(x, y, path) { return { k: 'fighter', x, y, x0: x, vy: 110 + Math.random() * 25 + LV.speed * .3, hp: 1, r: 10, path, amp: 0, ph: 0, t: 0, prop: Math.random() * 6, fire: LV.shootLv && Math.random() < .45 ? rand(.4, 1.6) : 99, gears: 1 }; }
 
 // ---------- ground chunks (pre-rendered steampunk countryside: patchwork fields, a canal, a railway,
-// brass pipelines, clock plazas, windmills, water towers and little towns with steaming chimneys) ----------
+// brass pipelines, windmills, water towers and little towns with steaming chimneys) ----------
 const CH = 400;
 function riverX(wy, s) { return 180 + 120 * Math.sin(wy / 760 + s) + 36 * Math.sin(wy / 240 + s * 2); }
 function roadX(wy, s) { return 180 + 150 * Math.sin(wy / 1100 + s * 3 + 2); }
@@ -300,18 +300,6 @@ function chunk(k) {
       g.strokeStyle = '#2f2b26'; g.lineWidth = 1; g.strokeRect(-w / 2, -h / 2, w, h); g.beginPath(); g.moveTo(-w / 2, 0); g.lineTo(w / 2, 0); g.stroke();
       g.restore();
       if (R() < .4) { g.fillStyle = '#4a3a2e'; g.fillRect(x + w / 4 - 1.5, y - h / 2 - 1, 3.5, 3.5); if (R() < .5) steam(x + w / 4, y - h / 2); }
-    }
-  }
-  // clock plaza: a big clock face set into the cobbles
-  if (R() < .3) {
-    const x = 40 + R() * 280, y = 40 + R() * (CH - 80);
-    if (free(x, y, 28)) {
-      g.fillStyle = '#9d978b'; g.beginPath(); g.arc(x, y, 28, 0, 7); g.fill(); g.strokeStyle = '#4a4640'; g.lineWidth = 1; g.stroke();
-      g.strokeStyle = 'rgba(60,55,48,.35)'; for (let r = 22; r > 0; r -= 6) { g.beginPath(); g.arc(x, y, r + 4, 0, 7); g.stroke(); }
-      g.fillStyle = '#e2d8c2'; g.beginPath(); g.arc(x, y, 17, 0, 7); g.fill(); g.strokeStyle = '#7d6232'; g.lineWidth = 2.5; g.stroke();
-      g.strokeStyle = '#2b2520'; g.lineWidth = 1.2; g.beginPath(); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; g.moveTo(x + Math.cos(a) * 13, y + Math.sin(a) * 13); g.lineTo(x + Math.cos(a) * 15.5, y + Math.sin(a) * 15.5); } g.stroke();
-      const h = R() * 6.28, m = R() * 6.28; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(h) * 8, y + Math.sin(h) * 8); g.moveTo(x, y); g.lineTo(x + Math.cos(m) * 12, y + Math.sin(m) * 12); g.stroke();
-      g.fillStyle = '#7d6232'; g.beginPath(); g.arc(x, y, 2, 0, 7); g.fill();
     }
   }
   // windmill (seen from above: round tower and four sails)
