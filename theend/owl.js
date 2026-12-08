@@ -166,9 +166,23 @@ addEventListener('pointerup', () => { held = false; lastMove = performance.now()
 addEventListener('pointercancel', () => { held = false; });
 setInterval(() => { if (!held && target && performance.now() - lastMove > 2600) target = null; }, 500);
 
+// ---------- language: German / English (shared with Jonas' other games) ----------
+const DE = {"Hello?": "Hallo?","Hi there…": "Hallöchen…","Is someone there?": "Ist da jemand?","Ouch! That hurt!": "Autsch! Das tat weh!","Phew…": "Puh…","Hang on. The switch…": "Moment. Der Schalter…","Ah. That’s better.": "Ah. Schon besser.","Forgive the state of me. Long war. Longer parties.": "Verzeih meinen Zustand. Langer Krieg. Noch längere Feiern.","Pop. Lucky you – the gas went out the window.": "Plopp. Glück gehabt – das Gas ist durchs Fenster raus.","Pop. That was my last bulb.": "Plopp. Das war meine letzte Birne.","WHOA!": "WOAH!","Thanks for nothing.": "Danke für nichts.","Careful. That’s old glass.": "Vorsicht. Das ist altes Glas.","Don’t you dare.": "Wag es ja nicht.","Hey. Hands off the window.": "He. Finger weg vom Fenster.","It’s holding… barely.": "Hält noch… gerade so.","Stop knocking.": "Hör auf zu klopfen.","That one’s tougher than it looks.": "Die ist zäher, als sie aussieht.","Oh, wonderful. Now there’s a draught.": "Na wunderbar. Jetzt zieht’s.","There goes another one.": "Da geht die nächste.","I’m sending you the bill.": "Die Rechnung schick ich dir.","Who taught you manners?": "Wer hat dir Manieren beigebracht?","Fine. Smash it all. See if I care.": "Schön. Hau alles kaputt. Ist mir doch egal.","Link copied. Send it to a friend.": "Link kopiert. Schick ihn einem Freund.","…oh. Not again.": "…oh. Nicht schon wieder.","Easy on the pressure, friend…": "Langsam mit dem Druck, Freundchen…","Thank you.": "Danke.","It’s already broken. Happy now?": "Die ist schon kaputt. Zufrieden?","Ah, the old clock. Settings.": "Ah, die alte Uhr. Einstellungen.","The flight calendar. Pick a day.": "Der Flugkalender. Such dir einen Tag aus.","Extra protection turned on!": "Extra-Schutz eingeschaltet!","Extra protection off. Brave.": "Extra-Schutz aus. Mutig.","Again?! Seriously?": "Schon wieder?! Im Ernst?","Hey! Watch it.": "He! Pass doch auf.","Mind the eyes. They’re the only originals.": "Vorsicht, die Augen. Die sind noch original.","Steady on.": "Immer langsam.","Twelve campaigns. Thirteen hangovers.": "Zwölf Feldzüge. Dreizehn Kater.","Do you mind? I was brooding.": "Darf ich bitten? Ich hab gerade gegrübelt.","I see you. Both of you. Wait…": "Ich seh dich. Euch beide. Moment…","As an app: Share ⬆︎ → “Add to Home Screen”": "Als App: Teilen ⬆︎ → „Zum Home-Bildschirm“","As an app: browser menu ⋮ → “Install app”": "Als App: Browser-Menü ⋮ → „App installieren“","Back in one piece!": "Heil zurück!","Still flying, then.": "Fliegst also noch.","Nice landing. Mostly.": "Schöne Landung. Größtenteils."};
+let LANGC = 'de';
+try { const v = localStorage.getItem('irrgarten.lang'); if (v === 'de' || v === 'en') LANGC = v; else if (!(navigator.language || 'de').startsWith('de')) LANGC = 'en'; } catch (_) {}
+const tr = t => (LANGC === 'de' && DE[t]) || t;
+function applyLang() {
+  document.documentElement.lang = LANGC;
+  const st = document.getElementById('setTitle'); if (st) st.textContent = LANGC === 'de' ? 'EINSTELLUNGEN' : 'SETTINGS';
+  const tag = document.getElementById('langTag'); if (tag) tag.textContent = LANGC.toUpperCase();
+  const lab = { setShare: ['Spiel teilen', 'Share the game'], setReload: ['Spiel neu laden', 'Reload the game'] };
+  for (const id in lab) { const b = document.getElementById(id); if (b) b.setAttribute('aria-label', lab[id][LANGC === 'de' ? 0 : 1]); }
+  const hint = document.getElementById('hint'); if (hint) hint.textContent = LANGC === 'de' ? 'tipp auf die Augen' : 'tap the eyes';
+}
 // ---------- speech ----------
 let sayT;
 function talk(text, loud) {
+  text = tr(text);
   say.textContent = text; say.classList.toggle('loud', !!loud);
   const p = svg.createSVGPoint(); p.x = 205; p.y = 250 + DROP; const qq = p.matrixTransform(svg.getScreenCTM());
   say.style.left = qq.x + 'px'; say.style.top = Math.max(qq.y, say.offsetHeight + 64) + 'px';
@@ -402,12 +416,17 @@ const closeSettings = () => { setOv.hidden = true; };
 $('setX').onclick = closeSettings;
 setOv.addEventListener('pointerdown', e => { if (e.target === setOv) closeSettings(); });
 $('setShare').onclick = async () => {
-  const data = { title: 'The End', text: 'Two eyes in the dark. Tap them – and get the lights on.', url: 'https://diemmarkus.github.io/maze/theend/' };
+  const data = { title: 'The End', text: LANGC === 'de' ? 'Zwei Augen im Dunkeln. Tipp sie an – und mach Licht.' : 'Two eyes in the dark. Tap them – and get the lights on.', url: 'https://diemmarkus.github.io/maze/theend/' };
   closeSettings();
   try { if (navigator.share) { await navigator.share(data); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(data.url); talk('Link copied. Send it to a friend.'); } catch (_) { talk(data.url); }
 };
 // reload, skipping any cached copy so the newest version arrives
+$('setLang').onclick = () => {
+  LANGC = LANGC === 'de' ? 'en' : 'de';
+  try { localStorage.setItem('irrgarten.lang', LANGC); } catch (_) {}
+  applyLang(); talk(LANGC === 'de' ? 'Na gut. Dann eben Deutsch.' : 'Very well. English it is.'); wiggle();
+};
 $('setReload').onclick = () => { location.replace(location.pathname + '?r=' + Date.now()); };
 
 const idle = ['Hey! Watch it.', 'Mind the eyes. They’re the only originals.', 'Steady on.', 'Twelve campaigns. Thirteen hangovers.', 'Do you mind? I was brooding.', 'I see you. Both of you. Wait…'];
@@ -466,4 +485,5 @@ if (location.hash === '#lit') {
   stage = 'lit'; lit(true); lever.setAttribute('transform', 'rotate(180 30 428)'); plate.style.display = 'block'; showInstall(true); blindY = blindT = BLIND_UP;
   setTimeout(() => { talk(['Back in one piece!', 'Still flying, then.', 'Nice landing. Mostly.'][Math.floor(Math.random() * 3)]); hop(5); }, 300);
 } else start();
+applyLang();
 })();
