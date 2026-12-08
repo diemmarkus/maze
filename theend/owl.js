@@ -51,7 +51,7 @@ function frame(now) {
   owlPos.setAttribute('transform', `translate(${OX} ${OY + bob + hopY}) scale(${K}) translate(300 632) scale(${sx.toFixed(4)} ${sy.toFixed(4)}) translate(-300 -632)`);
 
   // where to look
-  let L = forced || target || { x: 205 + Math.sin(t * .7) * 60, y: 520 };
+  let L = forced || target || { x: 205 + Math.sin(t * .7) * 90, y: OY + 290 * K + Math.sin(t * .45) * 6 };
   const o = toOwl(L.x, L.y);
   for (const side of ['L', 'R']) {
     const e = EYE[side], dx = o.x - e.cx, dy = o.y - e.cy, d = Math.hypot(dx, dy) || 1, s = Math.min(1, d / 160);
