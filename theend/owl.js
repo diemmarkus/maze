@@ -35,7 +35,8 @@ function stepSparks() {
 let valveOpen = false, valveAng = 0, valveTo = 0, steamRate = 1, steamPhase = 0, gauge = 42, quake = 0, bulbSwing = 0, bulbSwingV = 0;
 
 // owl placement in the room (owl art is drawn in a 600×720 box, feet at y≈632)
-const K = .62, OX = 205 - 300 * K, OY = 616 - 632 * K;
+const DROP = 49; // Birdy stands a bit lower in the room
+const K = .62, OX = 205 - 300 * K, OY = 616 + DROP - 632 * K;
 const toOwl = (x, y) => ({ x: (x - OX) / K, y: (y - OY) / K });
 
 // eye geometry in owl coordinates
@@ -166,7 +167,7 @@ setInterval(() => { if (!held && target && performance.now() - lastMove > 2600) 
 let sayT;
 function talk(text, loud) {
   say.textContent = text; say.classList.toggle('loud', !!loud);
-  const p = svg.createSVGPoint(); p.x = 205; p.y = 250; const qq = p.matrixTransform(svg.getScreenCTM());
+  const p = svg.createSVGPoint(); p.x = 205; p.y = 250 + DROP; const qq = p.matrixTransform(svg.getScreenCTM());
   say.style.left = qq.x + 'px'; say.style.top = Math.max(qq.y, say.offsetHeight + 64) + 'px';
   say.classList.add('on'); clearTimeout(sayT); sayT = setTimeout(() => say.classList.remove('on'), 2600);
 }
