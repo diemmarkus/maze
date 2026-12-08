@@ -6,7 +6,10 @@ const owlPos = $('owlPos'), headG = $('headG'), browsG = $('browsG');
 const wL = $('wL'), wR = $('wR'), tail = $('tail');
 const pup = { L: $('pupL'), R: $('pupR') }, lid = { L: $('lidL'), R: $('lidR') };
 const lever = $('lever'), clack = $('clack'), arm = $('arm'), r = [$('r1'), $('r2'), $('r3')], hand = $('hand');
-const needle = $('needle'), steam = [...document.querySelectorAll('.steam')];
+const needle = $('needle'), steamG = $('steamG'), valve = $('valve'), bulb = $('bulb'), stub = $('stub'), light = $('light'), boom = $('boom'), flash = $('flash');
+const NS = 'http://www.w3.org/2000/svg';
+const steam = Array.from({ length: 9 }, () => { const c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', 150); c.setAttribute('cy', 92); steamG.appendChild(c); return c; });
+let valveOpen = false, valveAng = 0, valveTo = 0, steamRate = 1, steamPhase = 0, gauge = 42, quake = 0, bulbSwing = 0, bulbSwingV = 0;
 
 // owl placement in the room (owl art is drawn in a 600×720 box, feet at y≈632)
 const K = .62, OX = 205 - 300 * K, OY = 616 - 632 * K;
@@ -37,9 +40,9 @@ function wiggle() { S.wingL.s += 6; S.wingR.s -= 6; S.tail.s += 4; }
 function blink(side, ms = 140) { const t = performance.now() + ms; if (side !== 'R') blinkUntil.L = t; if (side !== 'L') blinkUntil.R = t; }
 
 // ---------- main loop ----------
-let t0 = performance.now();
+let t0 = performance.now(), last = t0;
 function frame(now) {
-  const t = (now - t0) / 1000;
+  const t = (now - t0) / 1000, dt = Math.min(.05, (now - last) / 1000); last = now;
   const dark = body.classList.contains('dark');
 
   // bounce / breathe / hop
@@ -89,8 +92,21 @@ function frame(now) {
   hand.setAttribute('transform', `translate(${armLen.toFixed(1)} 0)`);
 
   // room: steam puffs and a twitchy gauge
-  steam.forEach((c, i) => { const p = ((t / 3.2) + i / 3) % 1; c.setAttribute('transform', `translate(${(p * 14).toFixed(1)} ${(-p * 60).toFixed(1)})`); c.setAttribute('r', (5 + p * 10).toFixed(1)); c.setAttribute('opacity', (p < .2 ? p * 2.5 : (1 - p) * .6).toFixed(2)); });
-  needle.setAttribute('transform', `rotate(${(42 + Math.sin(t * 2.6) * 8 + Math.sin(t * 7.3) * 3).toFixed(1)} 352 214)`);
+  steamRate += ((valveOpen ? 4.5 : 1) - steamRate) * .04; steamPhase += dt * steamRate / 3.2;
+  const live = valveOpen ? 9 : 3;
+  steam.forEach((c, i) => {
+    const p = (steamPhase + i / live) % 1, on = i < live, big = valveOpen ? 1.8 : 1;
+    c.setAttribute('transform', `translate(${(p * (14 + (i % 3) * 10 * (big - 1))).toFixed(1)} ${(-p * 60 * big).toFixed(1)})`);
+    c.setAttribute('r', ((5 + p * 10) * big).toFixed(1));
+    c.setAttribute('opacity', on ? (p < .2 ? p * 2.5 : (1 - p) * (valveOpen ? .8 : .6)).toFixed(2) : 0);
+  });
+  gauge += ((valveOpen ? 118 : 42) - gauge) * .03;
+  needle.setAttribute('transform', `rotate(${(gauge + Math.sin(t * 2.6) * (valveOpen ? 4 : 8) + Math.sin(t * (valveOpen ? 23 : 7.3)) * 3).toFixed(1)} 352 214)`);
+  valveAng += (valveTo - valveAng) * .08;
+  valve.setAttribute('transform', `translate(96 104) rotate(${valveAng.toFixed(1)})`);
+  bulbSwingV = (bulbSwingV - bulbSwing * .02) * .97; bulbSwing += bulbSwingV;
+  bulb.setAttribute('transform', `rotate(${bulbSwing.toFixed(2)} 200 30)`);
+  quake *= .9; svg.style.transform = quake > .3 ? `translate(${((Math.random() - .5) * quake).toFixed(1)}px,${((Math.random() - .5) * quake).toFixed(1)}px)` : '';
 
   requestAnimationFrame(frame);
 }
@@ -128,7 +144,7 @@ const lit = on => body.classList.toggle('dark', !on);
 const darkLines = ['Hello?', 'Hi there…', 'Hello?', 'Is someone there?'];
 
 function start() {
-  run++; stage = 'dark'; lit(false); plate.style.display = 'none'; forced = null; armOn = false;
+  run++; bulb.setAttribute('opacity', 1); stub.setAttribute('opacity', 0); light.setAttribute('opacity', 1); svg.style.transform = ''; stage = 'dark'; lit(false); plate.style.display = 'none'; forced = null; armOn = false;
   lever.removeAttribute('transform'); S.brow.t = 0;
   let i = 0; clearInterval(darkLoop); talk(darkLines[i++]);
   darkLoop = setInterval(() => talk(darkLines[i++ % darkLines.length]), 2600);
@@ -154,6 +170,42 @@ async function ouch() {
   stage = 'lit'; plate.style.display = 'block';
 }
 
+// easter egg: full pressure + bulb = boom
+async function explode() {
+  const id = ++run; stage = 'boom'; plate.style.display = 'none';
+  flash.setAttribute('opacity', 1); quake = 26;
+  bulb.setAttribute('opacity', 0); stub.setAttribute('opacity', 1); light.setAttribute('opacity', 0);
+  // shards, sparks and smoke flying out of the bulb
+  const parts = [];
+  for (let i = 0; i < 26; i++) {
+    const a = Math.random() * Math.PI * 2, v = 4 + Math.random() * 9, kind = i < 12 ? 'shard' : i < 20 ? 'spark' : 'smoke';
+    const el = document.createElementNS(NS, kind === 'shard' ? 'path' : 'circle');
+    if (kind === 'shard') { el.setAttribute('d', 'M0 -5l3 8l-6 0z'); el.setAttribute('fill', '#e8f0ee'); }
+    else if (kind === 'spark') { el.setAttribute('r', 2.5); el.setAttribute('fill', '#ffb347'); }
+    else { el.setAttribute('r', 10); el.setAttribute('fill', '#6b625a'); }
+    boom.appendChild(el); parts.push({ el, kind, x: 200, y: 58, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (kind === 'smoke' ? 1 : 2), rot: Math.random() * 360, vr: (Math.random() - .5) * 30, life: 1 });
+  }
+  const ring = document.createElementNS(NS, 'circle'); ring.setAttribute('cx', 200); ring.setAttribute('cy', 58); ring.setAttribute('fill', 'none'); ring.setAttribute('stroke', '#ffd27a'); boom.appendChild(ring);
+  lidBase.L = lidBase.R = 0; S.brow.t = -16; hop(10); shake = 6; S.wingL.s += 14; S.wingR.s -= 14;
+  talk('WHOA!', 1);
+  const t1 = performance.now();
+  await new Promise(res => (function anim(now) {
+    const k = (now - t1) / 1000;
+    flash.setAttribute('opacity', Math.max(0, 1 - k * 2.2).toFixed(2));
+    ring.setAttribute('r', (k * 420).toFixed(0)); ring.setAttribute('stroke-width', Math.max(0, 18 - k * 30).toFixed(1)); ring.setAttribute('opacity', Math.max(0, 1 - k * 1.8).toFixed(2));
+    for (const p of parts) {
+      p.vy += p.kind === 'smoke' ? -.02 : .35; p.vx *= p.kind === 'smoke' ? .95 : .99; p.x += p.vx; p.y += p.vy; p.rot += p.vr; p.life -= p.kind === 'smoke' ? .008 : .012;
+      p.el.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${p.rot.toFixed(0)})${p.kind === 'smoke' ? ` scale(${(1 + (1 - p.life) * 3).toFixed(2)})` : ''}`);
+      p.el.setAttribute('opacity', Math.max(0, p.kind === 'smoke' ? p.life * .7 : p.life).toFixed(2));
+    }
+    k < 1.6 ? requestAnimationFrame(anim) : res();
+  })(t1));
+  boom.replaceChildren();
+  if (id !== run) return;
+  valveOpen = false; valveTo = Math.round(valveTo / 360) * 360;
+  start(); talk('…well. That was the last bulb.');
+}
+
 const idle = ['Hey! Watch it.', 'Mind the eyes. They’re the only originals.', 'Steady on.', 'Twelve campaigns. Thirteen hangovers.', 'Do you mind? I was brooding.', 'I see you. Both of you. Wait…'];
 let n = 0;
 svg.addEventListener('pointerdown', ev => {
@@ -161,6 +213,14 @@ svg.addEventListener('pointerdown', ev => {
   const onEye = ev.target.closest('.eyehit');
   if (stage === 'dark') { if (onEye) ouch(); return; }
   if (!body.classList.contains('dark') && ev.target.closest('#sw')) { start(); talk('…oh. Not again.'); return; }
+  if (!body.classList.contains('dark') && stage !== 'boom' && ev.target.closest('#valve')) {
+    valveTo += valveOpen ? -360 : 360; valveOpen = !valveOpen;
+    talk(valveOpen ? 'Easy on the pressure, friend…' : 'Thank you.'); S.brow.t = valveOpen ? -6 : 0; return;
+  }
+  if (!body.classList.contains('dark') && stage !== 'boom' && ev.target.closest('#bulb')) {
+    if (valveOpen) { explode(); return; }
+    bulbSwingV += 2.5; talk('Don’t. Touch. The bulb.'); return;
+  }
   if (stage !== 'lit' || !onEye) return;
   const side = onEye.closest('#eyeL') ? 'L' : 'R';
   squintUntil[side] = performance.now() + 500; S.brow.s += side === 'L' ? 3 : 3; shake = 3; wiggle();
