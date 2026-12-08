@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="130 120 340 340">
+<defs><radialGradient id="g" cx="45%" cy="35%" r="60%"><stop offset="0%" stop-color="#FFFDF5"/><stop offset="70%" stop-color="#F5E8C8"/><stop offset="100%" stop-color="#D4BE92"/></radialGradient>
+<clipPath id="cl"><path d="M 114 134 C 174 156, 242 178, 299 227 L 302 420 L 110 420 Z"/></clipPath><clipPath id="cr"><path d="M 486 134 C 426 156, 358 178, 301 227 L 298 420 L 490 420 Z"/></clipPath></defs>
+<rect x="130" y="120" width="340" height="340" rx="68" fill="#040304"/>
+<g stroke="#24170E" stroke-width="6.5" stroke-linejoin="round">
+<g clip-path="url(#cl)"><path d="M 297 234 C 280 182, 222 162, 184 188 C 150 212, 144 282, 166 340 C 186 392, 236 410, 274 378 C 296 358, 303 288, 297 234 Z" fill="url(#g)"/><ellipse cx="260" cy="296" rx="11" ry="24" fill="#1C120B" stroke="none"/><ellipse cx="256" cy="286" rx="3" ry="6" fill="#FFFDF5" stroke="none"/></g>
+<g clip-path="url(#cr)"><path d="M 303 234 C 320 182, 378 162, 416 188 C 450 212, 456 282, 434 340 C 414 392, 364 410, 326 378 C 304 358, 297 288, 303 234 Z" fill="url(#g)"/><ellipse cx="378" cy="298" rx="11" ry="24" fill="#1C120B" stroke="none"/><ellipse cx="374" cy="288" rx="3" ry="6" fill="#FFFDF5" stroke="none"/></g>
+</g></svg>

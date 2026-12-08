@@ -2,7 +2,25 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#040304">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="The End">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="description" content="Zwei Augen im Dunkeln. Tipp sie an – und mach Licht. Ein Steampunk-Spiel.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Jonas' Spiele">
+<meta property="og:title" content="The End">
+<meta property="og:description" content="Zwei Augen im Dunkeln. Tipp sie an – und mach Licht. Ein Steampunk-Spiel.">
+<meta property="og:url" content="https://diemmarkus.github.io/maze/theend/">
+<meta property="og:image" content="https://diemmarkus.github.io/maze/theend/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <title>The End</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@800&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
@@ -25,8 +43,8 @@ body.dark #say{background:none;border:0;box-shadow:none;color:#cfc6b4}
 #plate{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);padding:8px 26px 9px;background:#a77a33;border:2px solid #2b1c0e;border-radius:4px;box-shadow:inset 0 2px 0 #e7c27a,inset 0 -3px 0 #6e4c1a,0 8px 20px rgba(0,0,0,.5);text-align:center;color:#2b1c0e;display:none;white-space:nowrap;text-decoration:none;cursor:pointer}
 #plate b{display:block;font:800 32px/1 Cinzel,serif;letter-spacing:.14em}
 #plate small{font-size:15px;font-style:italic}
-#home{position:fixed;left:12px;top:max(10px,env(safe-area-inset-top));min-height:44px;display:flex;align-items:center;padding:0 10px;color:#d9c49a;text-decoration:none;font-style:italic}
-body.dark #home{display:none}
+body.dark #install{position:fixed;right:12px;top:max(10px,env(safe-area-inset-top));min-height:44px;padding:6px 16px;background:#1c140e;color:#e3c98e;border:1.5px solid #8a6224;border-radius:3px;font:italic 18px 'IM Fell English',serif;cursor:pointer}
+body.dark #install{display:none}
 </style>
 </head>
 <body class="dark">
@@ -255,8 +273,8 @@ body.dark #home{display:none}
 </svg>
 <div id="say" role="status" aria-live="polite"></div>
 <div id="hint">tap the eyes</div>
-<a id="home" href="../">← Jonas' Spiele</a>
+<button id="install" type="button" hidden>App installieren</button>
 <a id="plate" href="fly/"><b>THE END</b><small>ein Steampunk-Spiel · ▶ abheben</small></a>
-<script src="owl.js?v=20261208-2035"></script>
+<script src="owl.js?v=20261208-2050"></script>
 </body>
 </html>

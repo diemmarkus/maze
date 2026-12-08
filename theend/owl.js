@@ -251,5 +251,16 @@ svg.addEventListener('pointerdown', ev => {
   n++;
 });
 
+// ---------- fullscreen & install as an app ----------
+svg.addEventListener('pointerdown', () => {
+  const d = document.documentElement;
+  try { if (!document.fullscreenElement && d.requestFullscreen) d.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('portrait')).catch(() => {}); } catch (_) {}
+}, { once: true });
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+let installEv = null; const installBtn = $('install');
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; installBtn.hidden = false; });
+addEventListener('appinstalled', () => { installEv = null; installBtn.hidden = true; });
+installBtn.addEventListener('click', async () => { if (!installEv) return; installEv.prompt(); try { await installEv.userChoice; } catch (_) {} installEv = null; installBtn.hidden = true; });
+
 start();
 })();
