@@ -259,11 +259,43 @@ function chunk(k) {
   };
 
   // cobblestones
-  g.fillStyle = '#6b655b'; g.fillRect(0, 0, 360, CH);
-  for (let i = 0; i < 2600; i++) { g.fillStyle = R() < .5 ? 'rgba(30,26,22,.16)' : 'rgba(200,190,170,.10)'; g.fillRect(R() * 360, R() * CH, 2 + R() * 2, 1.5 + R()); }
+  g.fillStyle = '#625c53'; g.fillRect(0, 0, 360, CH);
+  for (let y = 0, row = 0; y < CH; y += 3.2, row++) for (let x = row % 2 ? -1.8 : 0; x < 360; x += 3.6) {
+    const v = R(); g.fillStyle = v < .33 ? '#6b655b' : v < .66 ? '#6f685e' : v < .9 ? '#665f56' : '#77705f'; g.fillRect(x + .3, y + .3, 3, 2.6);
+  }
+  // grime, soot and puddles
+  const smudge = (x, y, r, col) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); };
+  for (let i = 0; i < 16; i++) smudge(R() * 360, R() * CH, 8 + R() * 22, R() < .7 ? 'rgba(25,20,15,.22)' : 'rgba(60,70,60,.25)');
 
   // ---- building lots ----
   const shade = (x, y, w, h, r = 2) => { g.fillStyle = 'rgba(18,15,12,.38)'; rrect(g, x + 3, y + 3, w, h, r); g.fill(); };
+  // things on the roofs: weather stains, vent boxes, round vents, little tanks, pipes
+  function roofDetail(x, y, w, h, green) {
+    if (w < 12 || h < 12) return;
+    for (let i = 0; i < 2; i++) smudge(x + R() * w, y + R() * h, 4 + R() * 9, green ? 'rgba(150,185,165,.35)' : 'rgba(60,30,18,.35)');
+    const n = Math.min(5, 1 + Math.floor(w * h / 500));
+    for (let i = 0; i < n; i++) {
+      const t = R(), px = x + 3 + R() * (w - 10), py = y + 3 + R() * (h - 10);
+      if (t < .35) { // vent box with a grille
+        const bw = 4 + R() * 3, bh = 4 + R() * 3;
+        g.fillStyle = 'rgba(18,15,12,.4)'; g.fillRect(px + 1.5, py + 1.5, bw, bh);
+        g.fillStyle = '#56524b'; g.fillRect(px, py, bw, bh); g.strokeStyle = '#2a2724'; g.lineWidth = .7; g.strokeRect(px, py, bw, bh);
+        g.beginPath(); for (let q = px + 1.5; q < px + bw; q += 1.5) { g.moveTo(q, py + 1); g.lineTo(q, py + bh - 1); } g.stroke();
+      } else if (t < .6) { // round vent
+        g.fillStyle = 'rgba(18,15,12,.4)'; g.beginPath(); g.arc(px + 1.5, py + 1.5, 2.6, 0, 7); g.fill();
+        g.fillStyle = '#77736b'; g.beginPath(); g.arc(px, py, 2.6, 0, 7); g.fill(); g.fillStyle = '#2f2c28'; g.beginPath(); g.arc(px, py, 1.4, 0, 7); g.fill();
+      } else if (t < .8) { // small copper tank
+        const r = 2.5 + R() * 2;
+        g.fillStyle = 'rgba(18,15,12,.4)'; g.beginPath(); g.arc(px + 2, py + 2, r, 0, 7); g.fill();
+        const gr = g.createRadialGradient(px - r * .4, py - r * .4, .3, px, py, r); gr.addColorStop(0, '#c8955e'); gr.addColorStop(1, '#5a3620');
+        g.fillStyle = gr; g.beginPath(); g.arc(px, py, r, 0, 7); g.fill(); g.strokeStyle = '#2b1a0f'; g.lineWidth = .7; g.stroke();
+      } else { // pipe run with an elbow
+        const ex = x + (R() < .5 ? 1 : w - 1), ey = py;
+        g.strokeStyle = '#8a5a36'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(ex, ey); g.lineTo(px, ey); g.lineTo(px, py + 6); g.stroke();
+        g.strokeStyle = '#c08a5a'; g.lineWidth = .5; g.stroke();
+      }
+    }
+  }
   function roofVerdigris(x, y, w, h) {
     shade(x, y, w, h);
     g.fillStyle = '#5b7a70'; rrect(g, x, y, w, h, 2); g.fill();
@@ -273,6 +305,7 @@ function chunk(k) {
     g.fillStyle = 'rgba(160,190,178,.45)'; if (vert) g.fillRect(x + w / 2 - 1, y + 2, 2, h - 4); else g.fillRect(x + 2, y + h / 2 - 1, w - 4, 2);
     if (R() < .6) { g.fillStyle = 'rgba(190,210,200,.35)'; for (let i = 0; i < 3; i++) { if (vert) g.fillRect(x + 3, y + 6 + i * (h - 12) / 3, w - 6, 3); else g.fillRect(x + 6 + i * (w - 12) / 3, y + 3, 3, h - 6); } }
     g.strokeStyle = '#2c3632'; g.lineWidth = 1.2; rrect(g, x, y, w, h, 2); g.stroke();
+    roofDetail(x, y, w, h, true);
   }
   function roofRust(x, y, w, h) {
     shade(x, y, w, h);
@@ -281,6 +314,7 @@ function chunk(k) {
     g.fillStyle = 'rgba(255,220,190,.12)'; g.fillRect(x, y, w, h / 2);
     g.strokeStyle = '#9a6048'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x + 2, y + h / 2); g.lineTo(x + w - 2, y + h / 2); g.stroke();
     g.strokeStyle = '#2e1b13'; g.lineWidth = 1; rrect(g, x, y, w, h, 1.5); g.stroke();
+    roofDetail(x, y, w, h, false);
     if (R() < .5) { const cx = x + 3 + R() * (w - 8), cy = y + 2 + R() * (h - 7); g.fillStyle = '#3a2a20'; g.fillRect(cx, cy, 4, 4); if (R() < .6) steam(cx + 2, cy + 2); }
   }
   function boiler(x, y, w, h) {
@@ -349,10 +383,13 @@ function chunk(k) {
     if (reserved(b.x, b.x + b.w, b.y, b.y + b.h)) continue;
     // curb and yard
     g.fillStyle = '#857d70'; rrect(g, b.x, b.y, b.w, b.h, 6); g.fill();
+    g.strokeStyle = 'rgba(50,45,38,.55)'; g.lineWidth = 2; g.setLineDash([3, 1.2]); rrect(g, b.x + 1, b.y + 1, b.w - 2, b.h - 2, 5); g.stroke(); g.setLineDash([]);
     g.fillStyle = '#5d574e'; rrect(g, b.x + 2, b.y + 2, b.w - 4, b.h - 4, 5); g.fill();
+    g.strokeStyle = 'rgba(20,17,14,.35)'; g.lineWidth = 2; rrect(g, b.x + 3, b.y + 3, b.w - 6, b.h - 6, 4); g.stroke();
+    for (let i = 0; i < 3; i++) smudge(b.x + R() * b.w, b.y + R() * b.h, 6 + R() * 10, 'rgba(20,16,12,.25)');
     // a giant gear machine fills a whole block now and then
     const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
-    if (R() < .07 && free(cx, cy, b.w / 2)) {
+    if (R() < .045 && free(cx, cy, b.w / 2)) {
       const r = Math.min(b.w, b.h) / 2 - 5;
       g.fillStyle = 'rgba(18,15,12,.4)'; gearPath(g, cx + 4, cy + 4, r, 26, 0); g.fill();
       g.fillStyle = '#8a6a3e'; gearPath(g, cx, cy, r, 26, R()); g.fill(); g.strokeStyle = '#2f2213'; g.lineWidth = 1.2; g.stroke();
@@ -360,8 +397,16 @@ function chunk(k) {
       g.strokeStyle = '#9a7a48'; g.lineWidth = 4; g.beginPath(); for (let a = R(); a < 6.28 + R(); a += 1.047) { g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * r * .8, cy + Math.sin(a) * r * .8); } g.stroke();
       g.strokeStyle = '#2f2213'; g.lineWidth = 1; g.beginPath(); g.arc(cx, cy, r * .78, 0, 7); g.stroke();
       g.fillStyle = '#6a5240'; g.beginPath(); g.arc(cx, cy, r * .24, 0, 7); g.fill(); g.stroke();
-      g.fillStyle = '#9a7a48'; gearPath(g, cx + r * .9, cy - r * .7, r * .3, 10, R()); g.fill(); g.stroke();
+      g.fillStyle = '#6a665f'; gearPath(g, cx + r * .9, cy - r * .7, r * .3, 10, R()); g.fill(); g.stroke();
       continue;
+    }
+    // little carts and crates in the yards
+    for (let i = 0; i < 5; i++) {
+      const x = b.x + 5 + R() * (b.w - 10), y = b.y + 5 + R() * (b.h - 10); if (!free(x, y, 3)) continue;
+      const t = R();
+      if (t < .4) { for (let j = 0; j < 2 + R() * 3; j++) { const cx = x + (j % 2) * 4.2, cy = y + Math.floor(j / 2) * 4.2; g.fillStyle = 'rgba(18,15,12,.35)'; g.fillRect(cx + 1, cy + 1, 4, 4); g.fillStyle = '#7a6048'; g.fillRect(cx, cy, 4, 4); g.strokeStyle = '#3a2a1c'; g.lineWidth = .6; g.strokeRect(cx, cy, 4, 4); g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + 4, cy + 4); g.stroke(); } }
+      else if (t < .75) { for (let j = 0; j < 2 + R() * 3; j++) { const cx = x + j * 3.8, cy = y + (j % 2) * 2; g.fillStyle = 'rgba(18,15,12,.35)'; g.beginPath(); g.arc(cx + 1, cy + 1, 1.8, 0, 7); g.fill(); g.fillStyle = '#6a4a32'; g.beginPath(); g.arc(cx, cy, 1.8, 0, 7); g.fill(); g.strokeStyle = '#2b1a0f'; g.lineWidth = .6; g.stroke(); g.beginPath(); g.arc(cx, cy, 1, 0, 7); g.stroke(); } }
+      else { g.fillStyle = R() < .5 ? '#6a5240' : '#4a4038'; g.fillRect(x, y, 5, 3); g.fillStyle = '#26231f'; g.fillRect(x + .5, y - .6, 1.4, .8); g.fillRect(x + 3, y - .6, 1.4, .8); g.fillRect(x + .5, y + 2.8, 1.4, .8); g.fillRect(x + 3, y + 2.8, 1.4, .8); }
     }
     // split the block into 1–3 lots
     const n = b.w > 110 ? 3 : b.w > 80 ? 2 : 1; let lx = b.x + 5;
@@ -372,10 +417,30 @@ function chunk(k) {
       for (const [px, py, pw, ph] of parts) if (pw > 8 && free(px + pw / 2, py + ph / 2, pw / 2)) pickLot()(px, py, pw, ph);
       lx += lw;
     }
-    // little carts and crates in the yards
-    for (let i = 0; i < 3; i++) { const x = b.x + 4 + R() * (b.w - 8), y = b.y + 4 + R() * (b.h - 8); if (!free(x, y, 3)) continue; g.fillStyle = R() < .5 ? '#6a5240' : '#4a4038'; g.fillRect(x, y, 3 + R() * 3, 2.5 + R() * 2); }
   }
 
+  // copper pipes bridging the side streets between neighbouring blocks, and running along them
+  for (let i = 0; i + 1 < blocks.length; i++) {
+    const a = blocks[i], b = blocks[i + 1]; if (a.y !== b.y) continue;
+    const gx0 = a.x + a.w, gx1 = b.x, mid = (gx0 + gx1) / 2;
+    if (reserved(gx0 - 6, gx1 + 6, a.y, a.y + a.h)) continue;
+    if (R() < .4) { const y = a.y + 10 + R() * (a.h - 20); if (free(mid, y, 4)) { g.fillStyle = 'rgba(18,15,12,.35)'; g.fillRect(gx0 - 6, y + 2, gx1 - gx0 + 12, 3); g.fillStyle = '#8a5a36'; g.fillRect(gx0 - 6, y - 1.5, gx1 - gx0 + 12, 3); g.fillStyle = '#c08a5a'; g.fillRect(gx0 - 6, y - 1.5, gx1 - gx0 + 12, .9); g.fillStyle = '#6a4026'; g.fillRect(gx0 - 1, y - 2.5, 2, 5); g.fillRect(gx1 - 1, y - 2.5, 2, 5); } }
+    if (R() < .25 && free(mid, a.y + a.h / 2, 3)) { const x = mid + (R() < .5 ? -3 : 3); g.fillStyle = 'rgba(18,15,12,.35)'; g.fillRect(x + 1.5, a.y, 3, a.h); g.fillStyle = '#7a5236'; g.fillRect(x - 1.5, a.y, 3, a.h); g.fillStyle = '#b07e52'; g.fillRect(x - 1.5, a.y, .9, a.h); for (let q = a.y + 6; q < a.y + a.h; q += 16) { g.fillStyle = '#5a3a22'; g.fillRect(x - 2.5, q, 5, 2); } }
+  }
+  // gas lamps along the cross streets
+  for (let r = 0; r <= CH / ROW; r++) for (let x = 10 + R() * 30; x < 360; x += 40 + R() * 20) {
+    const y = r * ROW + (R() < .5 ? -5 : 5); if (Math.abs(x - canalAt(y)) < 26 || Math.abs(x - railAt(y)) < 20 || reserved(x - 2, x + 2, y - 2, y + 2)) continue;
+    smudge(x, y, 7, 'rgba(255,214,140,.22)'); g.fillStyle = '#2a2622'; g.beginPath(); g.arc(x, y, 1.4, 0, 7); g.fill(); g.fillStyle = '#f3d9a0'; g.beginPath(); g.arc(x, y, .7, 0, 7); g.fill();
+  }
+  // steam carriages and hand carts on the streets
+  for (let i = 0; i < 6; i++) {
+    const r = Math.floor(R() * (CH / ROW + 1)), y = r * ROW + (R() < .5 ? -2.5 : 2.5), x = 10 + R() * 340;
+    if (Math.abs(x - canalAt(y)) < 30 || Math.abs(x - railAt(y)) < 24 || reserved(x - 6, x + 6, y - 4, y + 4)) continue;
+    g.fillStyle = 'rgba(18,15,12,.35)'; g.fillRect(x - 3.5, y - 1, 9, 5);
+    g.fillStyle = pick(['#3d3a36', '#5b4636', '#4f5e58']); rrect(g, x - 4.5, y - 2.5, 9, 5, 1.5); g.fill(); g.strokeStyle = '#1e1b18'; g.lineWidth = .6; g.stroke();
+    g.fillStyle = '#9a7a48'; g.beginPath(); g.arc(x + 2.5, y, 1.1, 0, 7); g.fill();
+    if (R() < .4) steam(x + 2.5, y);
+  }
   // copper pipes along some cross streets
   for (let r = 0; r <= CH / ROW; r++) {
     if (R() > .45) continue;
@@ -386,15 +451,19 @@ function chunk(k) {
     if (R() < .5) { const x = x0 + R() * (x1 - x0); g.strokeStyle = '#7a1d12'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 3.5, 0, 7); g.moveTo(x - 3.5, y); g.lineTo(x + 3.5, y); g.stroke(); }
   }
   // people hurrying along the streets
-  for (let i = 0; i < 70; i++) {
-    const r = Math.floor(R() * (CH / ROW + 1)), y = r * ROW + (R() - .5) * 10, x = R() * 360;
+  for (let i = 0; i < 130; i++) {
+    const r = Math.floor(R() * (CH / ROW + 1)), y = r * ROW + (R() - .5) * 11, x = R() * 360;
+    if (reserved(x, x, y, y)) continue;
     if (Math.abs(x - canalAt(y)) < 24 || Math.abs(x - railAt(y)) < 18) continue;
     g.fillStyle = pick(['#2b2620', '#3e3428', '#4a3f34', '#6a5a48']); g.beginPath(); g.arc(x, y, 1.2, 0, 7); g.fill();
   }
 
   // ---- canal: stone walls, olive water, moored boats, bridges at the cross streets ----
   const canal = (w, col) => { g.beginPath(); for (let y = -10; y <= CH + 10; y += 8) { const x = canalAt(y); y === -10 ? g.moveTo(x, y) : g.lineTo(x, y); } g.strokeStyle = col; g.lineWidth = w; g.stroke(); };
-  canal(42, '#7c7468'); canal(36, '#4a443c'); canal(32, '#454b3b'); canal(18, '#4c5342');
+  canal(42, '#7c7468'); canal(36, '#4a443c'); canal(32, '#3d4334'); canal(26, '#454b3b'); canal(14, '#4c5342');
+  for (let y = 3; y < CH; y += 7) { const x = canalAt(y); g.fillStyle = 'rgba(40,36,30,.5)'; g.fillRect(x - 20.5, y, 1.5, 3.5); g.fillRect(x + 19, y + 3, 1.5, 3.5); }   // wall stones
+  for (let y = 6 + R() * 10; y < CH; y += 14 + R() * 6) { for (const sd of [-1, 1]) { const x = canalAt(y) + sd * 21; g.fillStyle = '#2a2622'; g.beginPath(); g.arc(x, y, 1.3, 0, 7); g.fill(); } }      // mooring posts
+  for (let i = 0; i < 6; i++) { const y = R() * CH, x = canalAt(y) + (R() - .5) * 20; g.fillStyle = R() < .5 ? 'rgba(110,100,80,.5)' : 'rgba(30,28,24,.45)'; g.fillRect(x, y, 1.5 + R() * 2, 1 + R()); }
   g.strokeStyle = 'rgba(200,205,180,.16)'; g.lineWidth = 1;
   for (let y = 4; y < CH; y += 11) { const wy = WY(y), x = canalAt(y) + Math.sin(wy * .7) * 7; g.beginPath(); g.moveTo(x - 3, y); g.quadraticCurveTo(x, y - 2, x + 3, y); g.stroke(); }
   for (let y = 20 + R() * 40; y < CH - 10; y += 45 + R() * 60) {
@@ -417,6 +486,16 @@ function chunk(k) {
   const line = (off, w, col, dash) => { g.beginPath(); for (let y = -10; y <= CH + 10; y += 8) { const x = railAt(y) + off; y === -10 ? g.moveTo(x, y) : g.lineTo(x, y); } g.strokeStyle = col; g.lineWidth = w; if (dash) g.setLineDash(dash); g.stroke(); g.setLineDash([]); };
   line(0, 30, '#5a5249'); line(0, 30, 'rgba(30,26,22,.25)', [1, 3]);
   for (const o of [-7, 7]) { line(o, 10, '#5e4a3a', [2, 2.6]); line(o - 3, 1.3, '#2e2c29'); line(o + 3, 1.3, '#2e2c29'); }
+  for (let y = 30 + R() * 60; y < CH; y += 90 + R() * 80) { const x = railAt(y) + (R() < .5 ? -16 : 16); g.fillStyle = '#2a2622'; g.fillRect(x - 1, y - 1, 2, 2); g.fillStyle = '#3a3530'; g.fillRect(x - 2.5, y - 4, 5, 3); smudge(x, y - 2.5, 4, 'rgba(255,200,120,.35)'); g.fillStyle = '#e8c070'; g.beginPath(); g.arc(x, y - 2.5, .8, 0, 7); g.fill(); }
+  if (R() < .3) { // station: platform and a long verdigris canopy beside the tracks
+    const y = 50 + R() * (CH - 160), len = 80, sd = R() < .5 ? -1 : 1, x = railAt(y + len / 2) + sd * 25, a = Math.atan2(railAt(y + len) - railAt(y), len);
+    if (Math.abs(x - canalAt(y + len / 2)) > 60) {
+      g.save(); g.translate(x, y + len / 2); g.rotate(-a);
+      g.fillStyle = '#8a8275'; g.fillRect(-9, -len / 2, 18, len); g.fillStyle = 'rgba(40,36,30,.4)'; g.fillRect(-9 * sd - (sd > 0 ? 1.5 : 0), -len / 2, 1.5, len);
+      roofVerdigris(-7, -len / 2 + 8, 14, len - 16);
+      g.restore();
+    }
+  }
   if (R() < .45) {
     const o = R() < .5 ? -7 : 7, y = 40 + R() * (CH - 150);
     for (let i = 0; i < 5; i++) {
