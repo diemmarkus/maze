@@ -266,6 +266,40 @@ calOv.addEventListener('pointerdown', e => { if (e.target === calOv) calOv.hidde
 syncWall();
 addEventListener('pageshow', syncWall);
 
+// ---------- wall clock (real time) and the settings it opens ----------
+{
+  const ticks = $('clockTicks');
+  for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, l = i % 3 ? 3 : 5, t = document.createElementNS(NS, 'path');
+    t.setAttribute('d', `M${(84 + Math.sin(a) * 22).toFixed(1)} ${(200 - Math.cos(a) * 22).toFixed(1)}L${(84 + Math.sin(a) * (22 - l)).toFixed(1)} ${(200 - Math.cos(a) * (22 - l)).toFixed(1)}`);
+    t.setAttribute('stroke-width', i % 3 ? 1 : 2); ticks.appendChild(t); }
+  const setHands = () => { const d = new Date(), s = d.getSeconds(), m = d.getMinutes() + s / 60, h = d.getHours() % 12 + m / 60;
+    $('hHour').setAttribute('transform', `rotate(${h * 30} 84 200)`); $('hMin').setAttribute('transform', `rotate(${m * 6} 84 200)`); $('hSec').setAttribute('transform', `rotate(${s * 6} 84 200)`); };
+  setHands(); setInterval(setHands, 1000);
+}
+const setOv = $('setOv');
+function syncSettings() {
+  const on = store.get('theend.kids', false) === true, k = $('setKids');
+  k.setAttribute('aria-pressed', on); k.querySelector('b').textContent = on ? 'ON' : 'OFF';
+  $('setInstall').hidden = !!standaloneApp;
+}
+const standaloneApp = matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+function openSettings() { syncSettings(); setOv.hidden = false; }
+const closeSettings = () => { setOv.hidden = true; };
+$('setX').onclick = closeSettings;
+setOv.addEventListener('pointerdown', e => { if (e.target === setOv) closeSettings(); });
+$('setShare').onclick = async () => {
+  const data = { title: 'The End', text: 'Two eyes in the dark. Tap them – and get the lights on.', url: 'https://diemmarkus.github.io/maze/theend/' };
+  closeSettings();
+  try { if (navigator.share) { await navigator.share(data); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(data.url); talk('Link copied. Send it to a friend.'); } catch (_) { talk(data.url); }
+};
+$('setKids').onclick = () => {
+  const on = !(store.get('theend.kids', false) === true); store.set('theend.kids', on); syncWall(); syncSettings();
+  if (on) { talk('Extra protection turned on!', 1); hop(6); wiggle(); } else talk('Extra protection off. Brave.');
+};
+$('setInstall').onclick = () => { closeSettings(); $('install').click(); };
+$('setIntro').onclick = () => { closeSettings(); start(); talk('…oh. Not again.'); };
+
 const idle = ['Hey! Watch it.', 'Mind the eyes. They’re the only originals.', 'Steady on.', 'Twelve campaigns. Thirteen hangovers.', 'Do you mind? I was brooding.', 'I see you. Both of you. Wait…'];
 let n = 0;
 svg.addEventListener('pointerdown', ev => {
@@ -281,6 +315,7 @@ svg.addEventListener('pointerdown', ev => {
     if (valveOpen) { explode(); return; }
     bulbSwingV += 2.5; talk('Don’t. Touch. The bulb.'); return;
   }
+  if (!body.classList.contains('dark') && stage !== 'boom' && ev.target.closest('#clock')) { talk('Ah, the old clock. Settings.'); openSettings(); return; }
   if (!body.classList.contains('dark') && stage !== 'boom' && ev.target.closest('#cal')) { talk('The flight calendar. Pick a day.'); hop(4); openCal(); return; }
   if (!body.classList.contains('dark') && stage !== 'boom' && ev.target.closest('#kidhelm')) {
     const on = !(store.get('theend.kids', false) === true); store.set('theend.kids', on); syncWall();
