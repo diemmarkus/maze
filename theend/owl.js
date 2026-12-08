@@ -51,10 +51,10 @@ function frame(now) {
   owlPos.setAttribute('transform', `translate(${OX} ${OY + bob + hopY}) scale(${K}) translate(300 632) scale(${sx.toFixed(4)} ${sy.toFixed(4)}) translate(-300 -632)`);
 
   // where to look
-  let L = forced || target || { x: 205 + Math.sin(t * .7) * 90, y: OY + 290 * K + Math.sin(t * .45) * 6 };
-  const o = toOwl(L.x, L.y);
+  let L = forced || target || (idleGaze.user ? null : idleGaze.pt);
+  const o = L ? toOwl(L.x, L.y) : { x: 300, y: 290 };
   for (const side of ['L', 'R']) {
-    const e = EYE[side], dx = o.x - e.cx, dy = o.y - e.cy, d = Math.hypot(dx, dy) || 1, s = Math.min(1, d / 160);
+    const e = EYE[side], dx = o.x - e.cx, dy = o.y - e.cy, d = Math.hypot(dx, dy) || 1, s = L ? Math.min(1, d / 160) : 0;
     S['p' + side + 'x'].t = e.cx + dx / d * RX * s - e.bx;
     S['p' + side + 'y'].t = e.cy + dy / d * RY * s - e.by;
     pup[side].setAttribute('transform', `translate(${step(S['p' + side + 'x']).toFixed(1)} ${step(S['p' + side + 'y']).toFixed(1)})`);
@@ -94,6 +94,13 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+
+// idle gaze: keeps coming back to look straight at you, with glances around in between
+const idleGaze = { user: true, pt: null };
+(function gaze() {
+  if (idleGaze.user) { idleGaze.user = false; idleGaze.pt = { x: 205 + (Math.random() < .5 ? -1 : 1) * (60 + Math.random() * 120), y: OY + 290 * K + (Math.random() - .5) * 30 }; setTimeout(gaze, 1200 + Math.random() * 1600); }
+  else { idleGaze.user = true; blink(); setTimeout(gaze, 2200 + Math.random() * 2600); }
+})();
 
 // random blinks
 (function loop() { if (stage !== 'ouch') blink(Math.random() < .8 ? 'both' : (Math.random() < .5 ? 'L' : 'R')); setTimeout(loop, 1600 + Math.random() * 2800); })();
