@@ -43,8 +43,11 @@ body.dark #say{background:none;border:0;box-shadow:none;color:#cfc6b4}
 #plate{position:fixed;left:50%;bottom:max(6px,env(safe-area-inset-bottom));transform:translateX(-50%);padding:9px 36px 10px;display:none;white-space:nowrap;text-decoration:none;cursor:pointer;color:#4a2f08;border-radius:16px;border:2px solid #4a300c;background:radial-gradient(circle at 12px 12px,#fbe9a8 0 2px,#7a5416 2.5px 4px,transparent 4.5px),radial-gradient(circle at calc(100% - 12px) 12px,#fbe9a8 0 2px,#7a5416 2.5px 4px,transparent 4.5px),radial-gradient(circle at 12px calc(100% - 12px),#fbe9a8 0 2px,#7a5416 2.5px 4px,transparent 4.5px),radial-gradient(circle at calc(100% - 12px) calc(100% - 12px),#fbe9a8 0 2px,#7a5416 2.5px 4px,transparent 4.5px),linear-gradient(165deg,#fbe39a 0%,#e2b54e 30%,#b8862a 55%,#e9c15e 75%,#9c6c1c 100%);box-shadow:inset 0 0 0 4px #f2cf72,inset 0 0 0 6px #8a5f18,inset 0 2px 0 7px #f8e09a,0 10px 24px rgba(0,0,0,.55),0 0 18px rgba(255,200,90,.25)}
 #plate b{display:block;font:800 32px/1 Cinzel,serif;letter-spacing:.16em;color:#5a3a0a;text-shadow:0 1px 0 #fff1bf,0 -1px 0 #7a5416}
 #plate small{font-size:15px;font-style:italic}
-body.dark #install{position:fixed;right:12px;top:max(10px,env(safe-area-inset-top));min-height:44px;padding:6px 16px;background:#1c140e;color:#e3c98e;border:1.5px solid #8a6224;border-radius:3px;font:italic 18px 'IM Fell English',serif;cursor:pointer}
+#install{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));width:52px;height:52px;padding:0;border-radius:50%;border:2px solid #4a300c;cursor:pointer;background:radial-gradient(circle at 35% 30%,#fbe39a,#d9a845 45%,#9c6c1c);box-shadow:inset 0 0 0 3px #f2cf72,inset 0 0 0 5px #8a5f18,0 8px 18px rgba(0,0,0,.5)}
+#install svg{width:26px;height:26px;fill:none;stroke:#4a2f08;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#install[hidden]{display:none}
 body.dark #install{display:none}
+@media (max-width:399px){#install{bottom:max(74px,calc(env(safe-area-inset-bottom) + 64px))}}
 
 /* level calendar and kids-mode helmet on the wall */
 #cal,#kidhelm{cursor:pointer}
@@ -357,9 +360,9 @@ body.dark #install{display:none}
 </svg>
 <div id="say" role="status" aria-live="polite"></div>
 <div id="hint">tap the eyes</div>
-<button id="install" type="button" hidden>App installieren</button>
+<button id="install" type="button" aria-label="Als App installieren" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg></button>
 <div id="calOv" hidden><div class="sheet"><div class="rings"><i></i><i></i><i></i><i></i></div><div class="head">LEVEL<button id="calX" aria-label="close">×</button></div><div id="days"></div></div></div>
 <a id="plate" href="fly/"><b>THE END</b></a>
-<script src="owl.js?v=20261208-2240"></script>
+<script src="owl.js?v=20261208-2250"></script>
 </body>
 </html>

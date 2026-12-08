@@ -164,7 +164,7 @@ const lit = on => body.classList.toggle('dark', !on);
 const darkLines = ['Hello?', 'Hi there…', 'Hello?', 'Is someone there?'];
 
 function start() {
-  run++; bulb.setAttribute('opacity', 1); stub.setAttribute('opacity', 0); light.setAttribute('opacity', 1); svg.style.transform = ''; stage = 'dark'; lit(false); plate.style.display = 'none'; forced = null; armOn = false;
+  run++; bulb.setAttribute('opacity', 1); stub.setAttribute('opacity', 0); light.setAttribute('opacity', 1); svg.style.transform = ''; stage = 'dark'; lit(false); plate.style.display = 'none'; showInstall(false); forced = null; armOn = false;
   lever.removeAttribute('transform'); S.brow.t = 0;
   let i = 0; clearInterval(darkLoop); talk(darkLines[i++]);
   darkLoop = setInterval(() => talk(darkLines[i++ % darkLines.length]), 2600);
@@ -183,7 +183,7 @@ async function ouch() {
   lever.setAttribute('transform', 'rotate(180 30 428)'); clack.setAttribute('opacity', '1');
   for (const [on, ms] of [[1, 60], [0, 140], [1, 40], [0, 240], [1, 0]]) { lit(on); if (ms) await sleep(ms); }
   setTimeout(() => clack.setAttribute('opacity', '0'), 800);
-  setTimeout(() => { if (id === run) plate.style.display = 'block'; }, 500);
+  setTimeout(() => { if (id === run) { plate.style.display = 'block'; showInstall(true); } }, 500);
   armOn = false; forced = null; S.brow.t = -10; hop(7); wiggle();
   talk('Ah. That’s better.'); await sleep(1500); if (id !== run) return;
   S.brow.t = 0; await sleep(600);
@@ -193,7 +193,7 @@ async function ouch() {
 
 // easter egg: full pressure + bulb = boom
 async function explode() {
-  const id = ++run; stage = 'boom'; plate.style.display = 'none';
+  const id = ++run; stage = 'boom'; plate.style.display = 'none'; showInstall(false);
   flash.setAttribute('opacity', 1); quake = 26;
   bulb.setAttribute('opacity', 0); stub.setAttribute('opacity', 1); light.setAttribute('opacity', 0);
   // shards, sparks and smoke flying out of the bulb
@@ -302,13 +302,20 @@ document.addEventListener('pointerdown', () => {
 }, true);
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 let installEv = null; const installBtn = $('install');
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; installBtn.hidden = false; });
+const standalone = matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const iOS = /iP(hone|ad|od)/.test(navigator.userAgent);
+// shown next to the plaque whenever the game is not installed yet
+const showInstall = on => { installBtn.hidden = standalone || !on; };
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; });
 addEventListener('appinstalled', () => { installEv = null; installBtn.hidden = true; });
-installBtn.addEventListener('click', async () => { if (!installEv) return; installEv.prompt(); try { await installEv.userChoice; } catch (_) {} installEv = null; installBtn.hidden = true; });
+installBtn.addEventListener('click', async () => {
+  if (installEv) { installEv.prompt(); try { await installEv.userChoice; } catch (_) {} installEv = null; return; }
+  talk(iOS ? 'As an app: Share ⬆︎ → “Add to Home Screen”' : 'As an app: browser menu ⋮ → “Install app”');
+});
 
 if (location.hash === '#lit') {
   history.replaceState(null, '', location.pathname + location.search);
-  stage = 'lit'; lit(true); lever.setAttribute('transform', 'rotate(180 30 428)'); plate.style.display = 'block';
+  stage = 'lit'; lit(true); lever.setAttribute('transform', 'rotate(180 30 428)'); plate.style.display = 'block'; showInstall(true);
   setTimeout(() => { talk(['Back in one piece!', 'Still flying, then.', 'Nice landing. Mostly.'][Math.floor(Math.random() * 3)]); hop(5); }, 300);
 } else start();
 })();
