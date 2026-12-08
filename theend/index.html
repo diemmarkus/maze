@@ -147,6 +147,44 @@ body.dark #install{display:none}
   <rect x="-1200" y="-1200" width="2800" height="1820" fill="#2e241d"/>
   <rect x="-1200" y="-1200" width="2800" height="1360" fill="#251d17"/>
   <rect x="-1200" y="-1200" width="2800" height="1820" fill="url(#rivets)"/>
+
+  <!-- big factory window (early 1900s): iron grid of small panes, outside a dusk sky with the yellow biplane -->
+  <defs>
+    <clipPath id="winClip"><path d="M92 538V216Q92 150 205.0 150Q318 150 318 216V538Z"/></clipPath>
+    <linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22394a"/><stop offset=".55" stop-color="#5f6f74"/><stop offset=".85" stop-color="#c79153"/><stop offset="1" stop-color="#e0a85e"/></linearGradient>
+  </defs>
+  <g clip-path="url(#winClip)">
+    <rect x="84" y="142" width="242" height="404" fill="url(#dusk)"/>
+    <g id="winClouds" fill="#d9cbb0" opacity=".45">
+      <path d="M130 300q10-12 26-6q10-10 24-2q14 0 14 10h-70z"/><path d="M220 250q8-10 20-5q8-8 20-2q12 0 12 9h-56z"/><path d="M250 360q10-10 24-4q10-8 22 0q10 2 10 8h-60z"/>
+    </g>
+    <!-- distant factories and chimneys -->
+    <path d="M84 540V472h18v-30h8v30h16v-14h22v-40h7v40h20v-22h30v-34h7v34h18v-18h24v-26h6v26h24v-10h20v-24h7v24h26V540Z" fill="#2c2620" opacity=".85"/>
+    <g fill="#8b8276" opacity=".35"><circle cx="140" cy="430" r="7"/><circle cx="146" cy="418" r="9"/><circle cx="182" cy="408" r="6"/><circle cx="252" cy="384" r="7"/><circle cx="258" cy="370" r="9"/></g>
+    <!-- the yellow biplane -->
+    <g id="winPlane">
+      <path d="M-22 2q8-6 30-5l14 2q4 2 0 5l-16 3q-20 1-28-5z" fill="#caa03a" stroke="#22201d" stroke-width="1.4" stroke-linejoin="round"/>
+      <path d="M-24 -1l-6 -8h6l6 7z" fill="#dcb655" stroke="#22201d" stroke-width="1.2" stroke-linejoin="round"/>
+      <rect x="-8" y="-12" width="22" height="4" rx="2" fill="#dcb655" stroke="#22201d" stroke-width="1.2"/>
+      <rect x="-6" y="6" width="20" height="3.5" rx="1.75" fill="#8c6a22" stroke="#22201d" stroke-width="1.2"/>
+      <path d="M-2 -8V6M10 -8V6" stroke="#22201d" stroke-width="1"/>
+      <circle cx="0" cy="-3" r="2.6" fill="#5a3e22" stroke="#22201d" stroke-width=".8"/>
+      <rect x="23" y="-2" width="3" height="6" fill="#22201d"/>
+      <ellipse id="prop" cx="27" cy="1" rx="1.6" ry="9" fill="#e8dcc0" opacity=".55"/>
+    </g>
+  </g>
+  <!-- glass: a soft sheen and a few odd panes -->
+  <g clip-path="url(#winClip)" pointer-events="none">
+    <path d="M92 380L318 190V236L92 426Z" fill="#fff" opacity=".06"/>
+    <rect x="129.7" y="252" width="36" height="36" fill="#cfe0d8" opacity=".12"/>
+    <rect x="242.7" y="430" width="36" height="36" fill="#cfe0d8" opacity=".14"/>
+    <rect x="280.3" y="322" width="37.7" height="36" fill="#1a1410" opacity=".55"/>
+    <path d="M280 322l14 16l-6 8l14 12M294 338l16-10" stroke="#e6e0d0" stroke-width=".8" fill="none" opacity=".8"/>
+  </g>
+  <path d="M129.7 150V538M167.3 150V538M205.0 150V538M242.7 150V538M280.3 150V538M92 502H318M92 466H318M92 430H318M92 394H318M92 358H318M92 322H318M92 286H318M92 250H318M92 214H318" stroke="#2a2018" stroke-width="3.5" fill="none"/>
+  <path d="M92 538V216Q92 150 205.0 150Q318 150 318 216V538Z" stroke="#1e1610" stroke-width="7" fill="none"/>
+  <path d="M92 538V216Q92 150 205.0 150Q318 150 318 216V538Z" stroke="#4a3a2c" stroke-width="1.5" fill="none" transform="translate(-1 -1)"/>
+  <rect x="82" y="536" width="246" height="10" rx="2" fill="#4a3a2c" stroke="#1e1610" stroke-width="2"/>
   <rect x="-1200" y="560" width="2800" height="58" fill="#241b15"/>
   <rect x="-1200" y="616" width="2800" height="1400" fill="#33261c"/>
   <path d="M-1200 616H1600" stroke="#120d09" stroke-width="5"/>
@@ -399,6 +437,6 @@ body.dark #install{display:none}
 <button class="row" id="setReload" type="button" aria-label="Reload the game"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5M19 4.5V9h-4.5"/></svg></button></div>
 </div></div>
 <a id="plate" href="fly/"><b>THE END</b></a>
-<script src="owl.js?v=20261208-2312"></script>
+<script src="owl.js?v=20261208-2345"></script>
 </body>
 </html>

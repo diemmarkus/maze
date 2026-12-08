@@ -8,6 +8,7 @@ const pup = { L: $('pupL'), R: $('pupR') }, lid = { L: $('lidL'), R: $('lidR') }
 const lever = $('lever'), clack = $('clack'), arm = $('arm'), r = [$('r1'), $('r2'), $('r3')], hand = $('hand');
 const needle = $('needle'), steamG = $('steamG'), valve = $('valve'), bulb = $('bulb'), stub = $('stub'), light = $('light'), boom = $('boom'), flash = $('flash');
 const NS = 'http://www.w3.org/2000/svg';
+const winPlane = $('winPlane'), prop = $('prop'), winClouds = $('winClouds');
 const steam = Array.from({ length: 9 }, () => { const c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', 150); c.setAttribute('cy', 92); steamG.appendChild(c); return c; });
 const sparkG = document.createElementNS(NS, 'g'); sparkG.setAttribute('pointer-events', 'none'); svg.appendChild(sparkG);
 let sparks = [], fizzleUntil = 0;
@@ -110,6 +111,11 @@ function frame(now) {
   r.forEach((el, i) => { el.setAttribute('x', (i * seg * .94 - (i ? 0 : 4)).toFixed(1)); el.setAttribute('width', Math.max(0, seg + 4).toFixed(1)); });
   hand.setAttribute('transform', `translate(${armLen.toFixed(1)} 0)`);
 
+  // outside the factory window: the yellow biplane crosses the dusk sky, clouds drift
+  { const k = (t / 16) % 1, px = 60 + k * 290, py = 196 + Math.sin(t * .9) * 8 + Math.sin(k * Math.PI) * -14;
+    winPlane.setAttribute('transform', `translate(${px.toFixed(1)} ${py.toFixed(1)}) rotate(${(Math.cos(t * .9) * 4).toFixed(1)}) scale(1.25)`);
+    prop.setAttribute('ry', (5 + Math.abs(Math.sin(t * 40)) * 5).toFixed(1));
+    winClouds.setAttribute('transform', `translate(${(((t * 2) % 120) - 60).toFixed(1)} 0)`); }
   // room: steam puffs and a twitchy gauge
   steamRate += ((valveOpen ? 4.5 : 1) - steamRate) * .04; steamPhase += dt * steamRate / 3.2;
   const live = valveOpen ? 9 : 3;
