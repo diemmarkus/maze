@@ -191,6 +191,7 @@ async function explode() {
   const t1 = performance.now();
   await new Promise(res => (function anim(now) {
     const k = (now - t1) / 1000;
+    if (k > .12 && !body.classList.contains('dark')) lit(false); // lamp is gone: room goes dark at once
     flash.setAttribute('opacity', Math.max(0, 1 - k * 2.2).toFixed(2));
     ring.setAttribute('r', (k * 420).toFixed(0)); ring.setAttribute('stroke-width', Math.max(0, 18 - k * 30).toFixed(1)); ring.setAttribute('opacity', Math.max(0, 1 - k * 1.8).toFixed(2));
     for (const p of parts) {
