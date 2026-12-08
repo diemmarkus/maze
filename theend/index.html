@@ -164,36 +164,35 @@ body.dark #install{display:none}
     <!-- the yellow biplane, parked right outside the window -->
     <rect x="20" y="522" width="360" height="30" fill="#4d4a3a"/>
     <path d="M20 522H380" stroke="#6b6650" stroke-width="2"/>
-    <g id="winPlane" transform="translate(-20 0)" stroke="#22201d" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
-      <!-- tail wheel and main gear -->
-      <path d="M78 330L70 508" fill="none" stroke-width="3"/><circle cx="70" cy="512" r="10" fill="#2a2620"/>
-      <path d="M300 380L330 486M360 384L336 486" fill="none" stroke-width="4"/>
-      <circle cx="334" cy="494" r="30" fill="#2a2620"/><circle cx="334" cy="494" r="12" fill="#6b6255"/><circle cx="334" cy="494" r="4" fill="#dcb655"/>
-      <!-- lower wing (mostly behind Birdy) -->
-      <path d="M170 388Q180 378 240 378L350 380Q364 386 358 394L180 398Q170 396 170 388Z" fill="#8c6a22"/>
-      <!-- tail fin and stabiliser -->
-      <path d="M58 300L48 204Q50 192 66 194L100 210L138 296Z" fill="#dcb655"/>
-      <path d="M62 210L96 220" fill="none" stroke="#8c6a22" stroke-width="3"/>
-      <path d="M40 318L150 312L150 324L40 328Z" fill="#8c6a22"/>
-      <!-- fuselage -->
-      <path d="M58 298L150 294Q290 278 400 290L428 300L428 380L400 390Q290 396 150 342L58 326Z" fill="#caa03a"/>
-      <path d="M150 300Q290 286 400 296" fill="none" stroke="#dcb655" stroke-width="5" opacity=".9"/>
-      <path d="M150 336Q280 384 400 382" fill="none" stroke="#8c6a22" stroke-width="4" opacity=".8"/>
-      <text x="96" y="322" font-family="Cinzel" font-weight="800" font-size="15" fill="#22201d" stroke="none">TE-1</text>
-      <!-- cockpit and windscreen -->
-      <path d="M176 292Q196 282 220 286L222 296L178 300Z" fill="#2a1d12"/>
-      <path d="M214 286L230 266L240 288Z" fill="#cfe0d8" fill-opacity=".6"/>
-      <!-- engine cowling and still propeller -->
-      <path d="M396 290L428 300L428 380L396 390Z" fill="#8c6a22"/>
-      <path d="M400 300V380M410 302V378M420 304V376" fill="none" stroke-width="1.2"/>
-      <path d="M434 340C440 290 442 250 436 214C430 250 428 290 434 340C428 390 430 430 436 466C442 430 440 390 434 340Z" fill="#5a3e22"/>
-      <circle cx="434" cy="340" r="9" fill="#dcb655"/>
-      <!-- upper wing above the fuselage, with struts and bracing wires -->
-      <path d="M206 246L214 292M340 242L352 290" fill="none" stroke-width="4"/>
-      <path d="M206 246L352 290M340 242L214 292" fill="none" stroke-width="1" opacity=".8"/>
-      <path d="M150 238Q160 222 230 222L372 226Q390 232 382 242L166 250Q150 248 150 238Z" fill="#dcb655"/>
-      <path d="M170 232Q240 226 372 230" fill="none" stroke="#efd27a" stroke-width="3" stroke-opacity=".8"/>
-      <circle cx="300" cy="238" r="7" fill="#7a1d12" stroke-width="1.5"/><circle cx="300" cy="238" r="3" fill="#efe2c2" stroke="none"/>
+    <g id="winPlane" stroke="#22201d" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+      <!-- main gear: two struts down to the big wheel (the tail rests far off to the left) -->
+      <path d="M265 369L270 488M305 356L270 488" fill="none" stroke-width="4.5"/>
+      <circle cx="270" cy="488" r="34" fill="#2a2620"/><circle cx="270" cy="488" r="14" fill="#6b6255"/><circle cx="270" cy="488" r="4.5" fill="#dcb655"/>
+      <g transform="rotate(-15 338 300)">
+        <!-- lower wing -->
+        <path d="M172 342Q180 334 230 334L302 336Q314 342 306 350L184 354Q172 352 172 342Z" fill="#8c6a22"/>
+        <!-- fuselage, nose up -->
+        <path d="M-240 286L100 268Q220 258 330 262L330 338Q220 340 100 332L-240 312Z" fill="#caa03a"/>
+        <path d="M-240 290L100 274Q220 264 320 268" fill="none" stroke="#dcb655" stroke-width="5" opacity=".9"/>
+        <path d="M-240 308L100 326Q220 334 320 332" fill="none" stroke="#8c6a22" stroke-width="4" opacity=".8"/>
+        <text x="20" y="306" font-family="Cinzel" font-weight="800" font-size="16" fill="#22201d" stroke="none">TE-1</text>
+        <!-- cockpit and windscreen -->
+        <path d="M120 270Q144 258 172 263L174 274L122 278Z" fill="#2a1d12"/>
+        <path d="M166 262L184 238L194 264Z" fill="#cfe0d8" fill-opacity=".6"/>
+        <!-- engine cowling with louvres and an exhaust pipe -->
+        <path d="M290 262L330 262Q340 300 330 338L290 338Z" fill="#8c6a22"/>
+        <path d="M298 268V332M308 266V334M318 266V334" fill="none" stroke-width="1.2"/>
+        <path d="M250 318H300" fill="none" stroke="#5a5650" stroke-width="5"/><path d="M250 318H300" fill="none" stroke="#8a8478" stroke-width="2"/>
+        <!-- still propeller -->
+        <path d="M344 300C350 250 352 210 346 176C340 210 338 250 344 300C338 350 340 390 346 424C352 390 350 350 344 300Z" fill="#5a3e22"/>
+        <circle cx="344" cy="300" r="11" fill="#dcb655"/><circle cx="344" cy="300" r="4" fill="#8c6a22"/>
+        <!-- upper wing on struts, with bracing wires -->
+        <path d="M196 214L204 262M286 212L294 262" fill="none" stroke-width="4"/>
+        <path d="M196 214L294 262M286 212L204 262" fill="none" stroke-width="1" opacity=".8"/>
+        <path d="M160 206Q170 190 230 190L310 192Q326 198 318 208L176 216Q160 214 160 206Z" fill="#dcb655"/>
+        <path d="M178 200Q240 194 310 196" fill="none" stroke="#efd27a" stroke-width="3" stroke-opacity=".8"/>
+        <circle cx="258" cy="203" r="7" fill="#7a1d12" stroke-width="1.5"/><circle cx="258" cy="203" r="3" fill="#efe2c2" stroke="none"/>
+      </g>
     </g>
     <path d="M40 400L360 170V226L40 456Z" fill="#fff" opacity=".05" pointer-events="none"/>
     <g id="panes"></g>
@@ -454,6 +453,6 @@ body.dark #install{display:none}
 <button class="row" id="setReload" type="button" aria-label="Reload the game"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5M19 4.5V9h-4.5"/></svg></button></div>
 </div></div>
 <a id="plate" href="fly/"><b>THE END</b></a>
-<script src="owl.js?v=20261209-0005"></script>
+<script src="owl.js?v=20261209-0010"></script>
 </body>
 </html>
