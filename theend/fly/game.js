@@ -1,6 +1,6 @@
 // The End – flight. Top-down scrolling shooter in portrait: Birdy hops into his yellow biplane.
 // Left thumb steers (a joystick wherever it lands), every tap on the right fires one bullet.
-// The world is a grey-and-brown steampunk countryside full of clockwork contraptions; only Birdy's plane is cap-yellow.
+// The world is a muted steampunk factory town full of clockwork contraptions; only Birdy's plane is cap-yellow.
 (() => {
 'use strict';
 const $ = id => document.getElementById(id);
@@ -227,148 +227,226 @@ function spawn(e) {
 }
 function fighter(x, y, path) { return { k: 'fighter', x, y, x0: x, vy: 110 + Math.random() * 25 + LV.speed * .3, hp: 1, r: 10, path, amp: 0, ph: 0, t: 0, prop: Math.random() * 6, fire: Math.random() < LV.fireChance ? rand(.4, 1.6) : 99, gears: 1 }; }
 
-// ---------- ground chunks (pre-rendered steampunk countryside: patchwork fields, a canal, a railway,
-// brass pipelines, windmills, water towers and little towns with steaming chimneys) ----------
-const CH = 400;
-function riverX(wy, s) { return 180 + 120 * Math.sin(wy / 760 + s) + 36 * Math.sin(wy / 240 + s * 2); }
+// ---------- ground chunks: a steampunk factory town seen from above (pre-rendered) ----------
+// Cobbled streets around city blocks with verdigris and rusty roofs, copper boilers and domes, gearworks,
+// coal heaps, copper pipes along the streets, a canal with moored boats and a double-track railway.
+const CH = 400, ST = 14, ROW = 100;
+function riverX(wy, s) { return 180 + 125 * Math.sin(wy / 900 + s) + 18 * Math.sin(wy / 300 + s * 2); }
 function roadX(wy, s) { return 180 + 150 * Math.sin(wy / 1100 + s * 3 + 2); }
 function gearPath(g, x, y, r, n, rot) {
   g.beginPath();
-  for (let i = 0; i < n * 2; i++) { const a = rot + i / (n * 2) * 6.283, q = i % 2 ? r * .78 : r, w = .5 / n * 3.1; g.lineTo(x + Math.cos(a - w) * q, y + Math.sin(a - w) * q); g.lineTo(x + Math.cos(a + w) * q, y + Math.sin(a + w) * q); }
+  for (let i = 0; i < n * 2; i++) { const a = rot + i / (n * 2) * 6.283, q = i % 2 ? r * .82 : r, w = .5 / n * 3.1; g.lineTo(x + Math.cos(a - w) * q, y + Math.sin(a - w) * q); g.lineTo(x + Math.cos(a + w) * q, y + Math.sin(a + w) * q); }
   g.closePath();
 }
+function rrect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 function chunk(k) {
   let c = chunks.get(k); if (c) return c;
   c = document.createElement('canvas'); c.width = Math.round(360 * S * DPR); c.height = Math.round(CH * S * DPR);
-  c.em = [];   // chimneys that puff steam (world coords)
+  c.em = [];
   const g = c.getContext('2d'); g.setTransform(S * DPR, 0, 0, S * DPR, 0, 0);
   const R = rng((LV.seed + 7) * 1000 + k * 31 + 5000), y0 = k * CH, s = LV.seed;
   const Y = wy => CH - (wy - y0), WY = y => y0 + CH - y;
-  const nearWater = (x, y, d) => Math.abs(x - riverX(WY(y), s)) < d, nearRail = (x, y, d) => Math.abs(x - roadX(WY(y), s)) < d;
-  const free = (x, y, d) => !nearWater(x, y, d + 14) && !nearRail(x, y, d + 8) && !(k <= 0 && Math.abs(x - 180) < d + 40);
+  const canalAt = y => riverX(WY(y), s), railAt = y => roadX(WY(y), s);
+  const free = (x, y, d) => Math.abs(x - canalAt(y)) > d * .5 + 18 && Math.abs(x - railAt(y)) > d * .5 + 14;   // canal and tracks are drawn on top, so lots may reach under them
   const steam = (x, y) => c.em.push({ x, wy: WY(y) });
-  // fields
-  const fields = ['#8a877f', '#7f7c75', '#949088', '#86796a', '#7a7468', '#8f8574', '#9a968d', '#777570'];
-  for (let y = 0; y < CH;) {
-    const h = 50 + R() * 70;
-    for (let x = -10; x < 370;) {
-      const w = 60 + R() * 110; g.fillStyle = fields[Math.floor(R() * fields.length)]; g.fillRect(x, y, w + 1, h + 1);
-      if (R() < .5) { g.strokeStyle = 'rgba(40,36,30,.1)'; g.lineWidth = 1; g.beginPath(); const vert = R() < .5; for (let i = 4; i < (vert ? w : h); i += 5) { if (vert) { g.moveTo(x + i, y + 2); g.lineTo(x + i, y + h - 2); } else { g.moveTo(x + 2, y + i); g.lineTo(x + w - 2, y + i); } } g.stroke(); }
-      g.strokeStyle = 'rgba(50,45,38,.22)'; g.strokeRect(x + .5, y + .5, w, h); x += w;
+  const pick = a => a[Math.floor(R() * a.length)];
+  // areas kept clear: the home airfield and the landing field
+  const reserved = (x0, x1, ya, yb) => {
+    const wa = WY(yb), wb = WY(ya);
+    if (wb > -160 && wa < 440 && x1 > 118 && x0 < 312) return true;
+    if (LV && wb > LV.L + 120 && wa < LV.L + BASE() + 280 && x1 > 132 && x0 < 228) return true;
+    return false;
+  };
+
+  // cobblestones
+  g.fillStyle = '#6b655b'; g.fillRect(0, 0, 360, CH);
+  for (let i = 0; i < 2600; i++) { g.fillStyle = R() < .5 ? 'rgba(30,26,22,.16)' : 'rgba(200,190,170,.10)'; g.fillRect(R() * 360, R() * CH, 2 + R() * 2, 1.5 + R()); }
+
+  // ---- building lots ----
+  const shade = (x, y, w, h, r = 2) => { g.fillStyle = 'rgba(18,15,12,.38)'; rrect(g, x + 3, y + 3, w, h, r); g.fill(); };
+  function roofVerdigris(x, y, w, h) {
+    shade(x, y, w, h);
+    g.fillStyle = '#5b7a70'; rrect(g, x, y, w, h, 2); g.fill();
+    const vert = w < h; g.strokeStyle = 'rgba(38,58,52,.6)'; g.lineWidth = 1; g.beginPath();
+    if (vert) for (let q = y + 4; q < y + h; q += 5) { g.moveTo(x + 1, q); g.lineTo(x + w - 1, q); } else for (let q = x + 4; q < x + w; q += 5) { g.moveTo(q, y + 1); g.lineTo(q, y + h - 1); }
+    g.stroke();
+    g.fillStyle = 'rgba(160,190,178,.45)'; if (vert) g.fillRect(x + w / 2 - 1, y + 2, 2, h - 4); else g.fillRect(x + 2, y + h / 2 - 1, w - 4, 2);
+    if (R() < .6) { g.fillStyle = 'rgba(190,210,200,.35)'; for (let i = 0; i < 3; i++) { if (vert) g.fillRect(x + 3, y + 6 + i * (h - 12) / 3, w - 6, 3); else g.fillRect(x + 6 + i * (w - 12) / 3, y + 3, 3, h - 6); } }
+    g.strokeStyle = '#2c3632'; g.lineWidth = 1.2; rrect(g, x, y, w, h, 2); g.stroke();
+  }
+  function roofRust(x, y, w, h) {
+    shade(x, y, w, h);
+    g.fillStyle = pick(['#7a4a36', '#6e4636', '#835241']); rrect(g, x, y, w, h, 1.5); g.fill();
+    g.strokeStyle = 'rgba(50,26,18,.5)'; g.lineWidth = .8; g.beginPath(); for (let q = y + 3; q < y + h; q += 3) { g.moveTo(x + 1, q); g.lineTo(x + w - 1, q); } g.stroke();
+    g.fillStyle = 'rgba(255,220,190,.12)'; g.fillRect(x, y, w, h / 2);
+    g.strokeStyle = '#9a6048'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x + 2, y + h / 2); g.lineTo(x + w - 2, y + h / 2); g.stroke();
+    g.strokeStyle = '#2e1b13'; g.lineWidth = 1; rrect(g, x, y, w, h, 1.5); g.stroke();
+    if (R() < .5) { const cx = x + 3 + R() * (w - 8), cy = y + 2 + R() * (h - 7); g.fillStyle = '#3a2a20'; g.fillRect(cx, cy, 4, 4); if (R() < .6) steam(cx + 2, cy + 2); }
+  }
+  function boiler(x, y, w, h) {
+    const horiz = w >= h, n = horiz ? Math.max(1, Math.floor(h / 15)) : Math.max(1, Math.floor(w / 15));
+    for (let i = 0; i < n; i++) {
+      const bx = horiz ? x + 2 : x + 2 + i * (w - 4) / n, by = horiz ? y + 2 + i * (h - 4) / n : y + 2, bw = horiz ? w - 4 : (w - 4) / n - 3, bh = horiz ? (h - 4) / n - 3 : h - 4;
+      shade(bx, by, bw, bh, Math.min(bw, bh) / 2);
+      const gr = horiz ? g.createLinearGradient(0, by, 0, by + bh) : g.createLinearGradient(bx, 0, bx + bw, 0);
+      gr.addColorStop(0, '#b98552'); gr.addColorStop(.4, '#8e5c34'); gr.addColorStop(1, '#4a2e1a');
+      g.fillStyle = gr; rrect(g, bx, by, bw, bh, Math.min(bw, bh) / 2); g.fill();
+      g.strokeStyle = 'rgba(40,24,12,.7)'; g.lineWidth = 1.2; g.beginPath();
+      if (horiz) for (let q = bx + 8; q < bx + bw - 4; q += 9) { g.moveTo(q, by + 1); g.lineTo(q, by + bh - 1); } else for (let q = by + 8; q < by + bh - 4; q += 9) { g.moveTo(bx + 1, q); g.lineTo(bx + bw - 1, q); }
+      g.stroke(); g.strokeStyle = '#2b1a0f'; g.lineWidth = 1; rrect(g, bx, by, bw, bh, Math.min(bw, bh) / 2); g.stroke();
     }
-    y += h;
+    const cx = x + w - 7, cy = y + 4; g.fillStyle = '#3a2a20'; g.beginPath(); g.arc(cx, cy, 3, 0, 7); g.fill(); steam(cx, cy);
   }
-  // hedges / small woods
-  for (let i = 0, n = 1 + Math.floor(R() * 3); i < n; i++) {
-    const cx = R() * 360, cy = R() * CH, m = 6 + Math.floor(R() * 12), sp = 12 + R() * 20;
-    for (let j = 0; j < m; j++) { const x = cx + (R() - .5) * sp * 2, y = cy + (R() - .5) * sp * 2, r = 3.5 + R() * 3.5; g.fillStyle = 'rgba(20,20,18,.22)'; g.beginPath(); g.arc(x + 3, y + 3, r, 0, 7); g.fill(); g.fillStyle = '#5c5c55'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.fillStyle = '#74746b'; g.beginPath(); g.arc(x - r * .3, y - r * .3, r * .45, 0, 7); g.fill(); }
+  function dome(x, y, w, h) {
+    const r = Math.min(w, h) / 2 - 3, cx = x + w / 2, cy = y + h / 2;
+    g.fillStyle = 'rgba(18,15,12,.38)'; g.beginPath(); g.arc(cx + 4, cy + 4, r, 0, 7); g.fill();
+    const gr = g.createRadialGradient(cx - r * .35, cy - r * .35, r * .1, cx, cy, r); gr.addColorStop(0, '#c8955e'); gr.addColorStop(.6, '#8a5a34'); gr.addColorStop(1, '#4a2e1a');
+    g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill();
+    g.strokeStyle = 'rgba(40,24,12,.55)'; g.lineWidth = 1; g.beginPath(); for (let a = 0; a < 6.28; a += .785) { g.moveTo(cx + Math.cos(a) * r * .25, cy + Math.sin(a) * r * .25); g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); } g.stroke();
+    g.beginPath(); g.arc(cx, cy, r * .6, 0, 7); g.stroke();
+    g.strokeStyle = '#2b1a0f'; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke();
+    g.fillStyle = '#5b7a70'; g.beginPath(); g.arc(cx, cy, r * .22, 0, 7); g.fill(); g.strokeStyle = '#2c3632'; g.stroke();
   }
-  // canal with stone embankments
-  const canal = (w, col, dash) => { g.beginPath(); for (let y = -10; y <= CH + 10; y += 8) { const x = riverX(WY(y), s); y === -10 ? g.moveTo(x, y) : g.lineTo(x, y); } g.strokeStyle = col; g.lineWidth = w; if (dash) g.setLineDash(dash); g.stroke(); g.setLineDash([]); };
-  canal(34, '#a39d90'); canal(34, '#6f6a5f', [2, 7]); canal(26, '#3f4647'); canal(16, '#4b5355');
-  g.strokeStyle = 'rgba(210,215,215,.22)'; g.lineWidth = 1;
-  for (let y = 4; y < CH; y += 11) { const wy = WY(y), x = riverX(wy, s) + Math.sin(wy * .7) * 6; g.beginPath(); g.moveTo(x - 3, y); g.quadraticCurveTo(x, y - 2, x + 3, y); g.stroke(); }
-  // railway: wooden sleepers, two steel rails
-  g.strokeStyle = '#6a5a48'; g.lineWidth = 2.2;
-  for (let y = -6; y <= CH + 6; y += 5) { const x = roadX(WY(y), s); g.beginPath(); g.moveTo(x - 7, y); g.lineTo(x + 7, y); g.stroke(); }
-  for (const o of [-4, 4]) { g.beginPath(); for (let y = -10; y <= CH + 10; y += 8) { const x = roadX(WY(y), s) + o; y === -10 ? g.moveTo(x, y) : g.lineTo(x, y); } g.strokeStyle = '#3c3b38'; g.lineWidth = 1.6; g.stroke(); }
-  // iron truss bridge where the railway crosses the canal
-  for (let y = 0; y < CH; y += 4) { if (Math.abs(riverX(WY(y), s) - roadX(WY(y), s)) < 4) { const x = roadX(WY(y), s); g.fillStyle = 'rgba(20,18,15,.35)'; g.fillRect(x - 7, y - 22, 18, 46); g.fillStyle = '#6b5a48'; g.fillRect(x - 10, y - 24, 20, 48); g.strokeStyle = '#2f2a24'; g.lineWidth = 1.4; g.strokeRect(x - 10, y - 24, 20, 48); g.beginPath(); for (let i = -24; i < 24; i += 8) { g.moveTo(x - 10, y + i); g.lineTo(x + 10, y + i + 8); g.moveTo(x + 10, y + i); g.lineTo(x - 10, y + i + 8); } g.stroke(); for (const o of [-4, 4]) { g.strokeStyle = '#3c3b38'; g.beginPath(); g.moveTo(x + o, y - 24); g.lineTo(x + o, y + 24); g.stroke(); } break; } }
-  // a parked steam train on the line now and then
-  if (R() < .35) {
-    const y = 60 + R() * (CH - 160), x = roadX(WY(y), s);
-    if (!nearWater(x, y, 30) && !nearWater(x, y + 90, 30)) {
-      for (let i = 0; i < 4; i++) { const yy = y + i * 22, xx = roadX(WY(yy), s); g.fillStyle = 'rgba(20,18,15,.35)'; g.fillRect(xx - 4, yy - 7, 12, 20); g.fillStyle = i ? (i % 2 ? '#6e5a46' : '#5c5852') : '#3d3a36'; g.fillRect(xx - 6, yy - 9, 12, 19); g.strokeStyle = '#211d19'; g.lineWidth = 1; g.strokeRect(xx - 6, yy - 9, 12, 19); if (!i) { g.fillStyle = '#7d6232'; g.beginPath(); g.arc(xx, yy - 5, 4.2, 0, 7); g.fill(); g.fillStyle = '#1e1c1a'; g.beginPath(); g.arc(xx, yy - 5, 2, 0, 7); g.fill(); steam(xx, yy - 5); } else { g.strokeStyle = 'rgba(255,255,255,.15)'; g.beginPath(); g.moveTo(xx - 4, yy - 6); g.lineTo(xx - 4, yy + 7); g.stroke(); } }
-    }
-  }
-  // brass/copper pipeline across the land with flanges and a valve wheel
-  if (R() < .5) {
-    const y = 30 + R() * (CH - 60);
-    g.fillStyle = 'rgba(20,18,15,.3)'; g.fillRect(-10, y + 4, 380, 7);
-    g.fillStyle = '#7a5a3e'; g.fillRect(-10, y - 3, 380, 8); g.fillStyle = '#a07a52'; g.fillRect(-10, y - 2, 380, 2); g.fillStyle = '#4e3826'; g.fillRect(-10, y + 3, 380, 2);
-    for (let x = 10 + R() * 30; x < 360; x += 44) { g.fillStyle = '#8f6a44'; g.fillRect(x, y - 5, 4, 12); g.strokeStyle = '#2f2219'; g.lineWidth = 1; g.strokeRect(x, y - 5, 4, 12); }
-    const vx = 40 + R() * 280; g.strokeStyle = '#3a2a1a'; g.lineWidth = 2; g.beginPath(); g.arc(vx, y + 1, 6, 0, 7); g.moveTo(vx - 6, y + 1); g.lineTo(vx + 6, y + 1); g.moveTo(vx, y - 5); g.lineTo(vx, y + 7); g.stroke();
-    if (R() < .6) steam(vx + 14, y);
-  }
-  // town: houses with chimneys, some with round copper domes
-  if (R() < .75) {
-    const vy = R() * CH, vx = roadX(WY(vy), s), n = 5 + Math.floor(R() * 7);
-    for (let j = 0; j < n; j++) {
-      const y = vy + (R() - .5) * 100, x = vx + (R() < .5 ? -1 : 1) * (18 + R() * 40), w = 11 + R() * 9, h = 9 + R() * 7;
-      if (!free(x, y, 10)) continue;
-      if (R() < .25) { // domed house
-        g.fillStyle = 'rgba(20,18,15,.3)'; g.beginPath(); g.arc(x + 3, y + 3, 7, 0, 7); g.fill();
-        const gr = g.createRadialGradient(x - 2, y - 2, 1, x, y, 7); gr.addColorStop(0, '#a5835c'); gr.addColorStop(1, '#5e4630'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, 7, 0, 7); g.fill(); g.strokeStyle = '#2c2119'; g.lineWidth = 1; g.stroke();
-        g.beginPath(); for (let a = 0; a < 6.28; a += 1.05) { g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 7, y + Math.sin(a) * 7); } g.strokeStyle = 'rgba(40,30,20,.5)'; g.stroke();
-        continue;
-      }
-      g.save(); g.translate(x, y); g.rotate((R() - .5) * .3);
-      g.fillStyle = 'rgba(20,18,15,.3)'; g.fillRect(-w / 2 + 3, -h / 2 + 3, w, h);
-      g.fillStyle = R() < .5 ? '#6a5848' : '#5b5752'; g.fillRect(-w / 2, -h / 2, w, h);
-      g.fillStyle = 'rgba(255,255,255,.14)'; g.fillRect(-w / 2, -h / 2, w, h / 2);
-      g.strokeStyle = '#2f2b26'; g.lineWidth = 1; g.strokeRect(-w / 2, -h / 2, w, h); g.beginPath(); g.moveTo(-w / 2, 0); g.lineTo(w / 2, 0); g.stroke();
-      g.restore();
-      if (R() < .4) { g.fillStyle = '#4a3a2e'; g.fillRect(x + w / 4 - 1.5, y - h / 2 - 1, 3.5, 3.5); if (R() < .5) steam(x + w / 4, y - h / 2); }
-    }
-  }
-  // windmill (seen from above: round tower and four sails)
-  if (R() < .4) {
-    const x = 30 + R() * 300, y = 30 + R() * (CH - 60);
-    if (free(x, y, 20)) {
-      const a = R() * 6.28;
-      g.fillStyle = 'rgba(20,18,15,.3)'; g.beginPath(); g.arc(x + 4, y + 4, 7, 0, 7); g.fill();
-      g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = 'rgba(20,18,15,.25)';
-      for (let i = 0; i < 4; i++) { g.rotate(1.5708); g.fillRect(5, 2, 18, 5); }
-      g.strokeStyle = '#3a2f25'; g.lineWidth = 1;
-      for (let i = 0; i < 4; i++) { g.rotate(1.5708); g.fillStyle = '#b5ad9e'; g.fillRect(3, -2.5, 18, 5); g.strokeRect(3, -2.5, 18, 5); g.beginPath(); for (let q = 6; q < 21; q += 3) { g.moveTo(q, -2.5); g.lineTo(q, 2.5); } g.stroke(); }
-      g.restore();
-      g.fillStyle = '#6a5848'; g.beginPath(); g.arc(x, y, 5.5, 0, 7); g.fill(); g.strokeStyle = '#2c2119'; g.stroke();
+  function gearworks(x, y, w, h) {
+    g.fillStyle = '#4e4840'; rrect(g, x + 1, y + 1, w - 2, h - 2, 3); g.fill();
+    const n = 2 + Math.floor(R() * 3);
+    for (let i = 0; i < n; i++) {
+      const r = Math.max(9, Math.min(w, h) * (.22 + R() * .14)), gx = x + r + 2 + R() * Math.max(1, w - 2 * r - 4), gy = y + r + 2 + R() * Math.max(1, h - 2 * r - 4);
+      g.fillStyle = 'rgba(18,15,12,.4)'; gearPath(g, gx + 2.5, gy + 2.5, r, Math.max(8, Math.round(r * 1.2)), 0); g.fill();
+      // steel grey, so they don't look like the bronze gears you collect
+      g.fillStyle = R() < .5 ? '#77736b' : '#6a665f'; gearPath(g, gx, gy, r, Math.max(8, Math.round(r * 1.2)), R()); g.fill(); g.strokeStyle = '#2a2825'; g.lineWidth = 1; g.stroke();
+      g.fillStyle = '#4e4840'; g.beginPath(); g.arc(gx, gy, r * .62, 0, 7); g.fill();
+      g.strokeStyle = '#6a665f'; g.lineWidth = Math.max(1.5, r * .14); g.beginPath(); for (let a = R(); a < 6.28 + R(); a += 1.047) { g.moveTo(gx, gy); g.lineTo(gx + Math.cos(a) * r * .66, gy + Math.sin(a) * r * .66); } g.stroke();
+      g.fillStyle = '#8f8a80'; g.beginPath(); g.arc(gx, gy, Math.max(1.5, r * .18), 0, 7); g.fill();
     }
   }
-  // water tower on iron legs
-  if (R() < .4) {
-    const x = 30 + R() * 300, y = 30 + R() * (CH - 60);
-    if (free(x, y, 12)) {
-      g.fillStyle = 'rgba(20,18,15,.3)'; g.beginPath(); g.arc(x + 7, y + 8, 10, 0, 7); g.fill();
-      g.fillStyle = '#2f2b26'; for (const [dx, dy] of [[-8, -8], [8, -8], [-8, 8], [8, 8]]) g.fillRect(x + dx - 1.5, y + dy - 1.5, 3, 3);
-      g.fillStyle = '#6e5a46'; g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); g.strokeStyle = '#2c2119'; g.lineWidth = 1; g.stroke();
-      g.strokeStyle = 'rgba(30,22,16,.5)'; g.beginPath(); g.arc(x, y, 6, 0, 7); g.stroke(); g.beginPath(); g.moveTo(x, y - 9); g.lineTo(x, y + 9); g.moveTo(x - 9, y); g.lineTo(x + 9, y); g.stroke();
+  function coal(x, y, w, h) {
+    g.fillStyle = '#4f4a43'; rrect(g, x + 1, y + 1, w - 2, h - 2, 3); g.fill();
+    for (let i = 0; i < 3; i++) {
+      const cx = x + 6 + R() * (w - 12), cy = y + 6 + R() * (h - 12), r = 5 + R() * Math.min(w, h) * .25;
+      g.fillStyle = '#26231f'; g.beginPath(); for (let a = 0; a < 6.28; a += .5) { const q = r * (.75 + R() * .3); g.lineTo(cx + Math.cos(a) * q, cy + Math.sin(a) * q); } g.closePath(); g.fill();
+      g.fillStyle = 'rgba(150,145,135,.3)'; for (let j = 0; j < 14; j++) g.fillRect(cx + (R() - .5) * r * 1.4, cy + (R() - .5) * r * 1.4, 1, 1);
+    }
+    g.fillStyle = '#6a5240'; g.fillRect(x + w - 10, y + h - 9, 7, 5); g.fillStyle = '#26231f'; g.fillRect(x + w - 9, y + h - 8.5, 5, 2.5);
+  }
+  function houses(x, y, w, h) {
+    const n = Math.max(1, Math.floor(w / 14));
+    for (let i = 0; i < n; i++) { const hx = x + i * w / n, hw = w / n - 1.5; (R() < .7 ? roofRust : roofVerdigris)(hx, y + R() * 3, hw, h - 3 - R() * 3); }
+  }
+  const lots = [[roofVerdigris, 3], [roofRust, 3], [boiler, 2], [dome, 1.4], [gearworks, 1.4], [coal, 1], [houses, 2]];
+  const lotTot = lots.reduce((a, l) => a + l[1], 0);
+  const pickLot = () => { let r = R() * lotTot; for (const [f, wt] of lots) if ((r -= wt) <= 0) return f; return roofRust; };
+
+  // ---- city blocks: rows between the cross streets, random widths ----
+  const blocks = [];
+  for (let r = 0; r < CH / ROW; r++) {
+    const by = r * ROW + ST / 2, bh = ROW - ST;
+    for (let x = ST / 2 - R() * 50; x < 360;) {
+      const w = 64 + R() * 70; blocks.push({ x, y: by, w, h: bh }); x += w + ST;
     }
   }
-  // workshop with a sawtooth roof and a giant spare gear in the yard
-  if (R() < .35) {
-    const x = 40 + R() * 280, y = 40 + R() * (CH - 80);
-    if (free(x, y, 30)) {
-      g.fillStyle = 'rgba(20,18,15,.3)'; g.fillRect(x - 19, y - 11, 44, 30);
-      g.fillStyle = '#5a554f'; g.fillRect(x - 22, y - 14, 44, 28); g.strokeStyle = '#2a2723'; g.lineWidth = 1; g.strokeRect(x - 22, y - 14, 44, 28);
-      for (let i = -22; i < 22; i += 8) { g.fillStyle = '#6d6862'; g.fillRect(x + i, y - 14, 4, 28); g.fillStyle = '#8f8b80'; g.fillRect(x + i + 4, y - 14, 1.5, 28); }
-      g.fillStyle = '#3b3834'; g.fillRect(x + 14, y - 12, 5, 5); steam(x + 16.5, y - 9.5);
-      const gx = x + (R() < .5 ? -36 : 38), gy = y + 6;
-      g.fillStyle = 'rgba(20,18,15,.3)'; gearPath(g, gx + 2, gy + 2, 11, 10, 0); g.fill();
-      g.fillStyle = '#7a705f'; gearPath(g, gx, gy, 11, 10, R()); g.fill(); g.strokeStyle = '#2f2a24'; g.stroke();
-      g.fillStyle = '#58514a'; g.beginPath(); g.arc(gx, gy, 4, 0, 7); g.fill();
+  for (const b of blocks) {
+    if (reserved(b.x, b.x + b.w, b.y, b.y + b.h)) continue;
+    // curb and yard
+    g.fillStyle = '#857d70'; rrect(g, b.x, b.y, b.w, b.h, 6); g.fill();
+    g.fillStyle = '#5d574e'; rrect(g, b.x + 2, b.y + 2, b.w - 4, b.h - 4, 5); g.fill();
+    // a giant gear machine fills a whole block now and then
+    const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+    if (R() < .07 && free(cx, cy, b.w / 2)) {
+      const r = Math.min(b.w, b.h) / 2 - 5;
+      g.fillStyle = 'rgba(18,15,12,.4)'; gearPath(g, cx + 4, cy + 4, r, 26, 0); g.fill();
+      g.fillStyle = '#8a6a3e'; gearPath(g, cx, cy, r, 26, R()); g.fill(); g.strokeStyle = '#2f2213'; g.lineWidth = 1.2; g.stroke();
+      g.fillStyle = '#5d574e'; g.beginPath(); g.arc(cx, cy, r * .78, 0, 7); g.fill();
+      g.strokeStyle = '#9a7a48'; g.lineWidth = 4; g.beginPath(); for (let a = R(); a < 6.28 + R(); a += 1.047) { g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * r * .8, cy + Math.sin(a) * r * .8); } g.stroke();
+      g.strokeStyle = '#2f2213'; g.lineWidth = 1; g.beginPath(); g.arc(cx, cy, r * .78, 0, 7); g.stroke();
+      g.fillStyle = '#6a5240'; g.beginPath(); g.arc(cx, cy, r * .24, 0, 7); g.fill(); g.stroke();
+      g.fillStyle = '#9a7a48'; gearPath(g, cx + r * .9, cy - r * .7, r * .3, 10, R()); g.fill(); g.stroke();
+      continue;
+    }
+    // split the block into 1–3 lots
+    const n = b.w > 110 ? 3 : b.w > 80 ? 2 : 1; let lx = b.x + 5;
+    for (let i = 0; i < n; i++) {
+      const lw = i === n - 1 ? b.x + b.w - 5 - lx : (b.w - 10) / n * (.7 + R() * .6);
+      const split = R() < .4; // two lots stacked
+      const parts = split ? [[lx, b.y + 5, lw - 4, (b.h - 14) / 2], [lx, b.y + 9 + (b.h - 14) / 2, lw - 4, (b.h - 14) / 2]] : [[lx, b.y + 5, lw - 4, b.h - 10]];
+      for (const [px, py, pw, ph] of parts) if (pw > 8 && free(px + pw / 2, py + ph / 2, pw / 2)) pickLot()(px, py, pw, ph);
+      lx += lw;
+    }
+    // little carts and crates in the yards
+    for (let i = 0; i < 3; i++) { const x = b.x + 4 + R() * (b.w - 8), y = b.y + 4 + R() * (b.h - 8); if (!free(x, y, 3)) continue; g.fillStyle = R() < .5 ? '#6a5240' : '#4a4038'; g.fillRect(x, y, 3 + R() * 3, 2.5 + R() * 2); }
+  }
+
+  // copper pipes along some cross streets
+  for (let r = 0; r <= CH / ROW; r++) {
+    if (R() > .45) continue;
+    const y = r * ROW + (R() < .5 ? -3 : 3), x0 = R() * 120, x1 = 240 + R() * 130;
+    g.fillStyle = 'rgba(18,15,12,.35)'; g.fillRect(x0, y + 2, x1 - x0, 4);
+    g.fillStyle = '#8a5a36'; g.fillRect(x0, y - 2, x1 - x0, 4); g.fillStyle = '#c08a5a'; g.fillRect(x0, y - 2, x1 - x0, 1.2);
+    for (let x = x0 + 8; x < x1; x += 22 + R() * 14) { g.fillStyle = '#6a4026'; g.fillRect(x, y - 3, 2.5, 6); }
+    if (R() < .5) { const x = x0 + R() * (x1 - x0); g.strokeStyle = '#7a1d12'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 3.5, 0, 7); g.moveTo(x - 3.5, y); g.lineTo(x + 3.5, y); g.stroke(); }
+  }
+  // people hurrying along the streets
+  for (let i = 0; i < 70; i++) {
+    const r = Math.floor(R() * (CH / ROW + 1)), y = r * ROW + (R() - .5) * 10, x = R() * 360;
+    if (Math.abs(x - canalAt(y)) < 24 || Math.abs(x - railAt(y)) < 18) continue;
+    g.fillStyle = pick(['#2b2620', '#3e3428', '#4a3f34', '#6a5a48']); g.beginPath(); g.arc(x, y, 1.2, 0, 7); g.fill();
+  }
+
+  // ---- canal: stone walls, olive water, moored boats, bridges at the cross streets ----
+  const canal = (w, col) => { g.beginPath(); for (let y = -10; y <= CH + 10; y += 8) { const x = canalAt(y); y === -10 ? g.moveTo(x, y) : g.lineTo(x, y); } g.strokeStyle = col; g.lineWidth = w; g.stroke(); };
+  canal(42, '#7c7468'); canal(36, '#4a443c'); canal(32, '#454b3b'); canal(18, '#4c5342');
+  g.strokeStyle = 'rgba(200,205,180,.16)'; g.lineWidth = 1;
+  for (let y = 4; y < CH; y += 11) { const wy = WY(y), x = canalAt(y) + Math.sin(wy * .7) * 7; g.beginPath(); g.moveTo(x - 3, y); g.quadraticCurveTo(x, y - 2, x + 3, y); g.stroke(); }
+  for (let y = 20 + R() * 40; y < CH - 10; y += 45 + R() * 60) {
+    const sd = R() < .5 ? -1 : 1, x = canalAt(y) + sd * 9, a = Math.atan2(canalAt(y + 1) - canalAt(y - 1), 2);
+    g.save(); g.translate(x, y); g.rotate(-a);
+    g.fillStyle = 'rgba(18,15,12,.35)'; g.beginPath(); g.ellipse(1.5, 1.5, 4, 12, 0, 0, 7); g.fill();
+    g.fillStyle = '#6a4a32'; g.beginPath(); g.moveTo(0, -13); g.quadraticCurveTo(4.5, -6, 4, 10); g.lineTo(-4, 10); g.quadraticCurveTo(-4.5, -6, 0, -13); g.fill(); g.strokeStyle = '#2b1a0f'; g.lineWidth = 1; g.stroke();
+    g.fillStyle = '#8a6a4a'; g.fillRect(-2.5, -4, 5, 8); g.fillStyle = '#3a2a20'; g.fillRect(-1, 5, 2, 2);
+    g.restore();
+  }
+  for (let r = 0; r <= CH / ROW; r++) {
+    const y = r * ROW, x = canalAt(y);
+    g.fillStyle = 'rgba(18,15,12,.4)'; g.fillRect(x - 23, y - 4, 48, 13);
+    g.fillStyle = '#7c7468'; g.fillRect(x - 24, y - 7, 48, 14);
+    g.fillStyle = 'rgba(30,26,22,.25)'; for (let i = 0; i < 20; i++) g.fillRect(x - 22 + R() * 44, y - 6 + R() * 12, 2, 1.5);
+    g.fillStyle = '#4a443c'; g.fillRect(x - 24, y - 7, 48, 1.6); g.fillRect(x - 24, y + 5.4, 48, 1.6);
+  }
+
+  // ---- double-track railway on a gravel bed, the odd train with steam ----
+  const line = (off, w, col, dash) => { g.beginPath(); for (let y = -10; y <= CH + 10; y += 8) { const x = railAt(y) + off; y === -10 ? g.moveTo(x, y) : g.lineTo(x, y); } g.strokeStyle = col; g.lineWidth = w; if (dash) g.setLineDash(dash); g.stroke(); g.setLineDash([]); };
+  line(0, 30, '#5a5249'); line(0, 30, 'rgba(30,26,22,.25)', [1, 3]);
+  for (const o of [-7, 7]) { line(o, 10, '#5e4a3a', [2, 2.6]); line(o - 3, 1.3, '#2e2c29'); line(o + 3, 1.3, '#2e2c29'); }
+  if (R() < .45) {
+    const o = R() < .5 ? -7 : 7, y = 40 + R() * (CH - 150);
+    for (let i = 0; i < 5; i++) {
+      const yy = y + i * 20, xx = railAt(yy) + o;
+      g.fillStyle = 'rgba(18,15,12,.35)'; g.fillRect(xx - 3, yy - 6, 10, 18);
+      g.fillStyle = i ? pick(['#6a4a36', '#5b5752', '#4f5e58']) : '#33302c'; rrect(g, xx - 5, yy - 8, 10, 17, 2); g.fill(); g.strokeStyle = '#1e1b18'; g.lineWidth = 1; g.stroke();
+      if (!i) { g.fillStyle = '#8a5a36'; g.beginPath(); g.arc(xx, yy - 4, 3.6, 0, 7); g.fill(); g.fillStyle = '#1e1b18'; g.beginPath(); g.arc(xx, yy - 4, 1.6, 0, 7); g.fill(); steam(xx, yy - 4); }
+      else if (i > 2) { g.fillStyle = '#26231f'; g.beginPath(); g.ellipse(xx, yy, 3.5, 6, 0, 0, 7); g.fill(); }
     }
   }
-  // home airfield at the start: runway, hangar
+
+  // ---- home airfield at the start: runway on a cobbled square, hangar with a verdigris roof ----
   if (k === 0 || k === -1) {
     const ry0 = Y(-140), ry1 = Y(420);
+    g.fillStyle = '#625c53'; g.fillRect(136, ry1, 88, ry0 - ry1);
     g.fillStyle = '#6d6a64'; g.fillRect(150, ry1, 60, ry0 - ry1);
     g.fillStyle = '#5f5c57'; g.fillRect(146, ry1, 4, ry0 - ry1); g.fillRect(210, ry1, 4, ry0 - ry1);
     g.fillStyle = '#cfcac0'; for (let y = ry1 + 8; y < ry0; y += 26) g.fillRect(178.5, y, 3, 14);
     const hy = Y(70);
-    g.fillStyle = 'rgba(20,18,15,.35)'; g.fillRect(246, hy - 22, 60, 50);
-    g.fillStyle = '#6b5442'; g.fillRect(240, hy - 26, 60, 50);
-    g.strokeStyle = '#4a3a2c'; g.lineWidth = 1; for (let x = 244; x < 300; x += 5) { g.beginPath(); g.moveTo(x, hy - 26); g.lineTo(x, hy + 24); g.stroke(); }
-    g.strokeStyle = '#2c221a'; g.lineWidth = 1.5; g.strokeRect(240, hy - 26, 60, 50);
+    roofVerdigris(240, hy - 26, 60, 50);
     g.fillStyle = '#3a3a36'; g.fillRect(232, hy - 10, 8, 22);
-    g.fillStyle = '#7d6232'; gearPath(g, 270, hy - 1, 9, 8, .2); g.fill(); g.strokeStyle = '#2c221a'; g.lineWidth = 1; g.stroke();
+    g.fillStyle = '#9a7a48'; gearPath(g, 270, hy - 1, 9, 10, .2); g.fill(); g.strokeStyle = '#2c221a'; g.lineWidth = 1; g.stroke();
     steam(292, hy - 20);
     g.strokeStyle = '#2b2925'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(120, Y(160)); g.lineTo(108, Y(156)); g.stroke();
     g.fillStyle = '#b9b3a6'; g.beginPath(); g.moveTo(120, Y(160) - 3); g.lineTo(134, Y(166) - 1); g.lineTo(134, Y(166) + 3); g.lineTo(120, Y(160) + 3); g.fill();
   }
-  // the landing field at the end
+  // ---- the landing field at the end ----
   if (LV && y0 <= LV.L + BASE() + 200 && y0 + CH >= LV.L + 120) {
     const ry0 = Y(LV.L + 140), ry1 = Y(LV.L + BASE() + 260);
+    g.fillStyle = '#625c53'; g.fillRect(140, ry1, 80, ry0 - ry1);
     g.fillStyle = '#6d6a64'; g.fillRect(150, ry1, 60, ry0 - ry1);
     g.fillStyle = '#cfcac0'; for (let y = ry1 + 8; y < ry0; y += 26) g.fillRect(178.5, y, 3, 14);
     g.fillStyle = '#d8d2c6'; for (let i = 0; i < 6; i++) g.fillRect(154 + i * 9, ry0 - 10, 6, 8);
