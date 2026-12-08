@@ -309,28 +309,35 @@ const panesG = $('panes'), panes = [], glass = [];
 const crackLines = p => { const cx = p.x + p.w * (.3 + Math.random() * .4), cy = p.y + p.h * (.3 + Math.random() * .4); let d = '';
   for (let i = 0; i < 5; i++) { const a = i / 5 * 6.28 + Math.random(), l = 8 + Math.random() * 14; d += `M${cx.toFixed(1)} ${cy.toFixed(1)}l${(Math.cos(a) * l * .5).toFixed(1)} ${(Math.sin(a) * l * .5).toFixed(1)}l${(Math.cos(a + .4) * l * .5).toFixed(1)} ${(Math.sin(a + .4) * l * .5).toFixed(1)}`; } return d; };
 function hitPane(p) {
-  if (p.hits >= 2) return;
+  if (p.broken) return;
   p.hits++;
-  if (p.hits === 1) {
+  // every pane is different: some give at the first knock, most take two to four
+  p.need = p.need || [1, 2, 2, 3, 3, 4][Math.floor(Math.random() * 6)];
+  if (p.hits < p.need) {
     const c = document.createElementNS(NS, 'path'); c.setAttribute('d', crackLines(p)); c.setAttribute('stroke', '#eef2ea'); c.setAttribute('stroke-width', '.9'); c.setAttribute('fill', 'none'); c.setAttribute('pointer-events', 'none');
-    panesG.appendChild(c); p.crack = c; p.r.setAttribute('fill-opacity', '.16');
-    talk(['Careful. That’s old glass.', 'Don’t you dare.', 'Hey. Hands off the window.'][Math.floor(Math.random() * 3)]); S.brow.t = 6; setTimeout(() => S.brow.t = 0, 700);
+    panesG.appendChild(c); (p.cracks = p.cracks || []).push(c); p.r.setAttribute('fill-opacity', (.12 + p.hits * .05).toFixed(2));
+    if (p.hits === 1) talk(['Careful. That’s old glass.', 'Don’t you dare.', 'Hey. Hands off the window.'][Math.floor(Math.random() * 3)]);
+    else talk(['It’s holding… barely.', 'Stop knocking.', 'That one’s tougher than it looks.'][Math.floor(Math.random() * 3)]);
+    S.brow.t = 6; setTimeout(() => S.brow.t = 0, 700);
     return;
   }
+  p.broken = true;
   // shatter: the pane turns into a hole with jagged leftovers, the shards fall to the floor
-  p.crack && p.crack.remove(); p.r.setAttribute('fill-opacity', '0');
-  const j = document.createElementNS(NS, 'path');
-  j.setAttribute('d', leftovers(p));
-  const { x, y, w, h } = p;
-  j.setAttribute('fill', '#cfe0d8'); j.setAttribute('fill-opacity', '.28'); j.setAttribute('fill-rule', 'evenodd'); j.setAttribute('stroke', '#eef2ea'); j.setAttribute('stroke-width', '.6'); j.setAttribute('pointer-events', 'none'); panesG.appendChild(j); p.jag = j;
-  for (let i = 0; i < 9; i++) {
+  (p.cracks || []).forEach(c => c.remove()); p.cracks = []; p.r.setAttribute('fill-opacity', '0');
+  const { x, y, w, h } = p, clean = Math.random() < .7; // most panes fall out completely
+  if (!clean) {
+    const j = document.createElementNS(NS, 'path');
+    j.setAttribute('d', leftovers(p));
+    j.setAttribute('fill', '#cfe0d8'); j.setAttribute('fill-opacity', '.28'); j.setAttribute('fill-rule', 'evenodd'); j.setAttribute('stroke', '#eef2ea'); j.setAttribute('stroke-width', '.6'); j.setAttribute('pointer-events', 'none'); panesG.appendChild(j); p.jag = j;
+  }
+  for (let i = 0; i < (clean ? 14 : 9); i++) {
     const el = document.createElementNS(NS, 'path'), sz = 3 + Math.random() * 5;
     el.setAttribute('d', `M0 0l${sz} ${sz * .4}l-${sz * .6} ${sz}z`); el.setAttribute('fill', '#dfeee8'); el.setAttribute('fill-opacity', '.75'); el.setAttribute('stroke', '#ffffff'); el.setAttribute('stroke-width', '.5');
     sparkG.appendChild(el);
     glass.push({ el, x: x + Math.random() * w, y: y + Math.random() * h, vx: (Math.random() - .5) * 2.4, vy: -Math.random() * 1.5, rot: Math.random() * 360, vr: (Math.random() - .5) * 20, life: 1, rest: 0 });
   }
   quake = Math.max(quake, 5); shake = 3; S.brow.t = -12; setTimeout(() => S.brow.t = 0, 900); hop(4);
-  const broken = panes.filter(q => q.hits >= 2).length;
+  const broken = panes.filter(q => q.broken).length;
   talk(broken === 1 ? 'Oh, wonderful. Now there’s a draught.' : broken < 5 ? ['There goes another one.', 'I’m sending you the bill.', 'Who taught you manners?'][broken % 3] : 'Fine. Smash it all. See if I care.', broken === 1);
 }
 // what is left in the frame after a pane shatters: a few different, slightly random shapes
@@ -365,7 +372,7 @@ function stepGlass() {
   }
   for (let i = glass.length - 1; i >= 0; i--) if (glass[i].life <= 0) glass.splice(i, 1);
 }
-function repairWindow() { for (const p of panes) { p.hits = 0; p.crack && p.crack.remove(); p.jag && p.jag.remove(); p.crack = p.jag = null; p.r.setAttribute('fill-opacity', (.04 + Math.random() * .1).toFixed(2)); } }
+function repairWindow() { for (const p of panes) { p.hits = 0; p.need = 0; p.broken = false; (p.cracks || []).forEach(c => c.remove()); p.jag && p.jag.remove(); p.cracks = []; p.jag = null; p.r.setAttribute('fill-opacity', (.04 + Math.random() * .1).toFixed(2)); } }
 
 // ---------- wall clock (real time) and the settings it opens ----------
 {
@@ -406,7 +413,7 @@ svg.addEventListener('pointerdown', ev => {
   }
   if (!body.classList.contains('dark') && stage !== 'boom' && ev.target.closest('#bulb')) {
     // full pressure and a sealed room: BOOM. Gas could escape through a broken pane, or there is no gas: the bulb just bursts.
-    if (valveOpen && !panes.some(q => q.hits >= 2)) explode(); else burst(valveOpen);
+    if (valveOpen && !panes.some(q => q.broken)) explode(); else burst(valveOpen);
     return;
   }
   if (!body.classList.contains('dark') && stage !== 'boom' && ev.target.classList && ev.target.classList.contains('pane')) { hitPane(ev.target._pane); return; }
