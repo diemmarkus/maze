@@ -13,12 +13,12 @@ const LANG = {
     crashed: 'Abgestürzt!', crashedP: 'Der Schild war leer. Birdy klopft sich den Staub vom Helm.', noFuel: 'Kein Benzin!', noFuelP: 'Der Motor hustet und schweigt. Sammle unterwegs Benzinkanister ein.',
     doneP: 'Sauber gelandet. Die Zahnräder kommen in die Werkstatt.', bank: n => `In der Werkstatt: ${n} Zahnräder · Aufrüsten kommt bald`,
     info: n => n <= 2 ? 'Übungsflug: ein voller Tank reicht.' : n <= 4 ? 'Ein Tank reicht nicht mehr – Kanister sammeln!' : 'Wenig Benzin, viele Feinde. Viel Glück, Pilot.',
-    kidsOn: 'Kindermodus: 10× Schild und 10× Tank', kidsOff: 'Kindermodus aus', hMove: 'Linker Daumen: fliegen', hShoot: 'Rechts tippen: schießen', fuel: 'Benzin! Fang den Kanister', lowFuel: 'Benzin wird knapp!', lowShield: 'Schild fast leer!', gear: 'Zahnräder sammeln – für die Werkstatt', field: 'Landeplatz in Sicht!' },
+    kidsOn: 'Kindermodus: 10× Schild und 10× Tank', kidsOff: 'Kindermodus aus', hMove: 'Linker Daumen: fliegen', hShoot: 'Rechts tippen: schießen', fuel: 'Benzin! Fang den Kanister', shieldUp: 'Schild! Flieg drüber zum Reparieren', lowFuel: 'Benzin wird knapp!', lowShield: 'Schild fast leer!', gear: 'Zahnräder sammeln – für die Werkstatt', field: 'Landeplatz in Sicht!' },
   en: { sub: 'The first flight', level: 'Level', go: 'Take off!', kids: 'Kids mode', back: '← back to Birdy', paused: 'Paused', resume: 'Resume', restart: 'Restart', levels: 'Levels', gears: 'Gears', shield: 'Shield', again: 'Again', done: 'Landed!', next: 'Next level',
     crashed: 'Crashed!', crashedP: 'The shield ran out. Birdy dusts off his helmet.', noFuel: 'Out of fuel!', noFuelP: 'The engine coughs and goes quiet. Grab fuel cans on the way.',
     doneP: 'A clean landing. The gears go to the workshop.', bank: n => `In the workshop: ${n} gears · upgrades coming soon`,
     info: n => n <= 2 ? 'Practice flight: one full tank is enough.' : n <= 4 ? 'One tank won’t do any more – grab the cans!' : 'Little fuel, lots of enemies. Good luck, pilot.',
-    kidsOn: 'Kids mode: 10× shield and 10× fuel tank', kidsOff: 'Kids mode off', hMove: 'Left thumb: fly', hShoot: 'Tap right: shoot', fuel: 'Fuel! Catch the can', lowFuel: 'Fuel is running low!', lowShield: 'Shield almost gone!', gear: 'Collect gears – for the workshop', field: 'Airfield in sight!' },
+    kidsOn: 'Kids mode: 10× shield and 10× fuel tank', kidsOff: 'Kids mode off', hMove: 'Left thumb: fly', hShoot: 'Tap right: shoot', fuel: 'Fuel! Catch the can', shieldUp: 'Shield! Fly over it to patch up', lowFuel: 'Fuel is running low!', lowShield: 'Shield almost gone!', gear: 'Collect gears – for the workshop', field: 'Airfield in sight!' },
 };
 let T = LANG.de;
 { let want = 'de'; try { const s = localStorage.getItem('irrgarten.lang'); if (LANG[s]) want = s; else { const n = (navigator.language || 'de').slice(0, 2); if (n !== 'de') want = 'en'; } } catch (_) {} T = LANG[want]; document.documentElement.lang = want; }
@@ -64,6 +64,7 @@ function sfx(kind) {
   const g = AC.createGain(); g.connect(master);
   if (kind === 'shot') { const o = AC.createOscillator(); o.type = 'square'; o.frequency.setValueAtTime(900, t); o.frequency.exponentialRampToValueAtTime(220, t + .07); g.gain.setValueAtTime(.08, t); g.gain.exponentialRampToValueAtTime(.001, t + .08); o.connect(g); o.start(t); o.stop(t + .09); return; }
   if (kind === 'gear') { const o = AC.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(1320, t); o.frequency.setValueAtTime(1760, t + .05); g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + .16); o.connect(g); o.start(t); o.stop(t + .17); return; }
+  if (kind === 'shield') { for (const [f, d] of [[520, 0], [780, .07], [1040, .14]]) { const o = AC.createOscillator(), gg = AC.createGain(); o.type = 'triangle'; o.frequency.value = f; gg.gain.setValueAtTime(0, t + d); gg.gain.linearRampToValueAtTime(.12, t + d + .01); gg.gain.exponentialRampToValueAtTime(.001, t + d + .25); o.connect(gg); gg.connect(master); o.start(t + d); o.stop(t + d + .26); } return; }
   if (kind === 'fuel') { const o = AC.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(300, t); o.frequency.exponentialRampToValueAtTime(700, t + .25); g.gain.setValueAtTime(.18, t); g.gain.exponentialRampToValueAtTime(.001, t + .3); o.connect(g); o.start(t); o.stop(t + .31); return; }
   // noise based: hit, boom, crash
   const n = AC.createBufferSource(); n.buffer = noiseBuf(); const f = AC.createBiquadFilter(); f.type = 'lowpass';
@@ -154,6 +155,9 @@ function makeLevel(n) {
   const ev = [];
   // fuel cans: the first one comes before the tank could run dry, the rest evenly to the end
   const f0 = n <= 2 ? .45 : Math.min(.28, .6 * 100 / need), f1 = .93;
+  // shield repair kits floating in the air: one in the first level, a few more later
+  const shields = Math.min(5, 1 + Math.floor(n / 2));
+  for (let i = 0; i < shields; i++) ev.push({ d: L * (.3 + .6 * (i + R() * .6) / shields), t: 'shield', x: 50 + R() * 260 });
   for (let i = 0; i < cans; i++) { const f = cans === 1 ? f0 : f0 + (f1 - f0) * i / (cans - 1); ev.push({ d: L * f + (R() - .5) * 60, t: 'can', x: 50 + R() * 260 }); }
   // enemy waves
   const gap = Math.max(150, 330 - 22 * n);
@@ -205,6 +209,7 @@ function fire() {
 function spawn(e) {
   const top = -24;
   switch (e.t) {
+    case 'shield': items.push({ k: 'shield', x: e.x, wy: dist + BASE() + 30, bob: Math.random() * 6 }); if (!warned.sh) { warned.sh = 1; setTimeout(() => state === 'play' && toast(T.shieldUp), 900); } break;
     case 'can': items.push({ k: 'can', x: e.x, wy: dist + BASE() + 30, bob: Math.random() * 6 }); if (!warned.can) { warned.can = 1; setTimeout(() => state === 'play' && toast(T.fuel), 900); } break;
     case 'gearRow': for (let i = 0; i < e.cnt; i++) items.push({ k: 'gear', x: clamp(e.x, 30, 330), wy: dist + BASE() + 30 + i * 22, rot: i }); if (!warned.gear) { warned.gear = 1; setTimeout(() => state === 'play' && toast(T.gear), 700); } break;
     case 'gearArc': for (let i = 0; i < e.cnt; i++) { const a = (i / (e.cnt - 1) - .5) * 2.4; items.push({ k: 'gear', x: clamp(e.x + Math.sin(a) * 50, 24, 336), wy: dist + BASE() + 30 + (1 - Math.cos(a)) * 30, rot: i }); } break;
@@ -515,6 +520,18 @@ function drawGear(x, y, r, rot, alpha = 1) {
   ctx.fillStyle = '#2b2016'; ctx.beginPath(); ctx.arc(0, 0, r * .25, 0, 7); ctx.fill();
   ctx.restore();
 }
+function drawShieldKit(x, y, t) {
+  const pulse = .5 + .5 * Math.sin(t * 5);
+  ctx.strokeStyle = `rgba(240,235,220,${.25 + .35 * pulse})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, 12 + pulse * 3, 0, 7); ctx.stroke();
+  shadow(x + 6, y + 8, 6, 7, .2);
+  const sh = k => { ctx.beginPath(); ctx.moveTo(0, -8 * k); ctx.lineTo(7 * k, -5.5 * k); ctx.lineTo(6 * k, 3 * k); ctx.lineTo(0, 8.5 * k); ctx.lineTo(-6 * k, 3 * k); ctx.lineTo(-7 * k, -5.5 * k); ctx.closePath(); };
+  ctx.save(); ctx.translate(x, y + Math.sin(t * 2.4) * 1.2); ctx.rotate(Math.sin(t * 2) * .12);
+  ctx.fillStyle = '#b8893a'; sh(1); ctx.fill(); ctx.strokeStyle = '#2b1c0e'; ctx.lineWidth = 1.2; ctx.stroke();   // brass rim
+  ctx.fillStyle = '#e4dccb'; sh(.68); ctx.fill();                                                                   // enamel face
+  ctx.strokeStyle = '#7a5a26'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(0, -4); ctx.lineTo(0, 4); ctx.moveTo(-3.5, -.5); ctx.lineTo(3.5, -.5); ctx.stroke();
+  ctx.fillStyle = '#2b1c0e'; for (const [a, b] of [[-5, -4.6], [5, -4.6], [0, 6.6]]) { ctx.beginPath(); ctx.arc(a, b, .8, 0, 7); ctx.fill(); }
+  ctx.restore();
+}
 function drawCan(x, y, t) {
   const pulse = .5 + .5 * Math.sin(t * 5);
   ctx.strokeStyle = `rgba(240,235,220,${.25 + .35 * pulse})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, 12 + pulse * 3, 0, 7); ctx.stroke();
@@ -548,6 +565,7 @@ function kill(e, sxy) {
   const y = sxy; e.dead = true;
   boom(e.x, y, e.k === 'zep' ? 2.2 : e.k === 'turret' ? 1.2 : .9, !!e.ground);
   dropGears(e.x, y, e.gears, e.ground);
+  if (e.k === 'zep') items.push({ k: 'shield', x: e.x, wy: dist + BASE() - y, bob: 0 });
 }
 function crash(why) {
   if (state !== 'play' && state !== 'outro') return;
@@ -571,7 +589,7 @@ function update(dt) {
   const flying = state === 'play' || state === 'outro' || (state === 'intro' && introT > 2.2);
   if (state === 'crash') scroll = Math.max(0, scroll - dt * LV.speed * .5);
   dist += scroll * dt;
-  P.prop += dt * 50; P.cool = Math.max(0, P.cool - dt); P.inv = Math.max(0, P.inv - dt); P.hit = Math.max(0, P.hit - dt);
+  P.prop += dt * 50; P.cool = Math.max(0, P.cool - dt); P.glow = Math.max(0, (P.glow || 0) - dt); P.inv = Math.max(0, P.inv - dt); P.hit = Math.max(0, P.hit - dt);
 
   if (state === 'play') {
     const sp = 255;
@@ -668,9 +686,10 @@ function update(dt) {
     const y = sy(it.wy), dx = P.x - it.x, dy = P.y - y, d = Math.hypot(dx, dy);
     if (state === 'play' || state === 'outro') {
       if (d < 46 && it.k === 'gear') { it.x += dx / d * 220 * dt; it.wy -= dy / d * 220 * dt; }  // small magnet
-      if (d < (it.k === 'can' ? 18 : 14)) {
+      if (d < (it.k === 'gear' ? 14 : 18)) {
         it.dead = true;
         if (it.k === 'gear') { gearsRun++; sfx('gear'); fx.push({ k: 'plus', x: it.x, y, life: .6, max: .6, txt: '+1' }); }
+        else if (it.k === 'shield') { const add = P.max * .35; P.shield = Math.min(P.max, P.shield + add); warned.ls = 0; P.glow = .6; sfx('shield'); fx.push({ k: 'plus', x: it.x, y, life: .9, max: .9, txt: '+🛡' }); }
         else { P.fuel = Math.min(P.tank, P.fuel + 40); warned.lf = 0; sfx('fuel'); fx.push({ k: 'plus', x: it.x, y, life: .9, max: .9, txt: '+⛽' }); }
       }
     }
@@ -706,7 +725,7 @@ function render() {
   // cloud shadows, then clouds (under the plane: they're low)
   for (const c of clouds) drawCloud(c, true);
   // items
-  for (const it of items) { const y = sy(it.wy); if (it.k === 'gear') { shadow(it.x + 6, y + 8, 5, 5, .15); drawGear(it.x, y + Math.sin(time * 3 + it.rot) * 1, 6, time * 2 + it.rot); } else drawCan(it.x, y, time + it.bob); }
+  for (const it of items) { const y = sy(it.wy); if (it.k === 'gear') { shadow(it.x + 6, y + 8, 5, 5, .15); drawGear(it.x, y + Math.sin(time * 3 + it.rot) * 1, 6, time * 2 + it.rot); } else if (it.k === 'shield') drawShieldKit(it.x, y, time + it.bob); else drawCan(it.x, y, time + it.bob); }
   // balloons, air enemies, their shadows first
   for (const e of ents) {
     if (e.k === 'fighter') shadow(e.x + 14, e.y + 18, 11, 6, .16);
@@ -749,6 +768,7 @@ function drawPlayer() {
   ctx.save(); ctx.translate(P.x + alt * .9, P.y + alt * 1.1); ctx.rotate(P.spin || 0); ctx.scale(sc, sc);
   ctx.fillStyle = 'rgba(15,13,10,.26)'; rr(-19, -6, 38, 8, 3); ctx.fill(); ctx.fillRect(-4, -13, 8, 30); rr(-8, 12, 16, 4, 2); ctx.fill();
   ctx.restore();
+  if (P.glow > 0) { ctx.strokeStyle = `rgba(240,232,210,${P.glow * 1.4})`; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(P.x, P.y, 26 - P.glow * 10, 0, 7); ctx.stroke(); }
   const blink = P.inv > 0 && state === 'play' && Math.floor(P.inv * 16) % 2 === 0;
   if (!blink) drawPlane(P.x, P.y, { sc, bank: P.bank, ang: P.spin || 0, propOn: P.propOn, prop: P.prop, pilot: !intro || introT > 1.5, scarf: time * 9, flash: P.hit > 0 ? P.hit * 3 : 0 });
   // intro: Birdy hops from the hangar into the cockpit
