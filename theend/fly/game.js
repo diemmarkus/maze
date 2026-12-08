@@ -670,13 +670,14 @@ function drawZep(e) {
   for (const sd of [-1, 1]) { ctx.save(); ctx.translate(sd * 15, 6); ctx.rotate(time * 3 * sd); ctx.fillStyle = '#7d6232'; ctx.beginPath(); for (let i = 0; i < 12; i++) { const q = i % 2 ? 2.6 : 4; const b = i / 12 * 6.283; ctx.lineTo(Math.cos(b) * q, Math.sin(b) * q); } ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); }
   ctx.restore();
 }
-function drawGear(x, y, r, rot, alpha = 1) {
+// gold = the gears you collect (bright so they're easy to spot), otherwise dull bronze debris
+function drawGear(x, y, r, rot, alpha = 1, gold = false) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = alpha;
-  ctx.fillStyle = C.bronze; ctx.strokeStyle = '#3b2a16'; ctx.lineWidth = 1;
+  ctx.fillStyle = gold ? '#f2c230' : C.bronze; ctx.strokeStyle = gold ? '#4a3208' : '#3b2a16'; ctx.lineWidth = gold ? 1.3 : 1;
   ctx.beginPath(); const n = 8;
   for (let i = 0; i < n * 2; i++) { const a = i / (n * 2) * 6.283, rr2 = i % 2 ? r * .72 : r; ctx.lineTo(Math.cos(a - .15) * rr2, Math.sin(a - .15) * rr2); ctx.lineTo(Math.cos(a + .15) * rr2, Math.sin(a + .15) * rr2); }
   ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#b8935a'; ctx.beginPath(); ctx.arc(-r * .2, -r * .2, r * .35, 0, 7); ctx.fill();
+  ctx.fillStyle = gold ? '#fff0a8' : '#b8935a'; ctx.beginPath(); ctx.arc(-r * .2, -r * .2, r * .35, 0, 7); ctx.fill();
   ctx.fillStyle = '#2b2016'; ctx.beginPath(); ctx.arc(0, 0, r * .25, 0, 7); ctx.fill();
   ctx.restore();
 }
@@ -885,7 +886,7 @@ function render() {
   // cloud shadows, then clouds (under the plane: they're low)
   for (const c of clouds) drawCloud(c, true);
   // items
-  for (const it of items) { const y = sy(it.wy); if (it.k === 'gear') { shadow(it.x + 6, y + 8, 5, 5, .15); drawGear(it.x, y + Math.sin(time * 3 + it.rot) * 1, 6, time * 2 + it.rot); } else if (it.k === 'shield') drawShieldKit(it.x, y, time + it.bob); else drawCan(it.x, y, time + it.bob); }
+  for (const it of items) { const y = sy(it.wy); if (it.k === 'gear') { shadow(it.x + 6, y + 8, 5, 5, .15); const gy = y + Math.sin(time * 3 + it.rot) * 1, gl = ctx.createRadialGradient(it.x, gy, 2, it.x, gy, 13); gl.addColorStop(0, 'rgba(255,220,90,.45)'); gl.addColorStop(1, 'rgba(255,220,90,0)'); ctx.fillStyle = gl; ctx.fillRect(it.x - 13, gy - 13, 26, 26); drawGear(it.x, gy, 6.5, time * 2 + it.rot, 1, true); } else if (it.k === 'shield') drawShieldKit(it.x, y, time + it.bob); else drawCan(it.x, y, time + it.bob); }
   // balloons, air enemies, their shadows first
   for (const e of ents) {
     if (e.k === 'fighter') shadow(e.x + 14, e.y + 18, 11, 6, .16);
@@ -979,7 +980,7 @@ function drawHud() {
   ctx.save(); ctx.translate(16, top + 20); ctx.fillStyle = '#5e4a35'; ctx.strokeStyle = '#d8cdb4'; ctx.lineWidth = 1; rr(-4.5, -5.5, 9, 11, 1.5); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-2.5, -2.5); ctx.lineTo(2.5, 3.5); ctx.moveTo(2.5, -2.5); ctx.lineTo(-2.5, 3.5); ctx.stroke(); ctx.restore();
   bar(28, top + 17, 96, P.fuel / P.tank, '#b39a62', P.fuel / P.tank < .22);
   // gears
-  drawGear(W - 104, top + 9, 7, time * .5);
+  drawGear(W - 104, top + 9, 7, time * .5, 1, true);
   ctx.fillStyle = '#efe6d2'; ctx.strokeStyle = 'rgba(20,16,12,.8)'; ctx.lineWidth = 3; ctx.font = '800 17px Cinzel, serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   ctx.strokeText(gearsRun, W - 92, top + 10); ctx.fillText(gearsRun, W - 92, top + 10);
   // progress: a thin line with a little plane from start to the landing field
