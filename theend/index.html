@@ -37,7 +37,7 @@ body.dark #bird{animation:bob 1.6s ease-in-out infinite}
 #tilt{transform-box:view-box;transform-origin:205px 520px;transition:transform .5s cubic-bezier(.3,1.5,.5,1)}
 body:not(.dark) #sway{transform-box:view-box;transform-origin:205px 520px;animation:sway2 3.6s ease-in-out infinite}
 @keyframes sway2{50%{transform:rotate(-2.5deg) translateY(2px)}}
-#tL{transform-box:view-box;transform-origin:100px 322px}#tR{transform-box:view-box;transform-origin:306px 322px}
+#tL{transform-box:view-box;transform-origin:120px 300px}#tR{transform-box:view-box;transform-origin:290px 300px}
 .wig .tuft{animation:wig .55s ease-in-out}
 .wig .tuft+.tuft{animation-delay:.08s}
 @keyframes wig{25%{transform:rotate(-12deg)}55%{transform:rotate(9deg)}80%{transform:rotate(-3deg)}}
@@ -123,43 +123,55 @@ body.dark #home{display:none}
 </g>
 
 <g id="bird">
-  <g class="lit" stroke="#16100b" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
-    <!-- thin legs, three toes; one brass -->
-    <path d="M194 572v40M182 620l12-8l2 10M194 612l12 6" fill="none" stroke-width="5"/>
-    <path d="M218 572v40M208 620l10-8l12 6" fill="none" stroke="#c49440" stroke-width="7"/>
-    <path d="M218 572v40M208 620l10-8l12 6" fill="none" stroke="#16100b" stroke-width="2"/>
-    <!-- right wing flap -->
-    <path d="M228 520l42 30l-38 4z" fill="#4a453f"/>
-    <!-- bell body -->
-    <path d="M190 506h34q8 34 18 64q-36 10-70 0q10-30 18-64z" fill="#4a453f"/>
-    <!-- collar scarf -->
-    <path d="M184 506h46v12h-46z" fill="#8a2420"/>
-    <path id="scarf" d="M224 514q22 18 22 50l-11 2q0-30-17-46z" fill="#8a2420"/>
+  <g class="lit" stroke="#2b1a10" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <!-- legs: brass-grey peg and a clawed foot -->
+    <path d="M180 592h18l-8 28z" fill="#9c9888"/>
+    <path d="M182 600h14M185 608h9" fill="none" stroke-width="2"/>
+    <path d="M222 594l4 18" fill="none" stroke="#2b1a10" stroke-width="8"/><path d="M222 594l4 18" fill="none" stroke="#9b7a5a" stroke-width="4"/>
+    <path d="M226 612l-18 6M226 612l2 9M226 612l18 4" fill="none" stroke-width="4"/>
+    <!-- wings out to the sides -->
+    <path d="M232 536q34 14 58 40q-14 6-30 2q-8 6-18 2q-10-14-14-30z" fill="#8a5a34"/>
+    <path d="M250 560q12 6 20 14M244 566q8 6 12 12" fill="none" stroke-width="2"/>
+    <!-- round little body -->
+    <ellipse cx="206" cy="552" rx="42" ry="50" fill="#8a5a34"/>
+    <ellipse cx="206" cy="562" rx="28" ry="38" fill="#dcc59c" stroke="none"/>
+    <path d="M190 560q3 4 6 0" stroke="#6b4226" stroke-width="2" fill="none"/><path d="M210 570q3 4 6 0" stroke="#6b4226" stroke-width="2" fill="none"/><path d="M198 582q3 4 6 0" stroke="#6b4226" stroke-width="2" fill="none"/><path d="M218 588q3 4 6 0" stroke="#6b4226" stroke-width="2" fill="none"/><path d="M186 594q3 4 6 0" stroke="#6b4226" stroke-width="2" fill="none"/><path d="M206 600q3 4 6 0" stroke="#6b4226" stroke-width="2" fill="none"/><path d="M226 566q3 4 6 0" stroke="#6b4226" stroke-width="2" fill="none"/>
   </g>
-  <g id="tilt"><g id="sway">
-  <g class="lit" stroke="#16100b" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
-    <!-- long swept ear feathers -->
-    <g class="tuft" id="tL" fill="none"><path d="M110 322Q84 280 52 244M102 328Q74 296 34 274" stroke-width="12"/><path d="M110 322Q84 280 52 244M102 328Q74 296 34 274" stroke="#4a453f" stroke-width="5"/></g>
-    <g class="tuft" id="tR" fill="none"><path d="M296 322Q322 280 354 244M304 328Q332 296 372 274" stroke-width="12"/><path d="M296 322Q322 280 354 244M304 328Q332 296 372 274" stroke="#4a453f" stroke-width="5"/></g>
-    <!-- boxy head -->
-    <path d="M96 318h214q16 0 18 18q6 80-6 140q-8 34-50 36h-134q-42-2-50-36q-12-60-6-140q2-18 14-18z" fill="#4a453f"/>
-    <!-- flat leather cap -->
-    <path d="M86 336q0-30 30-30h174q30 0 30 30v14h-234z" fill="#6b4226"/>
-    <!-- brass goggle rims -->
-    <path d="M77 414a64 70 0 1 0 128 0a64 70 0 1 0-128 0zM201 414a64 70 0 1 0 128 0a64 70 0 1 0-128 0z" fill="#c49440"/>
+  <g id="tilt"><g id="sway"><g transform="translate(205 474) scale(.86) translate(-205 -516)">
+  <g class="lit" stroke="#2b1a10" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <g class="tuft" id="tL" fill="none" stroke-linecap="round"><path d="M120 300C92 272 66 242 42 204" stroke="#2b1a10" stroke-width="12"/><path d="M86 262C78 248 76 236 80 222" stroke="#2b1a10" stroke-width="9"/><path d="M62 236C50 232 40 236 30 244" stroke="#2b1a10" stroke-width="9"/><path d="M100 282C98 268 102 258 108 248" stroke="#2b1a10" stroke-width="9"/><path d="M120 300C92 272 66 242 42 204" stroke="#8a5a34" stroke-width="6.5"/><path d="M86 262C78 248 76 236 80 222" stroke="#8a5a34" stroke-width="4"/><path d="M62 236C50 232 40 236 30 244" stroke="#8a5a34" stroke-width="4"/><path d="M100 282C98 268 102 258 108 248" stroke="#8a5a34" stroke-width="4"/></g><g class="tuft" id="t R" fill="none" stroke-linecap="round"><path d="M 290 300 C 318 272 344 242 368 204" stroke="#2b1a10" stroke-width="12"/><path d="M 324 262 C 332 248 334 236 330 222" stroke="#2b1a10" stroke-width="9"/><path d="M 348 236 C 360 232 370 236 380 244" stroke="#2b1a10" stroke-width="9"/><path d="M 310 282 C 312 268 308 258 302 248" stroke="#2b1a10" stroke-width="9"/><path d="M 290 300 C 318 272 344 242 368 204" stroke="#8a5a34" stroke-width="6.5"/><path d="M 324 262 C 332 248 334 236 330 222" stroke="#8a5a34" stroke-width="4"/><path d="M 348 236 C 360 232 370 236 380 244" stroke="#8a5a34" stroke-width="4"/><path d="M 310 282 C 312 268 308 258 302 248" stroke="#8a5a34" stroke-width="4"/></g>
+    <!-- big flat-topped feathery head -->
+    <path d="M100 300C104 270 140 256 180 254l14-10l8 9l10-8l6 10C266 256 302 270 308 300C322 350 328 420 316 462C302 500 258 516 204 516C150 516 106 500 92 462C80 420 86 350 100 300z" fill="#8a5a34"/>
+    <ellipse cx="176" cy="286" rx="4" ry="2.8" fill="#6b4226" opacity=".55"/><ellipse cx="196" cy="276" rx="3" ry="2.1" fill="#6b4226" opacity=".55"/><ellipse cx="220" cy="282" rx="4.5" ry="3.1" fill="#6b4226" opacity=".55"/><ellipse cx="240" cy="292" rx="3" ry="2.1" fill="#6b4226" opacity=".55"/><ellipse cx="205" cy="300" rx="3.5" ry="2.4" fill="#6b4226" opacity=".55"/><ellipse cx="160" cy="300" rx="3" ry="2.1" fill="#6b4226" opacity=".55"/><ellipse cx="250" cy="306" rx="3.5" ry="2.4" fill="#6b4226" opacity=".55"/><ellipse cx="188" cy="312" rx="3" ry="2.1" fill="#6b4226" opacity=".55"/><ellipse cx="226" cy="312" rx="3" ry="2.1" fill="#6b4226" opacity=".55"/>
+    <path d="M204 330l-8 30l8 70l8-70z" fill="#6b4226" stroke="none"/>
+    <path d="M96 470q-6 10 2 16M312 470q6 10-2 16M120 492q0 8 8 12M290 492q0 8-8 12" fill="none" stroke-width="2.5"/>
+    <!-- pale eye patches -->
+    <ellipse cx="152" cy="398" rx="58" ry="72" fill="#e9d6b0" stroke="none"/>
+    <ellipse cx="258" cy="398" rx="58" ry="72" fill="#e9d6b0" stroke="none"/>
   </g>
   <g id="mainEyes"></g>
-  <!-- beak with a brass strap -->
-  <g class="lit" stroke="#16100b" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
-    <path d="M186 474q17-8 34 0q2 26-17 40q-19-14-17-40z" fill="#e0a23a"/>
-    <path d="M185 476q18-8 36 0v9q-18-7-36 0z" fill="#c49440" stroke-width="3.5"/>
+  <g class="lit" stroke="#2b1a10" stroke-linejoin="round" stroke-linecap="round" fill="none">
+    <!-- heavy brows forming the V -->
+    <path d="M104 336C134 314 178 318 202 352" stroke-width="7"/>
+    <path d="M306 336C276 314 232 318 208 352" stroke-width="7"/>
+    <!-- red knitted scarf -->
+    <path d="M160 506q46 20 92 0l2 22q-48 22-96 0z" fill="#c4522f" stroke-width="3.5"/>
+    <path d="M162 516q44 18 88 0" stroke="#8e3318" stroke-width="2"/>
+    <path id="scarf" d="M232 522q24 30 28 72l-18 4q-2-40-22-70z" fill="#c4522f" stroke-width="3.5"/>
+    <path d="M242 594l1 10M248 592l1 10M254 591l2 10" stroke="#8e3318" stroke-width="2"/>
+    <path d="M236 540l10-4M240 556l10-4M244 572l10-4" stroke="#8e3318" stroke-width="1.8"/>
+    <!-- cone beak, grey metal with ridges -->
+    <path d="M166 446C180 422 228 422 242 446C236 474 222 502 204 530C186 502 172 474 166 446z" fill="#a7a395" stroke-width="3.5"/>
+    <path d="M168 452C186 440 222 440 240 452" stroke-width="3"/>
+    <path d="M178 470q26-8 52 0M186 490q18-6 36 0M194 508q10-4 20 0" stroke="#6d6a5e" stroke-width="2"/>
+    <path d="M212 460q4 24-6 56" stroke="#e8e4d6" stroke-width="3"/>
   </g>
-  </g></g>
-  <!-- left wing: brass flap with a telescopic arm -->
-  <g id="wL" class="lit" data-say="wing" transform="translate(188 520)" stroke="#16100b" stroke-width="3.5" stroke-linejoin="round">
+  </g></g></g>
+  <!-- left wing, with a telescopic brass arm folded inside -->
+  <g id="wL" class="lit" data-say="wing" transform="translate(176 538)" stroke="#2b1a10" stroke-width="3.5" stroke-linejoin="round">
     <g id="rod"><rect id="r1" x="-5" y="0" width="10" height="0" fill="#c49440"/><rect id="r2" x="-4" y="0" width="8" height="0" fill="#a8602e"/><rect id="r3" x="-3" y="0" width="6" height="0" fill="#c49440"/><path id="claw" d="M0 0l-7 9m7-9l7 9" stroke-width="4" stroke-linecap="round" fill="none" opacity="0"/></g>
-    <path d="M0 0l-42 30l38 4z" fill="#c49440" stroke-width="5"/>
-    <circle r="5" fill="#ecc97e"/>
+    <path d="M4 -2q-34 14-58 40q14 6 30 2q8 6 18 2q10-14 14-30z" fill="#8a5a34"/>
+    <path d="M-14 22q-12 6-20 14M-8 28q-8 6-12 12" fill="none" stroke-width="2"/>
   </g>
 </g>
 </svg>
@@ -173,17 +185,17 @@ body.dark #home{display:none}
 const $=id=>document.getElementById(id);
 const svg=$('s'),say=$('say'),hint=$('hint'),plate=$('plate'),bird=$('bird'),wL=$('wL'),lever=$('lever'),clack=$('clack'),claw=$('claw'),rs=[$('r1'),$('r2'),$('r3')];
 let stage='dark',run=0,darkLoop,hintT,tgt=null,forced=null,lastMove=0,held=false;
-const SH={x:188,y:520};
+const SH={x:176,y:538};
 const E=[
- {x:141,y:414,rx:54,ry:60,l:.3,c:'#d08c2a',d:'#6a3f12'},
- {x:265,y:414,rx:54,ry:60,l:.3,c:'#d08c2a',d:'#6a3f12'}
+ {x:152,y:400,rx:48,ry:60,l:.06},
+ {x:258,y:400,rx:48,ry:60,l:.06}
 ];
-E.forEach(e=>{e.ix=12;e.iy=17});
+E.forEach(e=>{e.ix=8;e.iy=14});
 const eyeSvg=(e,i)=>{const {rx,ry}=e;
- return `<g class="eye" data-i="${i}" transform="translate(${e.x} ${e.y})"><g class="ein"><clipPath id="c${i}"><ellipse rx="${rx}" ry="${ry}"/></clipPath><g clip-path="url(#c${i})"><ellipse rx="${rx}" ry="${ry}" fill="#f4ecdc"/>
- <g class="pup"><ellipse rx="${e.ix}" ry="${e.iy}" fill="${e.c}" stroke="#16100b" stroke-width="3"/><ellipse rx="6" ry="10" fill="#110b07"/><circle cx="-3" cy="-6" r="2.6" fill="#fff"/></g>
- <rect class="lid" x="${-rx-4}" y="${-ry}" width="${2*rx+8}" height="${2*ry}" fill="#4a453f" stroke="#16100b" stroke-width="5" vector-effect="non-scaling-stroke" style="--l:${e.l}"/></g>
- <ellipse rx="${rx}" ry="${ry}" fill="none" stroke="#16100b" stroke-width="5"/><ellipse rx="${rx+14}" ry="${ry+14}" fill="transparent"/></g></g>`};
+ return `<g class="eye" data-i="${i}" transform="translate(${e.x} ${e.y})"><g class="ein"><clipPath id="c${i}"><ellipse rx="${rx}" ry="${ry}"/></clipPath><g clip-path="url(#c${i})"><ellipse rx="${rx}" ry="${ry}" fill="#fbf4e4"/><ellipse cx="${-rx*.25}" cy="${-ry*.3}" rx="${rx*.6}" ry="${ry*.55}" fill="#fffaf0"/>
+ <g class="pup"><ellipse rx="${e.ix}" ry="${e.iy}" fill="#120b06"/><ellipse cx="-2.5" cy="-7" rx="2.6" ry="4.2" fill="#fff"/></g>
+ <rect class="lid" x="${-rx-4}" y="${-ry}" width="${2*rx+8}" height="${2*ry}" fill="#8a5a34" stroke="#2b1a10" stroke-width="4" vector-effect="non-scaling-stroke" style="--l:${e.l}"/></g>
+ <ellipse rx="${rx}" ry="${ry}" fill="none" stroke="#2b1a10" stroke-width="3.5"/><ellipse rx="${rx+14}" ry="${ry+14}" fill="transparent"/></g></g>`};
 $('mainEyes').innerHTML=E.map(eyeSvg).join('');
 document.querySelectorAll('.eye').forEach(g=>{const e=E[g.dataset.i];e.g=g;e.pup=g.querySelector('.pup');e.lid=g.querySelector('.lid')});
 
@@ -191,12 +203,12 @@ document.querySelectorAll('.eye').forEach(g=>{const e=E[g.dataset.i];e.g=g;e.pup
 // speech
 let sayT;
 function talk(t,loud){say.textContent=t;say.classList.toggle('loud',!!loud);place();say.classList.add('on');clearTimeout(sayT);sayT=setTimeout(()=>say.classList.remove('on'),2600)}
-function place(){const p=svg.createSVGPoint();p.x=203;p.y=226;const q=p.matrixTransform(svg.getScreenCTM());say.style.left=q.x+'px';say.style.top=Math.max(q.y,say.offsetHeight+64)+'px'}
+function place(){const p=svg.createSVGPoint();p.x=205;p.y=196;const q=p.matrixTransform(svg.getScreenCTM());say.style.left=q.x+'px';say.style.top=Math.max(q.y,say.offsetHeight+64)+'px'}
 addEventListener('resize',place);
 
 // looking: iris travels right out to the rim of the oval
 const tilt=$('tilt'),head=$('tilt');
-function look(px,py){tilt.style.transform=`rotate(${Math.max(-7,Math.min(7,(px-203)/24)).toFixed(1)}deg)`;for(const e of E){const dx=px-e.x,dy=py-e.y,d=Math.hypot(dx,dy)||1,s=Math.min(1,d/90),mx=e.rx-e.ix-5,my=e.ry-e.iy-5;const uy=dy/d*s;e.lid.style.setProperty('--l',(e.l*(uy<0?1+uy*.85:1)).toFixed(3));e.pup.setAttribute('transform',`translate(${(dx/d*mx*s).toFixed(1)} ${(dy/d*my*s).toFixed(1)})`)}}
+function look(px,py){tilt.style.transform=`rotate(${Math.max(-7,Math.min(7,(px-203)/24)).toFixed(1)}deg)`;for(const e of E){const ex=205+.86*(e.x-205),ey=474+.86*(e.y-516),dx=px-ex,dy=py-ey,d=Math.hypot(dx,dy)||1,s=Math.min(1,d/90),mx=e.rx-e.ix-5,my=e.ry-e.iy-5;const uy=dy/d*s;e.lid.style.setProperty('--l',(e.l*(uy<0?1+uy*.85:1)).toFixed(3));e.pup.setAttribute('transform',`translate(${(dx/d*mx*s).toFixed(1)} ${(dy/d*my*s).toFixed(1)})`)}}
 function toSvg(ev){const p=svg.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())}
 const follow=ev=>{tgt=toSvg(ev);lastMove=Date.now();if(!forced)look(tgt.x,tgt.y)};
 svg.addEventListener('pointermove',follow);
