@@ -277,11 +277,7 @@ addEventListener('pageshow', syncWall);
   setHands(); setInterval(setHands, 1000);
 }
 const setOv = $('setOv');
-function syncSettings() {
-  const on = store.get('theend.kids', false) === true, k = $('setKids');
-  k.setAttribute('aria-pressed', on); k.querySelector('b').textContent = on ? 'ON' : 'OFF';
-  $('setInstall').hidden = !!standaloneApp;
-}
+function syncSettings() {}
 const standaloneApp = matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 function openSettings() { syncSettings(); setOv.hidden = false; }
 const closeSettings = () => { setOv.hidden = true; };
@@ -293,14 +289,8 @@ $('setShare').onclick = async () => {
   try { if (navigator.share) { await navigator.share(data); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(data.url); talk('Link copied. Send it to a friend.'); } catch (_) { talk(data.url); }
 };
-$('setKids').onclick = () => {
-  const on = !(store.get('theend.kids', false) === true); store.set('theend.kids', on); syncWall(); syncSettings();
-  if (on) { talk('Extra protection turned on!', 1); hop(6); wiggle(); } else talk('Extra protection off. Brave.');
-};
-$('setInstall').onclick = () => { closeSettings(); $('install').click(); };
 // reload, skipping any cached copy so the newest version arrives
 $('setReload').onclick = () => { location.replace(location.pathname + '?r=' + Date.now()); };
-$('setIntro').onclick = () => { closeSettings(); start(); talk('…oh. Not again.'); };
 
 const idle = ['Hey! Watch it.', 'Mind the eyes. They’re the only originals.', 'Steady on.', 'Twelve campaigns. Thirteen hangovers.', 'Do you mind? I was brooding.', 'I see you. Both of you. Wait…'];
 let n = 0;
