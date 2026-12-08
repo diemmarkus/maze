@@ -89,16 +89,16 @@ function engineOn(on) {
 function engineSputter(k) { if (engine) { engine.o.frequency.value = 58 * (.75 + .25 * k) + (Math.random() < .2 ? -20 : 0); } }
 
 // ---------- input: joystick wherever the left thumb lands, tap on the right to shoot ----------
-const JR = 30;   // small ring: a short thumb move already gives full speed
+const JR = 42;   // a wide ring for fine steering; the fast plane keeps it responsive
 const joy = { id: null, ox: 0, oy: 0, x: 0, y: 0 };
 let inX = 0, inY = 0, usedMove = false, usedShoot = false;
 const toLocal = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; };
 function readJoy() {
   if (joy.id === null) { inX = inY = 0; return; }
   let dx = joy.x - joy.ox, dy = joy.y - joy.oy; const d = Math.hypot(dx, dy);
-  if (d < 2.5) { inX = inY = 0; return; }
+  if (d < 2) { inX = inY = 0; return; }
   if (d > JR) { joy.ox = joy.x - dx / d * JR; joy.oy = joy.y - dy / d * JR; }  // ring follows a finger that went too far, so turning round is instant
-  const m = Math.pow(Math.min(1, (d - 2.5) / (JR - 2.5)), .55);          // quick ramp: small moves already move a lot
+  const m = Math.pow(Math.min(1, (d - 2) / (JR - 2)), .85);              // nearly linear: small moves = slow, precise drift
   inX = dx / d * m; inY = dy / d * m; usedMove = true;
 }
 addEventListener('pointerdown', e => {
