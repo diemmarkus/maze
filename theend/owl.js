@@ -226,7 +226,7 @@ async function explode() {
   boom.replaceChildren();
   if (id !== run) return;
   valveOpen = false; valveTo = Math.round(valveTo / 360) * 360;
-  start(); talk('…well. That was the last bulb.');
+  start(); talk('Thanks for nothing.');
 }
 
 const idle = ['Hey! Watch it.', 'Mind the eyes. They’re the only originals.', 'Steady on.', 'Twelve campaigns. Thirteen hangovers.', 'Do you mind? I was brooding.', 'I see you. Both of you. Wait…'];
