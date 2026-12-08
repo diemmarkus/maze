@@ -9,6 +9,25 @@ const lever = $('lever'), clack = $('clack'), arm = $('arm'), r = [$('r1'), $('r
 const needle = $('needle'), steamG = $('steamG'), valve = $('valve'), bulb = $('bulb'), stub = $('stub'), light = $('light'), boom = $('boom'), flash = $('flash');
 const NS = 'http://www.w3.org/2000/svg';
 const steam = Array.from({ length: 9 }, () => { const c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', 150); c.setAttribute('cy', 92); steamG.appendChild(c); return c; });
+const sparkG = document.createElementNS(NS, 'g'); sparkG.setAttribute('pointer-events', 'none'); svg.appendChild(sparkG);
+let sparks = [], fizzleUntil = 0;
+function spark(x, y, vx, vy, life = 1) {
+  const el = document.createElementNS(NS, 'line'); el.setAttribute('stroke-linecap', 'round');
+  sparkG.appendChild(el); sparks.push({ el, x, y, vx, vy, life, max: life, bounced: 0 });
+}
+function stepSparks() {
+  if (performance.now() < fizzleUntil && Math.random() < .35) spark(198 + Math.random() * 6, 50, (Math.random() - .5) * 3, Math.random() * 1.5, .7 + Math.random() * .6);
+  sparks = sparks.filter(p => {
+    const px = p.x, py = p.y;
+    p.vy += .22; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.life -= .011;
+    if (p.y > 616 && p.vy > 0 && p.bounced < 2) { p.y = 616; p.vy *= -.35; p.vx *= .6; p.bounced++; }
+    const a = Math.max(0, p.life / p.max), hot = a > .6 ? '#fff1b8' : a > .3 ? '#ffc04a' : '#ff7a2a';
+    p.el.setAttribute('x1', px.toFixed(1)); p.el.setAttribute('y1', py.toFixed(1)); p.el.setAttribute('x2', (p.x + p.vx * .6).toFixed(1)); p.el.setAttribute('y2', (p.y + p.vy * .6).toFixed(1));
+    p.el.setAttribute('stroke', hot); p.el.setAttribute('stroke-width', (1 + a * 2).toFixed(1)); p.el.setAttribute('opacity', Math.min(1, a * 1.4).toFixed(2));
+    if (p.life <= 0) { p.el.remove(); return false; }
+    return true;
+  });
+}
 let valveOpen = false, valveAng = 0, valveTo = 0, steamRate = 1, steamPhase = 0, gauge = 42, quake = 0, bulbSwing = 0, bulbSwingV = 0;
 
 // owl placement in the room (owl art is drawn in a 600×720 box, feet at y≈632)
@@ -108,6 +127,7 @@ function frame(now) {
   bulb.setAttribute('transform', `rotate(${bulbSwing.toFixed(2)} 200 30)`);
   quake *= .9; svg.style.transform = quake > .3 ? `translate(${((Math.random() - .5) * quake).toFixed(1)}px,${((Math.random() - .5) * quake).toFixed(1)}px)` : '';
 
+  stepSparks();
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
@@ -185,6 +205,8 @@ async function explode() {
     else { el.setAttribute('r', 10); el.setAttribute('fill', '#6b625a'); }
     boom.appendChild(el); parts.push({ el, kind, x: 200, y: 58, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (kind === 'smoke' ? 1 : 2), rot: Math.random() * 360, vr: (Math.random() - .5) * 30, life: 1 });
   }
+  for (let i = 0; i < 70; i++) { const a = Math.random() * Math.PI * 2, v = 3 + Math.random() * 10; spark(200, 58, Math.cos(a) * v, Math.sin(a) * v - 3, 1.4 + Math.random() * 1.6); }
+  fizzleUntil = performance.now() + 4500; // the broken socket keeps fizzling in the dark
   const ring = document.createElementNS(NS, 'circle'); ring.setAttribute('cx', 200); ring.setAttribute('cy', 58); ring.setAttribute('fill', 'none'); ring.setAttribute('stroke', '#ffd27a'); boom.appendChild(ring);
   lidBase.L = lidBase.R = 0; S.brow.t = -16; hop(10); shake = 6; S.wingL.s += 14; S.wingR.s -= 14;
   talk('WHOA!', 1);
