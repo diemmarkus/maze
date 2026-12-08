@@ -200,16 +200,41 @@ body.dark #install{display:none}
   <path d="M133 648a6 3 0 0 1 6-1.5" stroke="#fff" stroke-width="1.2" fill="none" opacity=".7"/>
 </g>
 
-<!-- knife switch: tap it when the light is on to switch it off -->
+<!-- steampunk knife switch: tap it when the light is on to switch it off -->
 <g class="lit" id="sw" style="cursor:pointer">
-  <rect x="-6" y="366" width="72" height="124" fill="transparent"/>
-  <rect x="8" y="380" width="44" height="96" rx="3" fill="#e2d8c4" stroke="#3a2a1a" stroke-width="2"/>
-  <rect x="11" y="383" width="38" height="4" fill="#fff8e8"/>
-  <g fill="#b8893a"><rect x="24" y="388" width="12" height="10"/><rect x="24" y="458" width="12" height="10"/></g>
-  <circle cx="30" cy="428" r="4" fill="#b8893a"/>
-  <g id="lever"><rect x="27" y="428" width="6" height="40" fill="#9a4f2c"/><rect x="20" y="466" width="20" height="9" rx="4" fill="#1c140e"/></g>
-  <circle cx="44" cy="388" r="3" fill="#ff4a2a"/>
-  <text id="clack" x="58" y="392" font-family="Cinzel" font-weight="800" font-size="15" fill="#ffd27a" opacity="0">CLACK</text>
+  <rect x="-6" y="360" width="76" height="132" fill="transparent"/>
+  <!-- copper conduit carrying the wire up to the ceiling pipe -->
+  <path d="M30 112V372" stroke="#7a3d1f" stroke-width="7"/><path d="M28.5 112V372" stroke="#c87a4a" stroke-width="2"/>
+  <g fill="#b8893a" stroke="#3a2610" stroke-width="1"><rect x="24" y="190" width="12" height="7" rx="1.5"/><rect x="24" y="290" width="12" height="7" rx="1.5"/></g>
+  <!-- wooden backboard -->
+  <rect x="3" y="370" width="54" height="114" rx="7" fill="#4a2e1a" stroke="#1c120a" stroke-width="2"/>
+  <path d="M8 386q4 30 0 60M52 392q-4 26 0 56" stroke="#3a2212" stroke-width="1.5" fill="none"/>
+  <!-- brass face plate -->
+  <rect x="9" y="377" width="42" height="100" rx="4" fill="#b8893a" stroke="#3a2610" stroke-width="1.5"/>
+  <rect x="11" y="379" width="38" height="3" rx="1.5" fill="#e7c27a"/>
+  <rect x="11" y="472" width="38" height="3" rx="1.5" fill="#7d5a22"/>
+  <g fill="#e7c27a" stroke="#5e3f15" stroke-width=".8"><circle cx="13.5" cy="386" r="2"/><circle cx="46.5" cy="386" r="2"/><circle cx="13.5" cy="468" r="2"/><circle cx="46.5" cy="468" r="2"/></g>
+  <!-- porcelain insulators with copper contact jaws -->
+  <rect x="20" y="384" width="20" height="9" rx="2" fill="#efe6d2" stroke="#3a2610" stroke-width="1"/>
+  <g fill="#c87a3e" stroke="#3a2610" stroke-width=".8"><rect x="23" y="392" width="3" height="12"/><rect x="34" y="392" width="3" height="12"/></g>
+  <rect x="20" y="465" width="20" height="7" rx="2" fill="#efe6d2" stroke="#3a2610" stroke-width="1"/>
+  <text x="15" y="414" font-family="Cinzel" font-weight="800" font-size="6" fill="#5e3f15">ON</text>
+  <text x="13" y="452" font-family="Cinzel" font-weight="800" font-size="6" fill="#5e3f15">OFF</text>
+  <!-- lever: twin copper blades, crossbar and a black wooden knob -->
+  <g id="lever">
+    <rect x="24" y="428" width="3" height="36" fill="#c87a3e" stroke="#3a2610" stroke-width=".8"/>
+    <rect x="33" y="428" width="3" height="36" fill="#c87a3e" stroke="#3a2610" stroke-width=".8"/>
+    <rect x="22" y="456" width="16" height="4" rx="1" fill="#b8893a" stroke="#3a2610" stroke-width=".8"/>
+    <rect x="28" y="459" width="4" height="6" fill="#b8893a"/>
+    <ellipse cx="30" cy="470" rx="9" ry="6" fill="#1c140e"/><ellipse cx="27" cy="468" rx="3" ry="1.6" fill="#5a4a3a"/>
+  </g>
+  <!-- brass pivot hub -->
+  <circle cx="30" cy="428" r="6" fill="#e7c27a" stroke="#3a2610" stroke-width="1.2"/>
+  <path d="M27 428h6" stroke="#5e3f15" stroke-width="1.2"/>
+  <!-- caged red pilot lamp -->
+  <circle cx="45" cy="402" r="4" fill="#ff4a2a"/>
+  <path d="M41 402a4 4 0 0 1 8 0M45 398v8M41.5 404h7" stroke="#5e3f15" stroke-width="1" fill="none"/>
+  <text id="clack" x="62" y="392" font-family="Cinzel" font-weight="800" font-size="15" fill="#ffd27a" opacity="0">CLACK</text>
 </g>
 
 
@@ -335,6 +360,6 @@ body.dark #install{display:none}
 <button id="install" type="button" hidden>App installieren</button>
 <div id="calOv" hidden><div class="sheet"><div class="rings"><i></i><i></i><i></i><i></i></div><div class="head">LEVEL<button id="calX" aria-label="close">×</button></div><div id="days"></div></div></div>
 <a id="plate" href="fly/"><b>THE END</b></a>
-<script src="owl.js?v=20261208-2106"></script>
+<script src="owl.js?v=20261208-2210"></script>
 </body>
 </html>
