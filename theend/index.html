@@ -40,8 +40,8 @@ body.dark .lidf{fill:#060506}
 body.dark #say{background:none;border:0;box-shadow:none;color:#cfc6b4}
 #hint{position:fixed;left:0;right:0;bottom:max(24px,env(safe-area-inset-bottom));text-align:center;color:#5d564c;font-style:italic;opacity:0;transition:opacity .6s;pointer-events:none}
 #hint.on{opacity:1}
-#plate{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);padding:8px 26px 9px;background:#a77a33;border:2px solid #2b1c0e;border-radius:4px;box-shadow:inset 0 2px 0 #e7c27a,inset 0 -3px 0 #6e4c1a,0 8px 20px rgba(0,0,0,.5);text-align:center;color:#2b1c0e;display:none;white-space:nowrap;text-decoration:none;cursor:pointer}
-#plate b{display:block;font:800 32px/1 Cinzel,serif;letter-spacing:.14em}
+#plate{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);padding:12px 40px 13px;display:none;white-space:nowrap;text-decoration:none;cursor:pointer;color:#4a2f08;border-radius:16px;border:2px solid #4a300c;background:radial-gradient(circle at 12px 12px,#fbe9a8 0 2px,#7a5416 2.5px 4px,transparent 4.5px),radial-gradient(circle at calc(100% - 12px) 12px,#fbe9a8 0 2px,#7a5416 2.5px 4px,transparent 4.5px),radial-gradient(circle at 12px calc(100% - 12px),#fbe9a8 0 2px,#7a5416 2.5px 4px,transparent 4.5px),radial-gradient(circle at calc(100% - 12px) calc(100% - 12px),#fbe9a8 0 2px,#7a5416 2.5px 4px,transparent 4.5px),linear-gradient(165deg,#fbe39a 0%,#e2b54e 30%,#b8862a 55%,#e9c15e 75%,#9c6c1c 100%);box-shadow:inset 0 0 0 4px #f2cf72,inset 0 0 0 6px #8a5f18,inset 0 2px 0 7px #f8e09a,0 10px 24px rgba(0,0,0,.55),0 0 18px rgba(255,200,90,.25)}
+#plate b{display:block;font:800 32px/1 Cinzel,serif;letter-spacing:.16em;color:#5a3a0a;text-shadow:0 1px 0 #fff1bf,0 -1px 0 #7a5416}
 #plate small{font-size:15px;font-style:italic}
 body.dark #install{position:fixed;right:12px;top:max(10px,env(safe-area-inset-top));min-height:44px;padding:6px 16px;background:#1c140e;color:#e3c98e;border:1.5px solid #8a6224;border-radius:3px;font:italic 18px 'IM Fell English',serif;cursor:pointer}
 body.dark #install{display:none}
@@ -174,12 +174,11 @@ body.dark #install{display:none}
   <g id="calGrid"></g>
   <path d="M300 226l-14 14h14z" fill="#cdbf9f" stroke="#3a2a1a" stroke-width="1.2"/>
 </g>
-<!-- old leather flying helmet on a hook: kids mode (extra protection) -->
-<g id="kidhelm" class="lit">
-  <rect x="18" y="136" width="90" height="118" fill="transparent"/>
+<!-- old leather flying helmet, dropped on the floor over the empty bottle: kids mode (extra protection) -->
+<g id="kidhelm" class="lit" transform="translate(22 398) rotate(-14 62 214)">
+  <rect x="18" y="160" width="90" height="96" fill="transparent"/>
+  <ellipse cx="62" cy="254" rx="40" ry="6" fill="#0d0907" opacity=".5"/>
   <circle id="helmGlow" cx="62" cy="204" r="52" fill="url(#helmGlowG)"/>
-  <path d="M62 146L48 172M62 146L76 172" stroke="#2b1c0e" stroke-width="2" fill="none"/>
-  <circle cx="62" cy="145" r="4" fill="#b8893a" stroke="#2b1c0e" stroke-width="1.2"/>
   <g stroke="#1c120a" stroke-width="2" stroke-linejoin="round">
     <path class="hl" d="M30 204C30 176 44 166 62 166C80 166 94 176 94 204L94 216C94 226 88 234 82 236L79 214L45 214L42 236C36 234 30 226 30 216Z"/>
     <path class="hl2" d="M38 196C40 180 50 172 62 171C52 176 44 186 42 198Z" stroke="none"/>
@@ -328,6 +327,6 @@ body.dark #install{display:none}
 <button id="install" type="button" hidden>App installieren</button>
 <div id="calOv" hidden><div class="sheet"><div class="rings"><i></i><i></i><i></i><i></i></div><div class="head">LEVEL<button id="calX" aria-label="close">×</button></div><div id="days"></div></div></div>
 <a id="plate" href="fly/"><b>THE END</b></a>
-<script src="owl.js?v=20261208-2110"></script>
+<script src="owl.js?v=20261208-2100"></script>
 </body>
 </html>
