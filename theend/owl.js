@@ -145,6 +145,7 @@ function frame(now) {
 
   stepSparks();
   stepGlass();
+  stepEngine(t);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
@@ -167,7 +168,7 @@ addEventListener('pointercancel', () => { held = false; });
 setInterval(() => { if (!held && target && performance.now() - lastMove > 2600) target = null; }, 500);
 
 // ---------- language: German / English (shared with Jonas' other games) ----------
-const DE = {"Hello?": "Hallo?","Hi there…": "Hallöchen…","Is someone there?": "Ist da jemand?","Ouch! That hurt!": "Autsch! Das tat weh!","Phew…": "Puh…","Hang on. The switch…": "Moment. Der Schalter…","Ah. That’s better.": "Ah. Schon besser.","Forgive the state of me. Long war. Longer parties.": "Verzeih meinen Zustand. Langer Krieg. Noch längere Feiern.","Pop. Lucky you – the gas went out the window.": "Plopp. Glück gehabt – das Gas ist durchs Fenster raus.","Pop. That was my last bulb.": "Plopp. Das war meine letzte Birne.","WHOA!": "WOAH!","Thanks for nothing.": "Danke für nichts.","Careful. That’s old glass.": "Vorsicht. Das ist altes Glas.","Don’t you dare.": "Wag es ja nicht.","Hey. Hands off the window.": "He. Finger weg vom Fenster.","It’s holding… barely.": "Hält noch… gerade so.","Stop knocking.": "Hör auf zu klopfen.","That one’s tougher than it looks.": "Die ist zäher, als sie aussieht.","Oh, wonderful. Now there’s a draught.": "Na wunderbar. Jetzt zieht’s.","There goes another one.": "Da geht die nächste.","I’m sending you the bill.": "Die Rechnung schick ich dir.","Who taught you manners?": "Wer hat dir Manieren beigebracht?","Fine. Smash it all. See if I care.": "Schön. Hau alles kaputt. Ist mir doch egal.","Link copied. Send it to a friend.": "Link kopiert. Schick ihn einem Freund.","…oh. Not again.": "…oh. Nicht schon wieder.","Easy on the pressure, friend…": "Langsam mit dem Druck, Freundchen…","Thank you.": "Danke.","It’s already broken. Happy now?": "Die ist schon kaputt. Zufrieden?","Ah, the old clock. Settings.": "Ah, die alte Uhr. Einstellungen.","The flight calendar. Pick a day.": "Der Flugkalender. Such dir einen Tag aus.","Extra protection turned on!": "Extra-Schutz eingeschaltet!","Extra protection off. Brave.": "Extra-Schutz aus. Mutig.","Again?! Seriously?": "Schon wieder?! Im Ernst?","Hey! Watch it.": "He! Pass doch auf.","Mind the eyes. They’re the only originals.": "Vorsicht, die Augen. Die sind noch original.","Steady on.": "Immer langsam.","Twelve campaigns. Thirteen hangovers.": "Zwölf Feldzüge. Dreizehn Kater.","Do you mind? I was brooding.": "Darf ich bitten? Ich hab gerade gegrübelt.","I see you. Both of you. Wait…": "Ich seh dich. Euch beide. Moment…","As an app: Share ⬆︎ → “Add to Home Screen”": "Als App: Teilen ⬆︎ → „Zum Home-Bildschirm“","As an app: browser menu ⋮ → “Install app”": "Als App: Browser-Menü ⋮ → „App installieren“","Back in one piece!": "Heil zurück!","Still flying, then.": "Fliegst also noch.","Nice landing. Mostly.": "Schöne Landung. Größtenteils."};
+const DE = {"Hello?": "Hallo?","Hi there…": "Hallöchen…","Is someone there?": "Ist da jemand?","Ouch! That hurt!": "Autsch! Das tat weh!","Phew…": "Puh…","Hang on. The switch…": "Moment. Der Schalter…","Ah. That’s better.": "Ah. Schon besser.","Forgive the state of me. Long war. Longer parties.": "Verzeih meinen Zustand. Langer Krieg. Noch längere Feiern.","Pop. Lucky you – the gas went out the window.": "Plopp. Glück gehabt – das Gas ist durchs Fenster raus.","Pop. That was my last bulb.": "Plopp. Das war meine letzte Birne.","WHOA!": "WOAH!","Thanks for nothing.": "Danke für nichts.","Careful. That’s old glass.": "Vorsicht. Das ist altes Glas.","Don’t you dare.": "Wag es ja nicht.","Hey. Hands off the window.": "He. Finger weg vom Fenster.","It’s holding… barely.": "Hält noch… gerade so.","Stop knocking.": "Hör auf zu klopfen.","That one’s tougher than it looks.": "Die ist zäher, als sie aussieht.","Oh, wonderful. Now there’s a draught.": "Na wunderbar. Jetzt zieht’s.","There goes another one.": "Da geht die nächste.","I’m sending you the bill.": "Die Rechnung schick ich dir.","Who taught you manners?": "Wer hat dir Manieren beigebracht?","Fine. Smash it all. See if I care.": "Schön. Hau alles kaputt. Ist mir doch egal.","Link copied. Send it to a friend.": "Link kopiert. Schick ihn einem Freund.","…oh. Not again.": "…oh. Nicht schon wieder.","Easy on the pressure, friend…": "Langsam mit dem Druck, Freundchen…","Thank you.": "Danke.","It’s already broken. Happy now?": "Die ist schon kaputt. Zufrieden?","Ah, the old clock. Settings.": "Ah, die alte Uhr. Einstellungen.","The flight calendar. Pick a day.": "Der Flugkalender. Such dir einen Tag aus.","Extra protection turned on!": "Extra-Schutz eingeschaltet!","Extra protection off. Brave.": "Extra-Schutz aus. Mutig.","Again?! Seriously?": "Schon wieder?! Im Ernst?","Hey! Watch it.": "He! Pass doch auf.","Mind the eyes. They’re the only originals.": "Vorsicht, die Augen. Die sind noch original.","Steady on.": "Immer langsam.","Twelve campaigns. Thirteen hangovers.": "Zwölf Feldzüge. Dreizehn Kater.","Do you mind? I was brooding.": "Darf ich bitten? Ich hab gerade gegrübelt.","I see you. Both of you. Wait…": "Ich seh dich. Euch beide. Moment…","As an app: Share ⬆︎ → “Add to Home Screen”": "Als App: Teilen ⬆︎ → „Zum Home-Bildschirm“","As an app: browser menu ⋮ → “Install app”": "Als App: Browser-Menü ⋮ → „App installieren“","Back in one piece!": "Heil zurück!","Still flying, then.": "Fliegst also noch.","Nice landing. Mostly.": "Schöne Landung. Größtenteils.", "Hey! Who’s starting my plane?!": "He! Wer startet da mein Flugzeug?!", "Well. At least she still runs.": "Na. Wenigstens läuft sie noch.", "She’s already running, thank you.": "Die läuft schon, danke."};
 let LANGC = 'de';
 try { const v = localStorage.getItem('irrgarten.lang'); if (v === 'de' || v === 'en') LANGC = v; else if (!(navigator.language || 'de').startsWith('de')) LANGC = 'en'; } catch (_) {}
 const tr = t => (LANGC === 'de' && DE[t]) || t;
@@ -195,7 +196,7 @@ const lit = on => body.classList.toggle('dark', !on);
 const darkLines = ['Hello?', 'Hi there…', 'Hello?', 'Is someone there?'];
 
 function start() {
-  run++; blindY = blindT = BLIND_DOWN; body.classList.remove('winvis'); bulb.setAttribute('opacity', 1); bulbBroken = false; $('bulbGlass').setAttribute('opacity', 1); stub.setAttribute('opacity', 0); light.setAttribute('opacity', 1); svg.style.transform = ''; stage = 'dark'; lit(false); plate.style.display = 'none'; showInstall(false); forced = null; armOn = false;
+  run++; if (typeof stopEngine === 'function') stopEngine(); blindY = blindT = BLIND_DOWN; body.classList.remove('winvis'); bulb.setAttribute('opacity', 1); bulbBroken = false; $('bulbGlass').setAttribute('opacity', 1); stub.setAttribute('opacity', 0); light.setAttribute('opacity', 1); svg.style.transform = ''; stage = 'dark'; lit(false); plate.style.display = 'none'; showInstall(false); forced = null; armOn = false;
   lever.removeAttribute('transform'); S.brow.t = 0;
   let i = 0; clearInterval(darkLoop); talk(darkLines[i++]);
   darkLoop = setInterval(() => talk(darkLines[i++ % darkLines.length]), 2600);
@@ -398,6 +399,47 @@ function stepGlass() {
 }
 function repairWindow() { for (const p of panes) { p.hits = 0; p.need = 0; p.broken = false; (p.cracks || []).forEach(c => c.remove()); p.jag && p.jag.remove(); p.cracks = []; p.jag = null; p.r.setAttribute('fill-opacity', (.04 + Math.random() * .1).toFixed(2)); } }
 
+// ---------- smash the pane in front of the engine, then tap the engine: an arrow flies in and the engine starts ----------
+const planeOuter = $('winPlane'), propBlades = $('propBlades'), propDisc = $('propDisc'), exhaustG = $('exhaust');
+const ENGINE = { x: 290, y: 289 }; // engine cowling in room coordinates
+const enginePane = panes.find(q => ENGINE.x >= q.x && ENGINE.x < q.x + q.w && ENGINE.y >= q.y && ENGINE.y < q.y + q.h);
+let engine = 0, engineOn = false, propPhase = 0, arrowEl = null, puffs = [];
+function shootArrow(from) {
+  engineOn = true;
+  const g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'lit'); g.setAttribute('pointer-events', 'none');
+  g.innerHTML = '<path d="M-34 0H0" stroke="#5a3a1a" stroke-width="2.2" stroke-linecap="round"/><path d="M0 0l-9 -4v8z" fill="#9aa0a6" stroke="#22201d" stroke-width="1"/><path d="M-34 0l-7 -5h6l5 5l-5 5h-6z" fill="#a3271a" stroke="#22201d" stroke-width=".8"/>';
+  svg.insertBefore(g, glassG); arrowEl = g;
+  const sx = from.x, sy = 760, ang = Math.atan2(ENGINE.y - sy, ENGINE.x - sx) * 180 / Math.PI, t1 = performance.now();
+  (function fly(now) {
+    const k = Math.min(1, (now - t1) / 380), e = 1 - (1 - k) ** 2;
+    const x = sx + (ENGINE.x - sx) * e, y = sy + (ENGINE.y - sy) * e - Math.sin(k * Math.PI) * 40;
+    g.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(ang + (k - .5) * 18).toFixed(1)})`);
+    if (k < 1) return requestAnimationFrame(fly);
+    // thunk: the arrow sticks and quivers, the engine coughs into life
+    let q = 0; (function quiver() { q++; g.setAttribute('transform', `translate(${ENGINE.x} ${ENGINE.y}) rotate(${(ang + Math.sin(q * 1.3) * 6 * Math.exp(-q / 12)).toFixed(1)})`); if (q < 50) requestAnimationFrame(quiver); })();
+    shake = 3; S.brow.t = -14; talk('Hey! Who’s starting my plane?!', 1);
+    setTimeout(() => { S.brow.t = 0; if (engineOn) talk('Well. At least she still runs.'); }, 2600);
+  })(t1);
+}
+function stepEngine(t) {
+  engine += ((engineOn ? 1 : 0) - engine) * (engineOn ? .012 : .05);
+  propPhase += .08 + engine * 1.4;
+  const c = Math.cos(propPhase);
+  propBlades.setAttribute('transform', `translate(344 300) scale(1 ${(engine > .6 ? .15 + .85 * Math.abs(c) * (1.6 - engine) : c).toFixed(3)}) translate(-344 -300)`);
+  if (engine < .02) propBlades.removeAttribute('transform');
+  propDisc.setAttribute('opacity', (Math.max(0, engine - .35) * .6).toFixed(2));
+  const j = engine > .05 ? engine * .9 : 0;
+  planeOuter.setAttribute('transform', `translate(${(-26 + (Math.random() - .5) * j).toFixed(2)} ${(-75 + (Math.random() - .5) * j).toFixed(2)})`);
+  if (engineOn && Math.random() < .12 + engine * .25) {
+    const c2 = document.createElementNS(NS, 'circle'); exhaustG.appendChild(c2);
+    puffs.push({ el: c2, x: 250, y: 318, vx: -1.2 - Math.random() * 1.5, vy: -.4 - Math.random() * .6, r: 3, life: 1 });
+  }
+  puffs = puffs.filter(p => { p.x += p.vx; p.y += p.vy; p.r += .35; p.life -= .015;
+    p.el.setAttribute('cx', p.x.toFixed(1)); p.el.setAttribute('cy', p.y.toFixed(1)); p.el.setAttribute('r', p.r.toFixed(1)); p.el.setAttribute('opacity', Math.max(0, p.life * .5).toFixed(2));
+    if (p.life <= 0) { p.el.remove(); return false; } return true; });
+}
+function stopEngine() { engineOn = false; engine = 0; arrowEl && arrowEl.remove(); arrowEl = null; puffs.forEach(p => p.el.remove()); puffs = []; propDisc.setAttribute('opacity', 0); propBlades.removeAttribute('transform'); planeOuter.setAttribute('transform', 'translate(-26 -75)'); }
+
 // ---------- wall clock (real time) and the settings it opens ----------
 {
   const ticks = $('clockTicks');
@@ -445,6 +487,10 @@ svg.addEventListener('pointerdown', ev => {
     if (bulbBroken) { talk('It’s already broken. Happy now?'); return; }
     if (valveOpen && !panes.some(q => q.broken)) explode(); else burst(valveOpen);
     return;
+  }
+  if (!body.classList.contains('dark') && stage !== 'boom' && enginePane && enginePane.broken) {
+    const pt = toSvg(ev);
+    if (Math.hypot(pt.x - ENGINE.x, pt.y - ENGINE.y) < 34) { if (engineOn) talk('She’s already running, thank you.'); else shootArrow(pt); return; }
   }
   if (!body.classList.contains('dark') && stage !== 'boom' && ev.target.classList && ev.target.classList.contains('pane')) { hitPane(ev.target._pane); return; }
   if (!body.classList.contains('dark') && stage !== 'boom' && ev.target.closest('#clock')) { talk('Ah, the old clock. Settings.'); openSettings(); return; }
