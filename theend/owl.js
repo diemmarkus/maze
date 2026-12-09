@@ -494,7 +494,7 @@ function renderShop(msg) {
     const c = document.createElement('button'); c.type = 'button'; c.className = 'cat' + (it.id === shopCat ? ' sel' : '');
     c.setAttribute('aria-label', de ? it.de : it.en); c.innerHTML = ICON[it.id];
     const pips = document.createElement('span'); pips.className = 'pips'; pips.textContent = '■'.repeat(own[it.id] || 0) + '□'.repeat(it.max - (own[it.id] || 0));
-    c.appendChild(pips); c.onclick = () => { shopCat = it.id; renderShop(); };
+    c.appendChild(pips); c._act = () => { shopCat = it.id; renderShop(); };
     cats.appendChild(c);
   }
   list.appendChild(cats);
@@ -506,7 +506,7 @@ function renderShop(msg) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'opt' + (owned ? ' owned' : can ? ' can' : ' dim');
     b.innerHTML = ICON[it.id] + `<span class="lv">${'■'.repeat(n + 1)}</span><span class="fx">${EFFECT[it.id][n]}</span><span class="pr">${owned ? '✓' : price + ' ⚙'}</span>`;
     b.setAttribute('aria-label', `${de ? it.de : it.en} ${n + 1}: ${owned ? (de ? 'gekauft' : 'owned') : price + (de ? ' Zahnräder' : ' gears')}`);
-    b.onclick = () => {
+    b._act = () => {
       if (!can) return renderShop(owned ? '' : next ? (de ? 'ZU WENIG ⚙. AB IN DEN HIMMEL!' : 'NOT ENOUGH ⚙. GO FLY!') : (de ? 'ERST DIE STUFE DAVOR.' : 'BUY THE LEVEL BEFORE FIRST.'));
       store.set('theend.gears', gears - price); own[it.id] = n + 1; store.set('theend.shop', own);
       renderShop('✓ ' + (de ? it.de : it.en) + ' ' + '■'.repeat(n + 1)); syncPC();
@@ -522,13 +522,18 @@ function openShop() {
   svg.classList.add('zoom'); svg.style.transformOrigin = `${cx}px ${cy}px`;
   const sc = Math.max(innerWidth / r.width, innerHeight / r.height) * 1.05;
   svg.style.transform = `translate(${innerWidth / 2 - cx}px,${innerHeight / 2 - cy}px) scale(${sc.toFixed(2)})`;
-  renderShop(); setTimeout(() => $('shop').classList.add('on'), 450);
+  renderShop(); setTimeout(() => { $('shop').classList.add('on'); svg.style.visibility = 'hidden'; }, 650);
 }
 function closeShop() {
-  $('shop').classList.remove('on'); svg.style.transform = '';
+  $('shop').classList.remove('on'); svg.style.visibility = ''; svg.style.transform = '';
   setTimeout(() => { svg.classList.remove('zoom'); svg.style.transformOrigin = ''; }, 650); syncPC();
 }
-$('shopX').onclick = closeShop;
+$('shopX')._act = closeShop;
+// one handler for every store button: act on pointerup (works even if the page shifts under the finger), keyboard via click
+{ let lastUp = 0;
+  $('shop').addEventListener('pointerup', e => { const b = e.target.closest && e.target.closest('button'); if (!b || !b._act || !$('shop').classList.contains('on')) return; e.preventDefault(); lastUp = Date.now(); b._act(); });
+  $('shop').addEventListener('click', e => { const b = e.target.closest && e.target.closest('button'); if (!b || !b._act || Date.now() - lastUp < 600) return; b._act(); });
+}
 
 // ---------- wall clock (real time) and the settings it opens ----------
 {
