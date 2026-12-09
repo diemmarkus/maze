@@ -479,7 +479,7 @@ const SHOP = [ // read by the flight (fly/game.js) via localStorage 'theend.shop
   { id: 'guns', de: 'BESSERE GESCHÜTZE', en: 'BETTER GUNS', dDe: 'Läufe × Schüsse pro Tipp', dEn: 'Barrels × shots per tap', price: [250, 450, 800, 1400, 2400, 4000, 6500], max: 7 },
 ];
 const pcG = $('pcGears');
-function syncPC() { pcG.textContent = '⚙ ' + store.get('theend.gears', 0); $('pcLabel').textContent = LANGC === 'de' ? 'ZAHNRÄDER' : 'GEARS'; }
+function syncPC() { pcG.textContent = '⚙ ' + store.get('theend.gears', 0); $('pcLabel').textContent = LANGC === 'de' ? 'LADEN' : 'STORE'; }
 setInterval(() => { $('pcCursor').setAttribute('opacity', (Date.now() / 500 | 0) % 2 ? 1 : 0); }, 250);
 // icons drawn like the terminal's own line art
 const ICON = {
