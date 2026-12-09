@@ -32,7 +32,9 @@ const seasonOf = n => { const m = levelDate(n).m; return m === 11 || m <= 1 ? 0 
 const dateLabel = n => { const { m, d } = levelDate(n); return LG === 'de' ? `${d}. ${MON.de[m]}` : `${MON.en[m]} ${d}`; };
 { let want = 'de'; try { const s = localStorage.getItem('irrgarten.lang'); if (LANG[s]) want = s; else { const n = (navigator.language || 'de').slice(0, 2); if (n !== 'de') want = 'en'; } } catch (_) {} T = LANG[want]; LG = want; document.documentElement.lang = want; }
 document.querySelectorAll('[data-t]').forEach(el => { if (T[el.dataset.t]) el.textContent = T[el.dataset.t]; });
-function toast(t, ms = 1800) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => e.classList.remove('on'), ms); }
+function toast(t, ms = 1800) {
+  if (LV && LV.n > 3) return;   // hint texts only in the first three (tutorial) levels
+  const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => e.classList.remove('on'), ms); }
 
 // ---------- palette ----------
 const C = {
@@ -90,13 +92,19 @@ function engineOn(on) {
     lfo.frequency.value = 14; lg.gain.value = .018; lfo.connect(lg); lg.connect(g.gain);
     o.connect(f); o2.connect(f); f.connect(g); g.connect(master); o.start(); o2.start(); lfo.start();
     g.gain.setTargetAtTime(.05, AC.currentTime, .4);
-    engine = { o, o2, g, lfo };
+    engine = { o, o2, g, lfo, lg, f };
   } else if (!on && engine) {
     const e = engine; engine = null; e.g.gain.setTargetAtTime(0, AC.currentTime, .15);
     setTimeout(() => { try { e.o.stop(); e.o2.stop(); e.lfo.stop(); } catch (_) {} }, 600);
   }
 }
-function engineSputter(k) { if (engine) { engine.o.frequency.value = 58 * (.75 + .25 * k) + (Math.random() < .2 ? -20 : 0); } }
+// low fuel: the engine drops, chugs slower and harder, sounds muffled and coughs now and then (lf 0 = fine … 1 = empty)
+function engineSputter(lf) {
+  if (!engine) return;
+  const cough = Math.random() < .12 * lf;
+  engine.o.frequency.value = 58 * (1 - .3 * lf) - (cough ? 22 : 0); engine.o2.frequency.value = 29 * (1 - .3 * lf);
+  engine.lfo.frequency.value = 14 - 9 * lf; engine.lg.gain.value = .018 + .03 * lf; engine.f.frequency.value = 340 - 150 * lf;
+}
 
 // ---------- input: joystick wherever the left thumb lands, tap on the right to shoot ----------
 const JR = 42;   // a wide ring for fine steering; the fast plane keeps it responsive
@@ -1276,13 +1284,26 @@ function update(dt) {
   P.prop += dt * 50; P.cool = Math.max(0, P.cool - dt); P.glow = Math.max(0, (P.glow || 0) - dt); P.inv = Math.max(0, P.inv - dt); P.hit = Math.max(0, P.hit - dt);
 
   if (state === 'play') {
-    const sp = 255;
-    P.x = clamp(P.x + inp.x * sp * dt, 18, W - 18); P.y = clamp(P.y + inp.y * sp * dt, 70 + SAFE, H - 40);
+    const sp = 255, lf = P.fuel / P.tank < .22 ? 1 - P.fuel / P.tank / .22 : 0; P.lf = lf;
+    if (lf > 0) {
+      // low fuel: the plane wobbles, drifts in gusts and reacts sluggishly, worse the emptier the tank
+      const resp = 14 - 10 * lf;
+      P.vx = (P.vx || 0) + (inp.x * sp * (1 - .2 * lf) - (P.vx || 0)) * Math.min(1, dt * resp);
+      P.vy = (P.vy || 0) + (inp.y * sp * (1 - .2 * lf) - (P.vy || 0)) * Math.min(1, dt * resp);
+      P.x = clamp(P.x + (P.vx + (Math.sin(time * 2.7) * 30 + Math.sin(time * 7.3) * 12) * lf) * dt, 18, W - 18);
+      P.y = clamp(P.y + (P.vy + Math.cos(time * 2.1) * 16 * lf) * dt, 70 + SAFE, H - 40);
+    } else {
+      P.vx = inp.x * sp; P.vy = inp.y * sp;
+      P.x = clamp(P.x + inp.x * sp * dt, 18, W - 18); P.y = clamp(P.y + inp.y * sp * dt, 70 + SAFE, H - 40);
+    }
+    // low shield: dark smoke pours off the plane, thicker the lower it gets
+    const sh = P.shield / P.max;
+    if (sh < .3 && Math.random() < dt * (8 + 40 * (1 - sh / .3))) fx.push({ k: 'smoke', x: P.x + rand(-5, 5), y: P.y + rand(0, 8), vx: rand(-8, 8), vy: rand(40, 70), r: rand(2.5, 4.5), life: rand(.8, 1.3), max: 1.3, dark: true });
     P.bank += (inp.x - P.bank) * Math.min(1, dt * 8);
     // fuel
     P.fuel = Math.max(0, P.fuel - LV.burn * BURN * dt);
     if (P.fuel / P.tank < .22 && !warned.lf) { warned.lf = 1; toast(T.lowFuel); }
-    if (P.fuel / P.tank < .12) engineSputter(P.fuel / P.tank / .12); else if (engine) engine.o.frequency.value = 58;
+    engineSputter(P.lf || 0);
     if (P.fuel <= 0) crash('fuel');
     // spawning
     while (LV.i < LV.ev.length && LV.ev[LV.i].d <= dist) spawn(LV.ev[LV.i++]);
@@ -1492,7 +1513,7 @@ function drawPlayer() {
   ctx.restore();
   if (P.glow > 0) { ctx.strokeStyle = `rgba(240,232,210,${P.glow * 1.4})`; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(P.x, P.y, 26 - P.glow * 10, 0, 7); ctx.stroke(); }
   const blink = P.inv > 0 && state === 'play' && Math.floor(P.inv * 16) % 2 === 0;
-  if (!blink) drawPlane(P.x, P.y, { sc, bank: P.bank, ang: P.spin || 0, propOn: P.propOn, prop: P.prop, pilot: !intro || introT > 1.5, scarf: time * 9, flash: P.hit > 0 ? P.hit * 3 : 0 });
+  if (!blink) drawPlane(P.x, P.y, { sc, bank: P.bank, ang: (P.spin || 0) + (state === 'play' && P.lf ? (Math.sin(time * 11) * .1 + Math.sin(time * 3.7) * .08) * P.lf : 0), propOn: P.propOn, prop: P.prop, pilot: !intro || introT > 1.5, scarf: time * 9, flash: P.hit > 0 ? P.hit * 3 : 0 });
   // intro: Birdy hops from the hangar into the cockpit
   if (intro && introT <= 1.5) {
     const hops = [[P.x + 66, P.y + 24], [P.x + 44, P.y + 14], [P.x + 22, P.y + 8], [P.x, P.y + 5]];
@@ -1536,9 +1557,9 @@ function plate(x, y, w, h) {
 function gauge(x, y, w, v, c1, c2, low) {
   // dark inset glass tube with tick marks, the level as a glowing fill
   ctx.fillStyle = '#1e1813'; rr(x, y, w, 9, 4.5); ctx.fill();
-  const on = !(low && Math.floor(time * 4) % 2);
-  if (on && v > 0) {
-    const g = ctx.createLinearGradient(0, y, 0, y + 9); g.addColorStop(0, low ? '#f0a090' : c1); g.addColorStop(1, low ? '#a8382a' : c2);
+  const hi = Math.floor(time * 4) % 2 === 0;   // a low gauge pulses between bright and dark red
+  if (v > 0) {
+    const g = ctx.createLinearGradient(0, y, 0, y + 9); g.addColorStop(0, low ? (hi ? '#ffb0a0' : '#a84a3e') : c1); g.addColorStop(1, low ? (hi ? '#d8402e' : '#5e1e16') : c2);
     ctx.fillStyle = g; rr(x + 1.5, y + 1.5, Math.max(4, (w - 3) * v), 6, 3); ctx.fill();
   }
   ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x + 4, y + 2.5); ctx.lineTo(x + w - 4, y + 2.5); ctx.stroke();   // glass shine
@@ -1562,12 +1583,12 @@ function drawHud() {
   ctx.restore();
   gauge(30, top + 22.5, 100, P.fuel / P.tank, '#f3d27a', '#b07a22', P.fuel / P.tank < .22);
   // right plaque (left of the pause button): gears and the day of the flight
-  const pw = 76, px = W - 58 - pw;
+  const pw = 84, px = W - 58 - pw;
   plate(px, top, pw, 38);
   ctx.fillStyle = '#1e1813'; rr(px + 8, top + 6, pw - 16, 18, 4); ctx.fill();
   drawGear(px + 18, top + 15, 6.5, time * .6, 1, true);
   ctx.fillStyle = '#f4e6c0'; ctx.font = '800 14px Cinzel, serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-  ctx.fillText(gearsRun, px + pw - 12, top + 15.5);
+  ctx.fillText(bank, px + pw - 12, top + 15.5);   // all the gears you own, counting up as you catch more
   ctx.fillStyle = '#2b1c0e'; ctx.font = '800 8.5px Cinzel, serif'; ctx.textAlign = 'center';
   ctx.fillText(dateLabel(LV.n) + (KIDS ? ' · ☺' : ''), px + pw / 2, top + 31);
   ctx.textBaseline = 'alphabetic';
