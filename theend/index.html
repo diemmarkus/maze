@@ -130,8 +130,13 @@ body.dark #install{display:none}
 #shop .opt.arm,#shop .sellall.arm{background:rgba(255,190,80,.14);border-color:#ffcf6a;color:#ffcf6a}
 #shop .sellall{display:block;width:100%;min-height:48px;margin-top:14px;padding:6px 12px;background:none;border:1px dashed rgba(109,255,138,.45);color:inherit;font:inherit;text-shadow:inherit;cursor:pointer}
 #shop .cat:focus-visible,#shop .opt:focus-visible{outline:2px solid #6dff8a}
-#shop .msg{min-height:30px;margin-top:10px}
+#shop .msg{min-height:30px;margin-top:10px;white-space:pre-line}
 #shopX{margin-top:10px;min-height:44px;padding:4px 14px;background:none;border:1px solid #6dff8a;color:inherit;font:inherit;text-shadow:inherit;cursor:pointer}
+#shopCur{cursor:pointer;display:inline-block;min-width:30px;min-height:44px;line-height:44px;text-align:center}
+#shopCur[hidden]{display:none}
+#cmdF{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:26px}
+#cmdF[hidden]{display:none}
+#cmd{flex:1;min-width:0;background:none;border:0;outline:0;color:#6dff8a;font:inherit;font-size:26px;text-shadow:0 0 6px rgba(109,255,138,.65);caret-color:transparent;text-transform:lowercase}
 #shop .blink{animation:blink 1s steps(1) infinite}@keyframes blink{50%{opacity:0}}
 #s.zoom{transition:transform .6s cubic-bezier(.5,0,.2,1)}
 #shop button{touch-action:manipulation;-webkit-user-select:none;user-select:none}
@@ -562,8 +567,8 @@ body.dark #install{display:none}
 <div class="icons"><button class="row" id="setShare" type="button" aria-label="Share the game"><svg viewBox="0 0 24 24"><circle cx="17.5" cy="5.5" r="2.6"/><circle cx="6.5" cy="12" r="2.6"/><circle cx="17.5" cy="18.5" r="2.6"/><path d="M8.8 10.7l6.4-3.9M8.8 13.3l6.4 3.9"/></svg></button>
 <button class="row" id="setReload" type="button" aria-label="Reload the game"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5M19 4.5V9h-4.5"/></svg></button><button class="row" id="setLang" type="button" aria-label="Sprache / Language"><svg viewBox="0 0 24 24" class="fish"><path d="M3.5 12c2.5-4.5 8-6 12-3.2L20.5 6v12l-5-2.8C11.5 18 6 16.5 3.5 12z" fill="#e2b03c" stroke="#3a2412" stroke-width="1.4"/><circle cx="8" cy="11" r="1.3" fill="#3a2412" stroke="none"/><path d="M11 10.5c1 1 1 2 0 3M13 9.6c1.6 1.6 1.6 3.2 0 4.8" stroke="#a3271a" stroke-width="1.2"/><path d="M5 14.5q2 1 4 0.5" stroke="#3a2412" stroke-width="1"/></svg><i id="langTag">DE</i></button></div>
 </div></div>
-<div id="shop" role="dialog" aria-label="Store"><div class="scr"><h2 id="shopTitle">WORKSHOP STORE</h2><p class="bal" id="shopBal"></p><div id="shopList"></div><p class="msg" id="shopMsg"></p><button id="shopX" type="button">[ EXIT ]</button> <span class="blink">█</span></div></div>
+<div id="shop" role="dialog" aria-label="Store"><div class="scr"><h2 id="shopTitle">WORKSHOP STORE</h2><p class="bal" id="shopBal"></p><div id="shopList"></div><p class="msg" id="shopMsg"></p><button id="shopX" type="button">[ EXIT ]</button> <span class="blink" id="shopCur" role="button" tabindex="0" aria-label="Command line">█</span><form id="cmdF" hidden autocomplete="off"><span>&gt;</span><input id="cmd" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Command"><span class="blink">█</span></form></div></div>
 <a id="plate" href="fly/"><b>THE END</b></a>
-<script src="owl.js?v=20261209-2050s"></script>
+<script src="owl.js?v=20261209-2105p"></script>
 </body>
 </html>

@@ -467,10 +467,13 @@ function stepEngine(t) {
 function stopEngine() { engineOn = false; engine = 0; arrowEl && arrowEl.remove(); arrowEl = null; puffs.forEach(p => p.el.remove()); puffs = []; propDisc.setAttribute('opacity', 0); propBlades.removeAttribute('transform'); planeOuter.setAttribute('transform', 'translate(-26 -75)'); }
 
 // ---------- old computer: shows the gears from the flights; tap to zoom into the workshop store ----------
+// Prices: a level-1 flight yields up to ~65 gears, level 60 ~160, level 200 ~225 (about half of that is
+// realistic). So level 1 of an upgrade takes a handful of flights, level 2 roughly a month of the year,
+// level 3 a whole season; each level costs about three times the one before.
 const SHOP = [ // read by the flight (fly/game.js) via localStorage 'theend.shop'
-  { id: 'tank', de: 'LANGLEBIGER TANK', en: 'LONGER-LASTING TANK', dDe: 'Motor verbraucht weniger Benzin', dEn: 'The engine burns less fuel', price: [20, 45, 80], max: 3 },
-  { id: 'shield', de: 'BESSERER SCHILD', en: 'BETTER SHIELD', dDe: 'Hält mehr Treffer aus', dEn: 'Takes more hits', price: [20, 45, 80], max: 3 },
-  { id: 'guns', de: 'BESSERE GESCHÜTZE', en: 'BETTER GUNS', dDe: 'Schneller · doppelt · stärker', dEn: 'Faster · twin · stronger', price: [25, 55, 90], max: 3 },
+  { id: 'tank', de: 'LANGLEBIGER TANK', en: 'LONGER-LASTING TANK', dDe: 'Motor verbraucht weniger Benzin', dEn: 'The engine burns less fuel', price: [150, 500, 1600], max: 3 },
+  { id: 'shield', de: 'BESSERER SCHILD', en: 'BETTER SHIELD', dDe: 'Hält mehr Treffer aus', dEn: 'Takes more hits', price: [200, 650, 2000], max: 3 },
+  { id: 'guns', de: 'BESSERE GESCHÜTZE', en: 'BETTER GUNS', dDe: 'Schneller · doppelt · stärker', dEn: 'Faster · twin · stronger', price: [250, 800, 2500], max: 3 },
 ];
 const pcG = $('pcGears');
 function syncPC() { pcG.textContent = '⚙ ' + store.get('theend.gears', 0); $('pcLabel').textContent = LANGC === 'de' ? 'ZAHNRÄDER' : 'GEARS'; }
@@ -546,14 +549,40 @@ function openShop() {
   renderShop(); setTimeout(() => { $('shop').classList.add('on'); svg.style.visibility = 'hidden'; }, 650);
 }
 function closeShop() {
+  $('cmdF').hidden = true; $('shopCur').hidden = false; $('cmd').blur();
   $('shop').classList.remove('on'); svg.style.visibility = ''; svg.style.transform = '';
   setTimeout(() => { svg.classList.remove('zoom'); svg.style.transformOrigin = ''; }, 650); syncPC();
 }
 $('shopX')._act = closeShop;
+// tap the blinking cursor: a command line. For now: "level <month>" unlocks the first day of that month
+const openCmd = () => { $('cmdF').hidden = false; $('shopCur').hidden = true; $('cmd').value = ''; $('cmd').focus(); };
+$('shopCur').addEventListener('mousedown', e => e.preventDefault()); // don't let the tap steal the focus back
+$('shopCur').addEventListener('click', openCmd);
+$('shopCur').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCmd(); } });
+$('cmdF').addEventListener('pointerdown', () => setTimeout(() => $('cmd').focus(), 0));
+$('cmdF').addEventListener('submit', e => {
+  e.preventDefault();
+  const de = LANGC === 'de', raw = $('cmd').value.trim().toLowerCase(), [cmd, ...args] = raw.split(/\s+/), arg = args.join(' ');
+  let out;
+  if (cmd === 'level') {
+    const m = MONTHS.en.findIndex(x => arg && (x.toLowerCase() === arg || x.toLowerCase().slice(0, 3) === arg.slice(0, 3)));
+    if (m < 0) out = de ? 'MONAT? Z.B.: LEVEL MARCH' : 'WHICH MONTH? E.G.: LEVEL MARCH';
+    else {
+      const n = levelOf(m, 1), { unlocked } = progress();
+      if (n > unlocked) store.set('theend.level', n);
+      store.set('theend.sel', n); syncWall();
+      out = (de ? 'FREIGESCHALTET: 1. ' : 'UNLOCKED: ') + (de ? MONTHS.de[m].toUpperCase() : MONTHS.en[m].toUpperCase() + ' 1ST');
+    }
+  } else if (cmd === 'help' || cmd === '?') out = 'LEVEL <MONTH>';
+  else if (!cmd) out = '';
+  else out = (de ? 'UNBEKANNTER BEFEHL: ' : 'UNKNOWN COMMAND: ') + cmd.toUpperCase();
+  $('shopMsg').textContent = '> ' + raw.toUpperCase() + (out ? '\n' + out : '');
+  $('cmd').value = '';
+});
 // one handler for every store button: act on pointerup (works even if the page shifts under the finger), keyboard via click
 { let lastUp = 0;
-  $('shop').addEventListener('pointerup', e => { const b = e.target.closest && e.target.closest('button'); if (!b || !b._act || !$('shop').classList.contains('on')) return; e.preventDefault(); lastUp = Date.now(); b._act(); });
-  $('shop').addEventListener('click', e => { const b = e.target.closest && e.target.closest('button'); if (!b || !b._act || Date.now() - lastUp < 600) return; b._act(); });
+  $('shop').addEventListener('pointerup', e => { const b = e.target.closest && e.target.closest('button,[role=button]'); if (!b || !b._act || !$('shop').classList.contains('on')) return; e.preventDefault(); lastUp = Date.now(); b._act(); });
+  $('shop').addEventListener('click', e => { const b = e.target.closest && e.target.closest('button,[role=button]'); if (!b || !b._act || Date.now() - lastUp < 600) return; b._act(); });
 }
 
 // ---------- wall clock (real time) and the settings it opens ----------
