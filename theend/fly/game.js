@@ -181,6 +181,10 @@ function makeLevel(n) {
   if (n >= 3) kinds.push(['gyro', 1.5 + e * .25]);
   if (n >= 5) kinds.push(['zeppelin', .4 + e * .08]);
   if (n >= 7) kinds.push(['turret', .8]);
+  // tougher ships later in the year: hornet aces, armoured ironclads and, rarely, a dreadnought
+  if (ne >= 3.5) kinds.push(['hornets', .6 + (ne - 3.5) * .12]);
+  if (ne >= 5.5) kinds.push(['ironclad', .35 + (ne - 5.5) * .06]);
+  if (ne >= 8) kinds.push(['dreadnought', .12 + (ne - 8) * .03]);
   const tot = kinds.reduce((a, k) => a + k[1], 0);
   for (let d = 420; d < L - 260; d += gap * (.75 + R() * .5)) {
     let r = R() * tot, k = kinds[0][0]; for (const [kk, w] of kinds) { if ((r -= w) <= 0) { k = kk; break; } }
@@ -190,7 +194,9 @@ function makeLevel(n) {
   ev.sort((a, b) => a.d - b.d);
   // ornithopters start shooting in level 2, but only a few of them, more each level
   const fireChance = n === 1 ? 0 : Math.min(.7, .1 + .045 * Math.max(0, ne - 2));
-  return { n, e, R, speed, L, burn, ev, i: 0, shootLv: n >= 2, fireChance, turretRate: n <= 2 ? 3.4 : Math.max(1.2, 3.4 - Math.max(0, ne - 2) * .14), seed: n * 101, ne, bg: bgOf(n), season: seasonOf(n) };
+  // everything gets sturdier and hits harder as the year goes on – the workshop upgrades are needed
+  const hpx = 1 + .09 * Math.max(0, ne - 2), dmgx = 1 + .07 * Math.max(0, ne - 2);
+  return { n, e, R, speed, L, burn, ev, i: 0, shootLv: n >= 2, fireChance, hpx, dmgx, gyroRate: Math.max(.9, 1.8 - .07 * Math.max(0, ne - 2)), turretRate: n <= 2 ? 3.4 : Math.max(1.2, 3.4 - Math.max(0, ne - 2) * .14), seed: n * 101, ne, bg: bgOf(n), season: seasonOf(n) };
 }
 
 // ---------- world ----------
@@ -263,7 +269,7 @@ function fire() {
 
 // ---------- spawning ----------
 function spawn(e) {
-  const top = -24;
+  const top = -24, before = ents.length;
   switch (e.t) {
     case 'shield': items.push({ k: 'shield', x: e.x, wy: dist + BASE() + 30, bob: Math.random() * 6 }); if (!warned.sh) { warned.sh = 1; setTimeout(() => state === 'play' && toast(T.shieldUp), 900); } break;
     case 'can': items.push({ k: 'can', x: e.x, wy: dist + BASE() + 30, bob: Math.random() * 6 }); if (!warned.can) { warned.can = 1; setTimeout(() => state === 'play' && toast(T.fuel), 900); } break;
@@ -276,7 +282,14 @@ function spawn(e) {
     case 'turret': { const n = LV.ne >= 7 && Math.random() < .5 ? 2 : 1; for (let i = 0; i < n; i++) ents.push({ k: 'turret', x: clamp(e.x + i * 90 * (e.x > 180 ? -1 : 1), 30, 330), wy: dist + BASE() + 30 + i * 30, hp: 3, r: 11, aim: Math.PI / 2, fire: LV.turretRate * (.5 + Math.random() * .5), gears: 3, ground: true }); break; }
     case 'balloons': { const n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) ents.push({ k: 'balloon', x: clamp(e.x + (i - n / 2) * 46 + rand(-10, 10), 24, 336), wy: dist + BASE() + 30 + rand(0, 70), hp: 2, r: 10, gears: 1, bob: Math.random() * 6, ground: true, air: true }); break; }
     case 'zeppelin': ents.push({ k: 'zep', x: clamp(e.x, 60, 300), y: -80, vy: 26, hp: 8 + Math.round(LV.e * 1.5), r: 14, ry: 36, fire: 2, gears: 8, rot: 0 }); break;
+    // red hornet aces: fast, chase Birdy sideways and fire three-shot bursts
+    case 'hornets': { const n = LV.ne >= 9 ? 3 : 2; for (let i = 0; i < n; i++) ents.push({ k: 'hornet', x: clamp(e.x + (i - (n - 1) / 2) * 60, 30, 330), y: top - i * 50, vy: 95, hp: 3, r: 10, fire: 1 + i * .4, burst: 0, gears: 4, prop: Math.random() * 6 }); break; }
+    // armoured ironclad bomber: slow, heavy, drops bomb fans and fires from both sides
+    case 'ironclad': ents.push({ k: 'iron', x: clamp(e.x, 60, 300), y: -60, vy: 22, hp: 16, r: 22, fire: 1.6, side: 2.4, gears: 14, prop: 0 }); break;
+    // the dreadnought: a flying battleship with three turrets
+    case 'dreadnought': ents.push({ k: 'dread', x: clamp(e.x, 110, 250), y: -110, vy: 14, hp: 45, r: 34, fire: [1.2, 1.8, 2.4], gears: 32, rot: 0 }); break;
   }
+  for (let i = before; i < ents.length; i++) ents[i].hp = Math.ceil(ents[i].hp * LV.hpx);
 }
 function fighter(x, y, path) { return { k: 'fighter', x, y, x0: x, vy: 110 + Math.random() * 25 + LV.speed * .3, hp: 1, r: 10, path, amp: 0, ph: 0, t: 0, prop: Math.random() * 6, fire: Math.random() < LV.fireChance ? rand(.4, 1.6) : 99, gears: 1 }; }
 
@@ -1072,6 +1085,50 @@ function drawFighter(e) {
   ctx.fillStyle = '#c8d4d2'; ctx.beginPath(); ctx.arc(0, -9, 2, 0, 7); ctx.fill();
   blink(-14, -1, e.prop * .3); blink(14, -1, e.prop * .3 + .5); ctx.restore();
 }
+// red hornet ace: slim dart with swept wings and a brass nose
+function drawHornet(e) {
+  ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(Math.PI);
+  const fl = e.flash > 0; ctx.lineJoin = 'round'; ctx.strokeStyle = '#2a1410'; ctx.lineWidth = 1;
+  ctx.fillStyle = fl ? '#fff' : '#9e2b1e';
+  ctx.beginPath(); ctx.moveTo(0, -12); ctx.lineTo(14, 4); ctx.lineTo(4, 3); ctx.lineTo(3, 10); ctx.lineTo(-3, 10); ctx.lineTo(-4, 3); ctx.lineTo(-14, 4); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = fl ? '#fff' : '#d9a441'; ctx.beginPath(); ctx.moveTo(0, -12); ctx.lineTo(3, -6); ctx.lineTo(-3, -6); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#2a1410'; ctx.fillRect(-1, -4, 2, 9);
+  ctx.strokeStyle = '#f0d9a0'; ctx.beginPath(); ctx.moveTo(-10, 3); ctx.lineTo(-5, 1); ctx.moveTo(10, 3); ctx.lineTo(5, 1); ctx.stroke();
+  ctx.fillStyle = 'rgba(230,226,215,.45)'; ctx.beginPath(); ctx.ellipse(0, -13, 7, 1.4, 0, 0, 7); ctx.fill();
+  ctx.restore();
+}
+// ironclad bomber: riveted grey hull, four propellers, bomb bay
+function drawIron(e) {
+  ctx.save(); ctx.translate(e.x, e.y);
+  const fl = e.flash > 0; ctx.strokeStyle = '#1e1d1b'; ctx.lineWidth = 1.2; ctx.lineJoin = 'round';
+  ctx.fillStyle = fl ? '#fff' : '#55524c'; ctx.beginPath(); ctx.moveTo(-30, -4); ctx.lineTo(30, -4); ctx.lineTo(26, 6); ctx.lineTo(-26, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
+  const g2 = ctx.createLinearGradient(-9, 0, 9, 0); g2.addColorStop(0, '#45423d'); g2.addColorStop(.5, fl ? '#fff' : '#87827a'); g2.addColorStop(1, '#3e3b37');
+  ctx.fillStyle = g2; rr(-9, -24, 18, 46, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#9a7a48'; for (let y = -18; y <= 16; y += 6) for (const x of [-6, 6]) { ctx.beginPath(); ctx.arc(x, y, .9, 0, 7); ctx.fill(); }
+  for (let x = -26; x <= 26; x += 6) { ctx.beginPath(); ctx.arc(x, 1, .8, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#2b2724'; rr(-4, 2, 8, 12, 2); ctx.fill();
+  ctx.fillStyle = '#c8d4d2'; ctx.beginPath(); ctx.arc(0, -16, 2.6, 0, 7); ctx.fill();
+  for (const x of [-22, -12, 12, 22]) { ctx.save(); ctx.translate(x, 8); ctx.fillStyle = 'rgba(230,226,215,.35)'; ctx.beginPath(); ctx.ellipse(0, 0, 6, 1.6, 0, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(40,32,24,.7)'; ctx.lineWidth = 1.2; ctx.beginPath(); const a = e.prop + x; ctx.moveTo(-Math.cos(a) * 6, 0); ctx.lineTo(Math.cos(a) * 6, 0); ctx.stroke(); ctx.restore(); }
+  blink(-30, -2, 0); blink(30, -2, .5);
+  ctx.restore();
+}
+// dreadnought: a flying battleship – long hull, smoke stacks and three turrets
+function drawDread(e) {
+  ctx.save(); ctx.translate(e.x, e.y);
+  const fl = e.flash > 0; ctx.strokeStyle = '#1c1b19'; ctx.lineWidth = 1.4; ctx.lineJoin = 'round';
+  const g3 = ctx.createLinearGradient(-24, 0, 24, 0); g3.addColorStop(0, '#3d3a35'); g3.addColorStop(.5, fl ? '#fff' : '#7a756c'); g3.addColorStop(1, '#34312d');
+  ctx.fillStyle = g3; ctx.beginPath(); ctx.moveTo(0, 52); ctx.quadraticCurveTo(26, 30, 24, -20); ctx.quadraticCurveTo(20, -44, 0, -50); ctx.quadraticCurveTo(-20, -44, -24, -20); ctx.quadraticCurveTo(-26, 30, 0, 52); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = '#9a7a48'; ctx.lineWidth = 2; ctx.beginPath(); for (const y of [-30, -10, 10, 30]) { const w = y > 20 ? 16 : 22; ctx.moveTo(-w, y); ctx.lineTo(w, y); } ctx.stroke();
+  ctx.fillStyle = '#2b2724'; for (const x of [-9, 9]) { rr(x - 4, -36, 8, 12, 2); ctx.fill(); }
+  ctx.fillStyle = 'rgba(80,76,70,.45)'; for (const x of [-9, 9]) { ctx.beginPath(); ctx.arc(x + Math.sin(time * 3 + x) * 2, -42 - (time * 20 % 10), 5, 0, 7); ctx.fill(); }
+  for (const [x, y] of [[-14, -10], [0, 10], [14, -10]]) {
+    ctx.save(); ctx.translate(x, y); ctx.fillStyle = fl ? '#fff' : '#7d6232'; ctx.beginPath(); ctx.arc(0, 0, 6, 0, 7); ctx.fill(); ctx.strokeStyle = '#2b2116'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.rotate(P ? Math.atan2(P.y - e.y - y, P.x - e.x - x) : Math.PI / 2); ctx.fillStyle = '#3a3530'; ctx.fillRect(2, -1.8, 10, 3.6); ctx.restore();
+  }
+  ctx.fillStyle = '#c8d4d2'; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(-12 + i * 8, 34, 1.4, 0, 7); ctx.fill(); }
+  blink(-24, 0, 0); blink(24, 0, .5); blink(0, 50, .25);
+  ctx.restore();
+}
 // steam copter: a little round boiler under a rotor, puffing as it goes
 function drawGyro(e) {
   ctx.save(); ctx.translate(e.x, e.y);
@@ -1189,7 +1246,8 @@ function hurt(dmg) {
 }
 function kill(e, sxy) {
   const y = sxy; e.dead = true;
-  boom(e.x, y, e.k === 'zep' ? 2.2 : e.k === 'turret' ? 1.2 : .9, !!e.ground);
+  boom(e.x, y, e.k === 'dread' ? 3.4 : e.k === 'iron' ? 2.4 : e.k === 'zep' ? 2.2 : e.k === 'turret' ? 1.2 : .9, !!e.ground);
+  if (e.k === 'iron' || e.k === 'dread') { items.push({ k: 'can', x: e.x - 14, wy: dist + BASE() - y, bob: 0 }); items.push({ k: 'shield', x: e.x + 14, wy: dist + BASE() - y, bob: 1 }); if (e.k === 'dread') { boom(e.x - 24, y - 10, 1.6); boom(e.x + 24, y + 12, 1.6); } }
   dropGears(e.x, y, e.gears, e.ground);
   if (e.k === 'zep') items.push({ k: 'shield', x: e.x, wy: dist + BASE() - y, bob: 0 });
 }
@@ -1278,11 +1336,31 @@ function update(dt) {
       ey = e.y;
     } else if (e.k === 'gyro') {
       e.rot += dt * 18; e.x += e.vx * dt; e.y += e.vy * dt; e.vx *= Math.pow(.55, dt); if (Math.abs(e.vx) < 25) e.vy = 45;
-      e.fire -= dt; if (LV.shootLv && e.fire <= 0 && e.y > 30 && e.y < H * .7 && state === 'play') { e.fire = 1.8; aim(e.x, e.y, 150); }
+      e.fire -= dt; if (LV.shootLv && e.fire <= 0 && e.y > 30 && e.y < H * .7 && state === 'play') { e.fire = LV.gyroRate; aim(e.x, e.y, 150); }
       ey = e.y;
     } else if (e.k === 'zep') {
       e.y += e.vy * dt;
       e.fire -= dt; if (e.fire <= 0 && e.y > 20 && e.y < H * .75 && state === 'play') { e.fire = 2.4; for (const a of [-.35, 0, .35]) shoot(e.x, e.y + 30, Math.sin(a), Math.cos(a), 120); }
+      ey = e.y;
+    } else if (e.k === 'hornet') {
+      e.y += e.vy * dt; if (state === 'play') e.x += clamp(P.x - e.x, -70 * dt, 70 * dt);
+      e.fire -= dt; if (e.fire <= 0 && e.y > 30 && e.y < H * .65 && state === 'play') { e.burst = 3; e.fire = 2.2; }
+      if (e.burst > 0 && (e.bt = (e.bt || 0) - dt) <= 0) { e.burst--; e.bt = .12; aim(e.x, e.y + 10, 210); }
+      ey = e.y;
+    } else if (e.k === 'iron') {
+      e.y += e.vy * dt; e.prop += dt * 30;
+      e.fire -= dt; if (e.fire <= 0 && e.y > 10 && e.y < H * .7 && state === 'play') { e.fire = 2; for (const a of [-.5, -.25, 0, .25, .5]) shoot(e.x, e.y + 20, Math.sin(a), Math.cos(a), 95, 1); }
+      e.side -= dt; if (e.side <= 0 && e.y > 10 && e.y < H * .8 && state === 'play') { e.side = 1.4; for (const sd of [-1, 1]) shoot(e.x + sd * 26, e.y, sd, .25, 160); }
+      ey = e.y;
+    } else if (e.k === 'dread') {
+      e.y += e.vy * (e.y < 150 ? 2.5 : .35) * dt; e.rot += dt; e.x += Math.sin(time * .6) * 18 * dt;
+      e.fire = e.fire.map((f, i) => {
+        f -= dt; if (f <= 0 && state === 'play' && e.y > 0) {
+          const tx = e.x + (i - 1) * 14, ty = e.y + (i === 1 ? 10 : -10);
+          if (i === 1) for (let q = 0; q < 8; q++) { const a = e.rot * 2 + q * .785; shoot(tx, ty, Math.cos(a), Math.sin(a), 110); }
+          else { aim(tx, ty, 170); setTimeout(() => state === 'play' && P && aim(tx, ty, 170), 150); }
+          f = [1.4, 2.6, 1.4][i];
+        } return f; });
       ey = e.y;
     } else { // ground-fixed: turret, balloon
       ey = sy(e.wy);
@@ -1302,12 +1380,13 @@ function update(dt) {
     // collisions with Birdy (ground turrets are below us, can't be hit)
     if (!e.dead && e.k !== 'turret' && state === 'play') {
       const hit = e.k === 'zep' ? ((P.x - e.x) / 24) ** 2 + ((P.y - ey) / 46) ** 2 < 1 : Math.hypot(P.x - e.x, P.y - ey) < e.r + 10;
-      if (hit && P.inv <= 0) { hurt(e.k === 'zep' ? 30 : 22); if (e.k !== 'zep') { kill(e, ey); } else { P.y = Math.min(H - 40, P.y + 20); } }
+      const big = e.k === 'zep' || e.k === 'iron' || e.k === 'dread';
+      if (hit && P.inv <= 0) { hurt((big ? 30 : 22) * LV.dmgx); if (!big) { kill(e, ey); } else { P.y = Math.min(H - 40, P.y + 20); } }
     }
   }
   ents = ents.filter(e => !e.dead);
   // enemy bullets hit Birdy
-  if (state === 'play') for (const b of eb) { if (Math.hypot(b.x - P.x, b.y - P.y) < 8) { b.dead = true; hurt(10); } }
+  if (state === 'play') for (const b of eb) { if (Math.hypot(b.x - P.x, b.y - P.y) < (b.big ? 10 : 8)) { b.dead = true; hurt((b.big ? 16 : 10) * LV.dmgx); } }
 
   // items
   for (const it of items) {
@@ -1337,7 +1416,7 @@ function update(dt) {
   }
   fx = fx.filter(f => f.life > 0);
 }
-function shoot(x, y, dx, dy, v) { const d = Math.hypot(dx, dy) || 1; eb.push({ x, y, vx: dx / d * v, vy: dy / d * v }); }
+function shoot(x, y, dx, dy, v, big) { const d = Math.hypot(dx, dy) || 1; eb.push({ x, y, vx: dx / d * v, vy: dy / d * v, big: !!big }); }
 function aim(x, y, v) { shoot(x, y, P.x - x, P.y - y, v); }
 let hintT = -1;
 
@@ -1362,6 +1441,12 @@ function render() {
     if (e.k === 'gyro') shadow(e.x + 14, e.y + 18, 10, 10, .14);
   }
   for (const e of ents) {
+    if (e.k === 'hornet') shadow(e.x + 14, e.y + 18, 11, 6, .16);
+    if (e.k === 'iron') shadow(e.x + 20, e.y + 26, 26, 16, .2);
+    if (e.k === 'dread') shadow(e.x + 26, e.y + 34, 40, 28, .22);
+  }
+  for (const e of ents) {
+    if (e.k === 'hornet') drawHornet(e); else if (e.k === 'iron') drawIron(e); else if (e.k === 'dread') drawDread(e);
     if (e.k === 'balloon') drawBalloon(e, e.sy ?? sy(e.wy));
     else if (e.k === 'fighter') drawFighter(e);
     else if (e.k === 'gyro') drawGyro(e);
@@ -1377,7 +1462,7 @@ function render() {
   const halo = (x, y, r) => { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(.55, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); };
   for (const b of pb) { halo(b.x, b.y, 8); ctx.fillStyle = '#111'; rr(b.x - 1.3, b.y - 4.6, 2.6, 8.4, 1.3); ctx.fill(); }
   // enemy shots
-  for (const b of eb) { halo(b.x, b.y, 8.5); ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(b.vy, b.vx) - Math.PI / 2); ctx.fillStyle = '#111'; rr(-2, -4, 4, 8, 2); ctx.fill(); ctx.restore(); }
+  for (const b of eb) { if (b.big) { halo(b.x, b.y, 12); ctx.fillStyle = '#1a1816'; ctx.beginPath(); ctx.arc(b.x, b.y, 4.5, 0, 7); ctx.fill(); ctx.fillStyle = '#ff9a3a'; ctx.beginPath(); ctx.arc(b.x + Math.sin(time * 30) * .8, b.y - 4.5, 1.4, 0, 7); ctx.fill(); continue; } halo(b.x, b.y, 8.5); ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(b.vy, b.vx) - Math.PI / 2); ctx.fillStyle = '#111'; rr(-2, -4, 4, 8, 2); ctx.fill(); ctx.restore(); }
 
   // Birdy & the plane
   drawPlayer();
