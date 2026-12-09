@@ -553,17 +553,20 @@ function openShop() {
   renderShop(); setTimeout(() => { $('shop').classList.add('on'); svg.style.visibility = 'hidden'; }, 650);
 }
 function closeShop() {
-  $('cmdF').hidden = true; $('shopCur').hidden = false; $('cmd').blur();
+  $('cmdF').hidden = true; $('shopCur').hidden = false; $('cmd').blur(); curTaps = 0;
   $('shop').classList.remove('on'); svg.style.visibility = ''; svg.style.transform = '';
   setTimeout(() => { svg.classList.remove('zoom'); svg.style.transformOrigin = ''; }, 650); syncPC();
 }
 $('shopX')._act = closeShop;
-// tap the blinking cursor: a command line. "level <month>" unlocks the first day of that month,
+// tap the blinking cursor three times: a command line. "level <month>" unlocks the first day of that month,
 // "reset" warns and "reset yes" wipes all progress
 const openCmd = () => { $('cmdF').hidden = false; $('shopCur').hidden = true; $('cmd').value = ''; $('cmd').focus(); };
+// the command line is a secret: it opens only on the third tap in a row (taps less than 1.2 s apart)
+let curTaps = 0, curLast = 0;
+const tapCursor = () => { const now = Date.now(); curTaps = now - curLast < 1200 ? curTaps + 1 : 1; curLast = now; if (curTaps >= 3) { curTaps = 0; openCmd(); } };
 $('shopCur').addEventListener('mousedown', e => e.preventDefault()); // don't let the tap steal the focus back
-$('shopCur').addEventListener('click', openCmd);
-$('shopCur').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCmd(); } });
+$('shopCur').addEventListener('click', tapCursor);
+$('shopCur').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tapCursor(); } });
 $('cmdF').addEventListener('pointerdown', () => setTimeout(() => $('cmd').focus(), 0));
 $('cmdF').addEventListener('submit', e => {
   e.preventDefault();
