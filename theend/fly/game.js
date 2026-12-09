@@ -1363,9 +1363,11 @@ function render() {
     else { ctx.save(); ctx.translate(w.x, w.y); ctx.rotate(w.rot); ctx.fillStyle = w.col || 'rgba(236,206,210,.95)'; ctx.beginPath(); ctx.ellipse(0, 0, w.r * 1.6, w.r * .8, 0, 0, 7); ctx.fill(); ctx.restore(); }
   }
   // bullets
-  for (const b of pb) { ctx.fillStyle = 'rgba(255,120,20,.35)'; rr(b.x - 2.6, b.y - 6, 5.2, 11, 2.6); ctx.fill(); ctx.fillStyle = '#ff6a00'; rr(b.x - 1.3, b.y - 4.6, 2.6, 8.4, 1.3); ctx.fill(); ctx.fillStyle = '#ffd29a'; ctx.fillRect(b.x - .6, b.y - 4.2, 1.2, 2.4); }
-  // enemy shots: short orange bolts with a dark rim (ours are long and slim)
-  for (const b of eb) { ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(b.vy, b.vx) - Math.PI / 2); ctx.fillStyle = 'rgba(255,110,20,.35)'; ctx.beginPath(); ctx.arc(0, 0, 6, 0, 7); ctx.fill(); ctx.fillStyle = '#2a1a10'; rr(-2.4, -4.6, 4.8, 9.2, 2.4); ctx.fill(); ctx.fillStyle = '#ff6a00'; rr(-1.5, -3.7, 3, 7.4, 1.5); ctx.fill(); ctx.fillStyle = '#ffd29a'; ctx.fillRect(-.6, 1, 1.2, 2); ctx.restore(); }
+  // shots: black bolts with a soft white halo, visible on every ground (ours long and slim, theirs short and round-ended)
+  const halo = (x, y, r) => { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(.55, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); };
+  for (const b of pb) { halo(b.x, b.y, 8); ctx.fillStyle = '#111'; rr(b.x - 1.3, b.y - 4.6, 2.6, 8.4, 1.3); ctx.fill(); }
+  // enemy shots
+  for (const b of eb) { halo(b.x, b.y, 8.5); ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(b.vy, b.vx) - Math.PI / 2); ctx.fillStyle = '#111'; rr(-2, -4, 4, 8, 2); ctx.fill(); ctx.restore(); }
 
   // Birdy & the plane
   drawPlayer();
