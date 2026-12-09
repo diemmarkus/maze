@@ -419,6 +419,22 @@ body.dark #install{display:none}
 </g>
 
 <!-- steampunk knife switch: tap it when the light is on to switch it off -->
+<!-- a little framed picture of The Line (Jonas' other game): tap it and that game opens -->
+<g class="lit" id="linePic" style="cursor:pointer">
+  <rect x="-2" y="340" width="40" height="58" fill="transparent"/>
+  <path d="M18 344l-11 15M18 344l11 15" stroke="#3a2a1a" stroke-width=".9" fill="none"/>
+  <circle cx="18" cy="344" r="1.6" fill="#b8893a" stroke="#3a2a1a" stroke-width=".6"/>
+  <g transform="translate(18 371) rotate(-4)">
+    <rect x="-15" y="-12" width="30" height="26" rx="1.5" fill="#b8893a" stroke="#3a2610" stroke-width="1.2"/>
+    <rect x="-13" y="-10" width="26" height="22" fill="#e7c27a" opacity=".5"/>
+    <rect x="-11.5" y="-8.5" width="23" height="19" fill="#1E3440" stroke="#3a2610" stroke-width=".6"/>
+    <g transform="translate(-11.5 -8.5) scale(.36 .297)">
+      <path d="M0 40H19C24 40 26 26 33 26C40 26 42 40 47 40H64" fill="none" stroke="#9ED6F2" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="36.5" cy="32" r="2.6" fill="#1E3440"/>
+    </g>
+    <rect x="-11.5" y="-8.5" width="23" height="7" fill="#fff" opacity=".07"/>
+  </g>
+</g>
 <g class="lit" id="sw" style="cursor:pointer" transform="translate(19 440) scale(.5) translate(-30 -428)">
   <rect x="-6" y="360" width="76" height="132" fill="transparent"/>
   <!-- egg-white porcelain base -->
@@ -580,6 +596,6 @@ body.dark #install{display:none}
 </div></div>
 <div id="shop" role="dialog" aria-label="Store"><div class="scr"><h2 id="shopTitle">WORKSHOP STORE</h2><p class="bal" id="shopBal"></p><div id="shopList"></div><p class="msg" id="shopMsg"></p><button id="shopX" type="button">[ EXIT ]</button> <span class="blink" id="shopCur" role="button" tabindex="0" aria-label="Command line">█</span><form id="cmdF" hidden autocomplete="off"><span>&gt;</span><input id="cmd" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Command"><span class="blink">█</span></form></div></div>
 <a id="plate" href="fly/"><b>THE END</b></a>
-<script src="owl.js?v=20261209-2235s"></script>
+<script src="owl.js?v=20261209-2240t"></script>
 </body>
 </html>

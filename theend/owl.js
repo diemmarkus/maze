@@ -769,6 +769,8 @@ $('setReload').onclick = () => { location.replace(location.pathname + '?r=' + Da
 
 const idle = ['Hey! Watch it.', 'Mind the eyes. They’re the only originals.', 'Steady on.', 'Twelve campaigns. Thirteen hangovers.', 'Do you mind? I was brooding.', 'I see you. Both of you. Wait…'];
 let n = 0;
+// the framed picture of The Line opens that game (on click, so the tap is finished before the page changes)
+$('linePic').addEventListener('click', () => { if (!body.classList.contains('dark')) location.href = '../line/'; });
 svg.addEventListener('pointerdown', ev => {
   held = true; target = toSvg(ev); lastMove = performance.now();
   const onEye = ev.target.closest('.eyehit');
