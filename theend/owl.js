@@ -301,6 +301,34 @@ const seasonOfMonth = m => m === 11 || m <= 1 ? 0 : m <= 4 ? 1 : m <= 7 ? 2 : 3;
 const isOpen = n => n <= Math.min(MAXLV, store.get('theend.level', 1)) || (store.get('theend.open', []) || []).includes(n);
 const isWon = n => n < store.get('theend.level', 1) || (store.get('theend.won', []) || []).includes(n);
 const progress = () => { const unlocked = Math.min(MAXLV, store.get('theend.level', 1)), want = store.get('theend.sel', unlocked); return { unlocked, sel: isOpen(want) ? Math.max(1, Math.min(MAXLV, want)) : unlocked }; };
+// ---------- medals: one for every finished month, pinned to Birdy's chest under the scarf ----------
+const RIBBON = ['#2f5d8a', '#c9c2b4', '#4f8a3a', '#d8a23a', '#a3271a', '#6b3d8a', '#2f7a7a', '#c25a2a', '#8a6a2a', '#3a4a6a', '#7a2a3a', '#5a6a3a']; // March … February
+const monthDone = m => { for (let d = 1; d <= MDAYS[m]; d++) if (!isWon(levelOf(m, d))) return false; return true; };
+const medalsWon = () => MORDER.filter(monthDone);
+function syncMedals() {
+  let g = $('medals');
+  if (!g) { g = document.createElementNS(NS, 'g'); g.id = 'medals'; g.setAttribute('stroke', '#24170E'); g.setAttribute('stroke-linejoin', 'round'); $('lower').appendChild(g); }
+  g.replaceChildren();
+  // two rows of six on the left of the chest, clear of the hanging scarf; later rows overlap the earlier ones a little
+  medalsWon().forEach((m, i) => {
+    const row = i / 6 | 0, col = i % 6, x = 252 + col * 13 + row * 6, y = 478 + row * 30, c = RIBBON[posOf(m)];
+    const one = document.createElementNS(NS, 'g');
+    one.innerHTML = `<path d="M${x - 5} ${y}h10l-2 14h-6z" fill="${c}" stroke-width="2.4"/>`
+      + `<path d="M${x - 1} ${y + 1}v12" stroke="#f4ead2" stroke-width="1.4" opacity=".7"/>`
+      + `<circle cx="${x}" cy="${y + 20}" r="7.5" fill="#e7c27a" stroke-width="2.6"/>`
+      + `<path d="M${x} ${y + 15.5}l1.4 3h3.2l-2.6 2l1 3.2l-3-1.9l-3 1.9l1-3.2l-2.6-2h3.2z" fill="#b8893a" stroke="none"/>`;
+    g.appendChild(one);
+  });
+}
+// a month that was finished since the last visit: Birdy is told about his new medal
+function announceMedals() {
+  const got = medalsWon(), had = store.get('theend.medals', []) || [], fresh = got.filter(m => !had.includes(m));
+  store.set('theend.medals', got);
+  if (!fresh.length) return false;
+  const de = LANGC === 'de', names = fresh.map(m => MONTHS[LANGC][m]).join(de ? ' und ' : ' and ');
+  talk(de ? `Eine Medaille! Für den ${names}!` : `A medal! For ${names}!`, 1); hop(9); wiggle();
+  return true;
+}
 function syncWall() {
   const { unlocked, sel } = progress(), { m, d } = dateOf(sel);
   $('calNum').textContent = d;
@@ -665,8 +693,8 @@ $('cmdF').addEventListener('submit', e => {
     // wipes all progress: levels, gears (also the lifetime total), upgrades, shield and fuel.
     // Typing just "reset" only warns; it needs "reset yes" / "reset ja" to go through.
     if (arg === 'yes' || arg === 'ja' || arg === 'y' || arg === 'j') {
-      for (const k of ['theend.level', 'theend.sel', 'theend.gears', 'theend.gearsTotal', 'theend.shop', 'theend.ship']) { try { localStorage.removeItem(k); } catch (_) {} }
-      syncWall(); syncPC(); renderShop();
+      for (const k of ['theend.level', 'theend.sel', 'theend.gears', 'theend.gearsTotal', 'theend.shop', 'theend.ship', 'theend.medals', 'theend.won', 'theend.open']) { try { localStorage.removeItem(k); } catch (_) {} }
+      syncWall(); syncPC(); renderShop(); syncMedals();
       out = de ? 'ALLES ZURÜCKGESETZT.\nES GEHT WIEDER AM 1. MÄRZ LOS.' : 'EVERYTHING RESET.\nBACK TO 1 MARCH.';
     } else out = de ? '!! ACHTUNG !! LÖSCHT ALLEN FORTSCHRITT:\nLEVELS, ZAHNRÄDER UND UPGRADES.\nBESTÄTIGEN MIT: RESET JA' : '!! WARNING !! THIS ERASES ALL PROGRESS:\nLEVELS, GEARS AND UPGRADES.\nTO CONFIRM TYPE: RESET YES';
   } else if (cmd === 'help' || cmd === '?') out = 'LEVEL <MONTH>\nRESET';
@@ -776,7 +804,7 @@ installBtn.addEventListener('click', async () => {
 if (location.hash === '#lit') {
   history.replaceState(null, '', location.pathname + location.search);
   stage = 'lit'; lit(true); lever.setAttribute('transform', 'rotate(180 30 428)'); plate.style.display = 'block'; showInstall(true); blindY = blindT = BLIND_UP; pcState = 'on'; pcScreen.setAttribute('opacity', 1); pcLed.setAttribute('opacity', 1); syncPC();
-  setTimeout(() => { talk(['Back in one piece!', 'Still flying, then.', 'Nice landing. Mostly.'][Math.floor(Math.random() * 3)]); hop(5); }, 300);
+  setTimeout(() => { if (announceMedals()) return; talk(['Back in one piece!', 'Still flying, then.', 'Nice landing. Mostly.'][Math.floor(Math.random() * 3)]); hop(5); }, 300);
 } else start();
-applyLang(); syncPC();
+applyLang(); syncPC(); syncMedals();
 })();
