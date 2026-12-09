@@ -468,12 +468,12 @@ function stopEngine() { engineOn = false; engine = 0; arrowEl && arrowEl.remove(
 
 // ---------- old computer: shows the gears from the flights; tap to zoom into the workshop store ----------
 // Prices: a level-1 flight yields up to ~65 gears, level 60 ~160, level 200 ~225 (about half of that is
-// realistic). So level 1 of an upgrade takes a handful of flights, level 2 roughly a month of the year,
-// level 3 a whole season; each level costs about three times the one before.
+// realistic). So level 1 of an upgrade takes a handful of flights and each further level costs about
+// 1.7 times the one before; the last levels are for late in the year.
 const SHOP = [ // read by the flight (fly/game.js) via localStorage 'theend.shop'
-  { id: 'tank', de: 'LANGLEBIGER TANK', en: 'LONGER-LASTING TANK', dDe: 'Motor verbraucht weniger Benzin', dEn: 'The engine burns less fuel', price: [150, 500, 1600], max: 3 },
-  { id: 'shield', de: 'BESSERER SCHILD', en: 'BETTER SHIELD', dDe: 'Hält mehr Treffer aus', dEn: 'Takes more hits', price: [200, 650, 2000], max: 3 },
-  { id: 'guns', de: 'BESSERE GESCHÜTZE', en: 'BETTER GUNS', dDe: 'Schneller · doppelt · stärker', dEn: 'Faster · twin · stronger', price: [250, 800, 2500], max: 3 },
+  { id: 'tank', de: 'LANGLEBIGER TANK', en: 'LONGER-LASTING TANK', dDe: 'Motor verbraucht weniger Benzin', dEn: 'The engine burns less fuel', price: [150, 280, 500, 900, 1600, 2800], max: 6 },
+  { id: 'shield', de: 'BESSERER SCHILD', en: 'BETTER SHIELD', dDe: 'Hält mehr Treffer aus', dEn: 'Takes more hits', price: [200, 360, 650, 1150, 2000, 3500], max: 6 },
+  { id: 'guns', de: 'BESSERE GESCHÜTZE', en: 'BETTER GUNS', dDe: 'Läufe × Schüsse pro Tipp', dEn: 'Barrels × shots per tap', price: [250, 450, 800, 1400, 2400, 4000, 6500], max: 7 },
 ];
 const pcG = $('pcGears');
 function syncPC() { pcG.textContent = '⚙ ' + store.get('theend.gears', 0); $('pcLabel').textContent = LANGC === 'de' ? 'ZAHNRÄDER' : 'GEARS'; }
@@ -484,7 +484,8 @@ const ICON = {
   shield: '<svg viewBox="0 0 32 32"><path d="M16 4l10 4v7c0 7-4.5 11-10 13C10.5 26 6 22 6 15V8z"/><path d="M16 9v14M11 14h10"/></svg>',
   guns: '<svg viewBox="0 0 32 32"><path d="M4 14h17l3-3h4v10h-4l-3-3H4z"/><path d="M9 18v6h4v-6M24 11V7M28 11V7"/><path d="M2 16h2"/></svg>',
 };
-const EFFECT = { tank: ['−20%', '−35%', '−50%'], shield: ['+30%', '+60%', '×2'], guns: ['»', '⇉', '⇉✦'] };
+const EFFECT = { tank: ['−15%', '−28%', '−38%', '−46%', '−53%', '−60%'], shield: ['+25%', '+50%', '+80%', '×2.1', '×2.5', '×3'], guns: ['1×2', '2×1', '2×2', '2×3', '3×1', '3×2', '3×3'] };
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 let shopCat = 'tank';
 const SELL = .8; // selling gives back 80 % of the price
 let sellArm = null, sellAllArm = 0;
@@ -498,7 +499,7 @@ function renderShop(msg) {
   for (const it of SHOP) {
     const c = document.createElement('button'); c.type = 'button'; c.className = 'cat' + (it.id === shopCat ? ' sel' : '');
     c.setAttribute('aria-label', de ? it.de : it.en); c.innerHTML = ICON[it.id];
-    const pips = document.createElement('span'); pips.className = 'pips'; pips.textContent = '■'.repeat(own[it.id] || 0) + '□'.repeat(it.max - (own[it.id] || 0));
+    const pips = document.createElement('span'); pips.className = 'pips'; pips.textContent = it.max > 3 ? `${own[it.id] || 0}/${it.max}` : '■'.repeat(own[it.id] || 0) + '□'.repeat(it.max - (own[it.id] || 0));
     c.appendChild(pips); c._act = () => { shopCat = it.id; renderShop(); };
     cats.appendChild(c);
   }
@@ -510,7 +511,7 @@ function renderShop(msg) {
     const owned = n < lvl, top = n === lvl - 1, next = n === lvl, price = it.price[n], can = next && gears >= price, back = Math.round(price * SELL);
     const arming = sellArm && sellArm.id === it.id && sellArm.n === n && Date.now() - sellArm.t < 3000;
     const b = document.createElement('button'); b.type = 'button'; b.className = 'opt' + (owned ? ' owned' + (top ? ' top' : '') : can ? ' can' : ' dim') + (arming ? ' arm' : '');
-    b.innerHTML = ICON[it.id] + `<span class="lv">${'■'.repeat(n + 1)}</span><span class="fx">${EFFECT[it.id][n]}</span><span class="pr">${owned ? (top ? (arming ? '+' + back + ' ⚙ ?' : '✓ ↺') : '✓') : price + ' ⚙'}</span>`;
+    b.innerHTML = ICON[it.id] + `<span class="lv">${ROMAN[n]}</span><span class="fx">${EFFECT[it.id][n]}</span><span class="pr">${owned ? (top ? (arming ? '+' + back + ' ⚙ ?' : '✓ ↺') : '✓') : price + ' ⚙'}</span>`;
     b.setAttribute('aria-label', `${de ? it.de : it.en} ${n + 1}: ${owned ? (top ? (de ? `verkaufen für ${back} Zahnräder` : `sell for ${back} gears`) : (de ? 'gekauft' : 'owned')) : price + (de ? ' Zahnräder' : ' gears')}`);
     b._act = () => {
       if (owned) {
@@ -522,7 +523,7 @@ function renderShop(msg) {
       }
       if (!can) return renderShop(next ? (de ? 'ZU WENIG ⚙. AB IN DEN HIMMEL!' : 'NOT ENOUGH ⚙. GO FLY!') : (de ? 'ERST DIE STUFE DAVOR.' : 'BUY THE LEVEL BEFORE FIRST.'));
       store.set('theend.gears', gears - price); own[it.id] = n + 1; store.set('theend.shop', own);
-      renderShop('✓ ' + (de ? it.de : it.en) + ' ' + '■'.repeat(n + 1)); syncPC();
+      renderShop('✓ ' + (de ? it.de : it.en) + ' ' + ROMAN[n]); syncPC();
     };
     opts.appendChild(b);
   }

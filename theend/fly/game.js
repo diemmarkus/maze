@@ -195,9 +195,12 @@ const BASE = () => H - 60;                       // screen y of world distance "
 const sy = wy => BASE() - (wy - dist);           // world y → screen y
 
 // workshop upgrades bought on Birdy's computer (0–3 each)
-const UP = (() => { const o = store.get('theend.shop', {}) || {}; const c = v => Math.max(0, Math.min(3, v | 0)); return { tank: c(o.tank), shield: c(o.shield), guns: c(o.guns) }; })();
-const BURN = [1, .8, .65, .5][UP.tank];           // longer-lasting tank: the engine burns less
-const SHIELD = [1, 1.3, 1.6, 2][UP.shield];        // better shield: more to lose
+const UP = (() => { const o = store.get('theend.shop', {}) || {}; const c = (v, m = 3) => Math.max(0, Math.min(m, v | 0)); return { tank: c(o.tank, 6), shield: c(o.shield, 6), guns: c(o.guns, 7) }; })();
+// guns, by workshop level: [barrels, shots per tap]
+const GUNS = [[1, 1], [1, 2], [2, 1], [2, 2], [2, 3], [3, 1], [3, 2], [3, 3]][UP.guns];
+const BARRELS = { 1: [0], 2: [-7, 7], 3: [-11, 0, 11] };
+const BURN = [1, .85, .72, .62, .54, .47, .4][UP.tank];           // longer-lasting tank: the engine burns less
+const SHIELD = [1, 1.25, 1.5, 1.8, 2.1, 2.5, 3][UP.shield];        // better shield: more to lose
 function newPlayer() {
   const k = KIDS ? 10 : 1;
   const ship = store.get('theend.ship', { s: 1, f: 1 }) || { s: 1, f: 1 }, sf = clamp(+ship.s || 0, 0, 1), ff = clamp(+ship.f || 0, 0, 1);
@@ -239,13 +242,11 @@ function skipIntro() { if (state === 'intro' && introT < 2.2) introT = 2.2; }
 
 function fire() {
   if (state !== 'play' || !P || P.cool > 0) return;
-  // better guns: 1 = faster, 2 = twin barrels, 3 = twin and heavier rounds
-  P.cool = UP.guns >= 1 ? .065 : .085; usedShoot = true;
-  const dmg = UP.guns >= 3 ? 2 : 1;
-  if (UP.guns >= 2) { pb.push({ x: P.x - 7, y: P.y - 16, dmg }); pb.push({ x: P.x + 7, y: P.y - 16, dmg }); }
-  else pb.push({ x: P.x, y: P.y - 18, dmg });
-  sfx('shot');
-  fx.push({ k: 'muzzle', x: P.x, y: P.y - 20, life: .06, max: .06 });
+  // one tap = a burst of GUNS[1] volleys from GUNS[0] barrels
+  P.cool = .085 + (GUNS[1] - 1) * .07; usedShoot = true;
+  const [nb, shots] = GUNS;
+  const volley = () => { if (state !== 'play' || !P) return; for (const dx of BARRELS[nb]) pb.push({ x: P.x + dx, y: P.y - (dx ? 15 : 18), dmg: 1 }); sfx('shot'); fx.push({ k: 'muzzle', x: P.x, y: P.y - 20, life: .06, max: .06 }); };
+  for (let i = 0; i < shots; i++) i ? setTimeout(volley, i * 70) : volley();
 }
 
 // ---------- spawning ----------
