@@ -143,7 +143,10 @@ function readInput() {
 
 // ---------- progress ----------
 let unlocked = Math.min(MAXLV, store.get('theend.level', 1)), bank = store.get('theend.gears', 0), KIDS = store.get('theend.kids', false) === true;
-let sel = Math.min(unlocked, store.get('theend.sel', unlocked));
+// single days opened by the cheat or finished away from the normal run of the year
+const openSet = () => store.get('theend.open', []) || [], wonSet = () => store.get('theend.won', []) || [];
+const isOpen = n => n >= 1 && n <= MAXLV && (n <= unlocked || openSet().includes(n));
+let sel = isOpen(store.get('theend.sel', unlocked)) ? store.get('theend.sel', unlocked) : unlocked;
 
 // ---------- level generation ----------
 // Each level is a list of events along the flight distance. Fuel gets tighter with every level:
@@ -1508,7 +1511,12 @@ function gameOver() {
 }
 function finish() {
   state = 'done'; engineOn(false); bankGears(); $('pauseBtn').hidden = true;
-  if (LV.n >= unlocked) { unlocked = Math.min(MAXLV, LV.n + 1); store.set('theend.level', LV.n + 1); }
+  if (LV.n === unlocked) { unlocked = Math.min(MAXLV, LV.n + 1); store.set('theend.level', LV.n + 1); }
+  else if (LV.n > unlocked) {
+    // a day away from the normal run: mark it flown and open just the next day
+    const w = wonSet(); if (!w.includes(LV.n)) { w.push(LV.n); store.set('theend.won', w); }
+    const o = openSet(); if (LV.n < MAXLV && !o.includes(LV.n + 1)) { o.push(LV.n + 1); store.set('theend.open', o); }
+  }
   store.set('theend.sel', Math.min(MAXLV, LV.n + 1)); $('nextBtn').hidden = LV.n >= MAXLV;
   $('doneP').textContent = T.doneP; $('doneG').textContent = gearsRun; $('doneS').textContent = Math.round(P.shield / P.max * 100) + '%';
   $('done').hidden = false;
@@ -1538,8 +1546,8 @@ function frame(now) {
 }
 layout();
 // a flight is always started from the card; show the next unplayed level, or ?level=n
-{ const q = +new URLSearchParams(location.search).get('level'); if (q >= 1 && q <= unlocked) sel = q; }
-sel = clamp(sel, 1, unlocked); startLevel(sel);
+{ const q = +new URLSearchParams(location.search).get('level'); if (isOpen(q)) sel = q; }
+if (!isOpen(sel)) sel = unlocked; startLevel(sel);
 requestAnimationFrame(frame);
 window.__theend = { get state() { return state; }, get P() { return P; }, get LV() { return LV; }, get dist() { return dist; }, startLevel, set dist(v) { dist = v; }, ents: () => ents, items: () => items };
 })();

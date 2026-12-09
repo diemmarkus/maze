@@ -296,7 +296,11 @@ const MORDER = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 0, 1], posOf = m => (m + 10) % 1
 const levelOf = (m, d) => MORDER.slice(0, posOf(m)).reduce((a, mm) => a + MDAYS[mm], 0) + d;
 const dateOf = n => { let p = 0; n = Math.max(1, Math.min(MAXLV, n)); while (n > MDAYS[MORDER[p]]) { n -= MDAYS[MORDER[p]]; p++; } return { m: MORDER[p], d: n }; };
 const seasonOfMonth = m => m === 11 || m <= 1 ? 0 : m <= 4 ? 1 : m <= 7 ? 2 : 3;
-const progress = () => { const unlocked = Math.min(MAXLV, store.get('theend.level', 1)); return { unlocked, sel: Math.max(1, Math.min(unlocked, store.get('theend.sel', unlocked))) }; };
+// "theend.level" is the next day in the normal run of the year; single days opened by the cheat
+// ("level <month>") and finished away from that run live in "theend.open" / "theend.won"
+const isOpen = n => n <= Math.min(MAXLV, store.get('theend.level', 1)) || (store.get('theend.open', []) || []).includes(n);
+const isWon = n => n < store.get('theend.level', 1) || (store.get('theend.won', []) || []).includes(n);
+const progress = () => { const unlocked = Math.min(MAXLV, store.get('theend.level', 1)), want = store.get('theend.sel', unlocked); return { unlocked, sel: isOpen(want) ? Math.max(1, Math.min(MAXLV, want)) : unlocked }; };
 function syncWall() {
   const { unlocked, sel } = progress(), { m, d } = dateOf(sel);
   $('calNum').textContent = d;
@@ -308,8 +312,8 @@ function syncWall() {
     const n = sel - 6 + i; if (n < 1 || n > MAXLV) continue;
     const x = 237 + (i % 7) * 8.5, y = 210 + Math.floor(i / 7) * 10, r = document.createElementNS(NS, 'rect');
     r.setAttribute('x', x); r.setAttribute('y', y); r.setAttribute('width', 6.5); r.setAttribute('height', 7);
-    r.setAttribute('fill', n < unlocked ? '#d9c9a6' : '#f4ead2'); r.setAttribute('stroke', n === sel ? '#a3271a' : '#6b543a'); r.setAttribute('stroke-width', n === sel ? 1.4 : .8); g.appendChild(r);
-    if (n < unlocked) { const xx = document.createElementNS(NS, 'path'); xx.setAttribute('d', `M${x + 1} ${y + 1}l4.5 5m0 -5l-4.5 5`); xx.setAttribute('stroke', '#a3271a'); xx.setAttribute('stroke-width', 1.1); g.appendChild(xx); }
+    r.setAttribute('fill', isWon(n) ? '#d9c9a6' : '#f4ead2'); r.setAttribute('stroke', n === sel ? '#a3271a' : '#6b543a'); r.setAttribute('stroke-width', n === sel ? 1.4 : .8); g.appendChild(r);
+    if (isWon(n)) { const xx = document.createElementNS(NS, 'path'); xx.setAttribute('d', `M${x + 1} ${y + 1}l4.5 5m0 -5l-4.5 5`); xx.setAttribute('stroke', '#a3271a'); xx.setAttribute('stroke-width', 1.1); g.appendChild(xx); }
   }
   kidhelm.classList.toggle('on', store.get('theend.kids', false) === true);
 }
@@ -327,14 +331,14 @@ function drawMonth() {
   for (let d = 1; d <= MDAYS[m]; d++) {
     const n = levelOf(m, d), b = document.createElement('button'); b.textContent = d;
     b.setAttribute('aria-label', 'Level ' + n);
-    if (n > unlocked) b.disabled = true;
-    if (n < unlocked) b.classList.add('done');
+    if (!isOpen(n)) b.disabled = true;
+    if (isWon(n)) b.classList.add('done');
     if (n === sel) b.classList.add('now');
     if (now.getMonth() === m && now.getDate() === d) b.classList.add('today');
     b.onclick = () => { store.set('theend.sel', n); location.href = 'fly/?level=' + n; };
     days.appendChild(b);
   }
-  const done = Math.max(0, Math.min(MDAYS[m], unlocked - 1 - levelOf(m, 0)));
+  let done = 0; for (let d = 1; d <= MDAYS[m]; d++) if (isWon(levelOf(m, d))) done++;
   $('calFoot').textContent = LANGC === 'de' ? `${done} von ${MDAYS[m]} Tagen geflogen` : `${done} of ${MDAYS[m]} days flown`;
 }
 function openCal() { calM = dateOf(progress().sel).m; drawMonth(); calOv.hidden = false; }
@@ -593,7 +597,7 @@ $('cmdF').addEventListener('submit', e => {
     if (m < 0) out = de ? 'MONAT? Z.B.: LEVEL MARCH' : 'WHICH MONTH? E.G.: LEVEL MARCH';
     else {
       const n = levelOf(m, 1), { unlocked } = progress();
-      if (n > unlocked) store.set('theend.level', n);
+      if (n > unlocked) { const op = store.get('theend.open', []) || []; if (!op.includes(n)) op.push(n); store.set('theend.open', op); } // only that one day, not the days in between
       store.set('theend.sel', n); syncWall();
       out = (de ? 'FREIGESCHALTET: 1. ' : 'UNLOCKED: ') + (de ? MONTHS.de[m].toUpperCase() : MONTHS.en[m].toUpperCase() + ' 1ST');
     }
