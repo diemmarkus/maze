@@ -1494,6 +1494,8 @@ $('restartBtn').onclick = () => startLevel(LV.n);
 $('againBtn').onclick = () => startLevel(LV.n);
 $('nextBtn').onclick = () => startLevel(LV.n + 1);
 for (const id of ['menuBtn', 'menuBtn2', 'menuBtn3']) $(id).onclick = showCard;
+// coming back with the browser's back button can show a cached copy of this page: reload so bought/sold upgrades count
+addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') pause(); });
 
 // ---------- loop ----------
