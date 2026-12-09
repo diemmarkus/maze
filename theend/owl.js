@@ -592,13 +592,23 @@ function openShop() {
 }
 function closeShop() {
   $('cmdF').hidden = true; $('shopCur').hidden = false; $('cmd').blur(); curTaps = 0;
-  $('shop').classList.remove('on'); svg.style.visibility = ''; svg.style.transform = '';
+  $('shop').classList.remove('on'); fitShop(); svg.style.visibility = ''; svg.style.transform = '';
   setTimeout(() => { svg.classList.remove('zoom'); svg.style.transformOrigin = ''; }, 650); syncPC();
 }
 $('shopX')._act = closeShop;
 // tap the blinking cursor three times: a command line. "level <month>" unlocks the first day of that month,
 // "reset" warns and "reset yes" wipes all progress
-const openCmd = () => { $('cmdF').hidden = false; $('shopCur').hidden = true; $('cmd').value = ''; $('cmd').focus(); };
+const openCmd = () => { $('cmdF').hidden = false; $('shopCur').hidden = true; $('cmd').value = ''; $('cmd').focus(); fitShop(); setTimeout(fitShop, 350); };
+// keep the command line above the on-screen keyboard: the store shrinks to the visible part of the screen
+// and scrolls down to the prompt whenever the keyboard opens, closes or the page gets nudged
+function fitShop() {
+  const v = window.visualViewport, sh = $('shop'), scr = sh.querySelector('.scr');
+  if (!v || !sh.classList.contains('on')) { sh.style.top = sh.style.height = sh.style.bottom = ''; return; }
+  sh.style.top = v.offsetTop + 'px'; sh.style.height = v.height + 'px'; sh.style.bottom = 'auto';
+  if (!$('cmdF').hidden) scr.scrollTop = scr.scrollHeight;
+}
+if (window.visualViewport) { visualViewport.addEventListener('resize', fitShop); visualViewport.addEventListener('scroll', fitShop); }
+$('cmd').addEventListener('focus', () => setTimeout(fitShop, 300));
 // the command line is a secret: it opens only on the third tap in a row (taps less than 1.2 s apart)
 let curTaps = 0, curLast = 0;
 const tapCursor = () => { const now = Date.now(); curTaps = now - curLast < 1200 ? curTaps + 1 : 1; curLast = now; if (curTaps >= 3) { curTaps = 0; openCmd(); } };
@@ -635,7 +645,7 @@ $('cmdF').addEventListener('submit', e => {
   else if (!cmd) out = '';
   else out = (de ? 'UNBEKANNTER BEFEHL: ' : 'UNKNOWN COMMAND: ') + cmd.toUpperCase();
   $('shopMsg').textContent = '> ' + raw.toUpperCase() + (out ? '\n' + out : '');
-  $('cmd').value = '';
+  $('cmd').value = ''; fitShop();
 });
 // one handler for every store button: act on pointerup (works even if the page shifts under the finger), keyboard via click
 { let lastUp = 0;
