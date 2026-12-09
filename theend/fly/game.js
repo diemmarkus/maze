@@ -215,6 +215,7 @@ function syncHangar() {
   if (sc) { const st = `🛡 ${Math.round(P.shield / P.max * 100)}% · ` + (bank >= sc ? T.repair(sc) : T.poor); if (sb.textContent !== st) sb.textContent = st; sb.disabled = bank < sc; sb.style.left = (r.left + 268 * k) + 'px'; sb.style.top = (r.top + (y + 4) * k) + 'px'; }
 }
 function startLevel(n) {
+  bank = store.get('theend.gears', bank);
   if (P && state !== 'card' && state !== 'over') saveShip();
   sel = n; store.set('theend.sel', n);
   $('over').hidden = true; $('done').hidden = true; $('pause').hidden = true; $('pauseBtn').hidden = false;
@@ -879,7 +880,7 @@ function update(dt) {
       if (d < 46 && it.k === 'gear') { it.x += dx / d * 220 * dt; it.wy -= dy / d * 220 * dt; }  // small magnet
       if (d < (it.k === 'gear' ? 14 : 18)) {
         it.dead = true;
-        if (it.k === 'gear') { gearsRun++; sfx('gear'); fx.push({ k: 'plus', x: it.x, y, life: .6, max: .6, txt: '+1' }); }
+        if (it.k === 'gear') { gearsRun++; bank++; store.set('theend.gears', bank); store.set('theend.gearsTotal', store.get('theend.gearsTotal', 0) + 1); sfx('gear'); fx.push({ k: 'plus', x: it.x, y, life: .6, max: .6, txt: '+1' }); }
         else if (it.k === 'shield') { const add = P.max * .35; P.shield = Math.min(P.max, P.shield + add); warned.ls = 0; P.glow = .6; sfx('shield'); fx.push({ k: 'plus', x: it.x, y, life: .9, max: .9, txt: '+🛡' }); }
         else { P.fuel = Math.min(P.tank, P.fuel + 40); warned.lf = 0; sfx('fuel'); fx.push({ k: 'plus', x: it.x, y, life: .9, max: .9, txt: '+⛽' }); }
       }
@@ -1037,7 +1038,8 @@ function drawHud() {
 }
 
 // ---------- end of a flight ----------
-function bankGears() { bank += gearsRun; store.set('theend.gears', bank); saveShip(); }
+// every gear goes into the workshop the moment it is caught (see pickup), so nothing is lost when a flight is quit or the app is closed
+function bankGears() { store.set('theend.gears', bank); saveShip(); }
 function gameOver() {
   bankGears(); store.set('theend.ship', { s: 1, f: 1 }); // after a crash Birdy starts fresh: shield and tank refilled for free
   $('overT').textContent = crashWhy === 'fuel' ? T.noFuel : T.crashed; $('overP').textContent = crashWhy === 'fuel' ? T.noFuelP : T.crashedP;
