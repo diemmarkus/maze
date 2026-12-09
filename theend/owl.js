@@ -558,17 +558,6 @@ function renderShop(msg) {
     opts.appendChild(b);
   }
   list.appendChild(opts);
-  const worth = SHOP.reduce((sum, x) => sum + x.price.slice(0, own[x.id] || 0).reduce((a2, b2) => a2 + Math.round(b2 * SELL), 0), 0);
-  if (worth > 0) {
-    const all = document.createElement('button'); all.type = 'button'; all.className = 'sellall' + (sellAllArm && Date.now() - sellAllArm < 3000 ? ' arm' : '');
-    all.textContent = (de ? 'ALLES VERKAUFEN +' : 'SELL EVERYTHING +') + worth + ' ⚙';
-    all._act = () => {
-      if (!(sellAllArm && Date.now() - sellAllArm < 3000)) { sellAllArm = Date.now(); return renderShop(de ? 'NOCHMAL TIPPEN, UM ALLES ZU VERKAUFEN.' : 'TAP AGAIN TO SELL EVERYTHING.'); }
-      sellAllArm = 0; store.set('theend.gears', gears + worth); store.set('theend.shop', {});
-      renderShop((de ? 'ALLES VERKAUFT: +' : 'ALL SOLD: +') + worth + ' ⚙'); syncPC();
-    };
-    list.appendChild(all);
-  }
   $('shopX').textContent = de ? '[ ZURÜCK ]' : '[ EXIT ]';
   $('shopMsg').textContent = msg || (de ? it.dDe : it.dEn).toUpperCase();
 }
