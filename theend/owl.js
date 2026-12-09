@@ -11,7 +11,7 @@ const NS = 'http://www.w3.org/2000/svg';
 const winClouds = $('winClouds');
 const blinds = $('blinds'), blindSlats = $('blindSlats'), blindBar = $('blindBar'), blindCords = $('blindCords');
 const BLIND_DOWN = 540, BLIND_UP = -96; let blindY = BLIND_DOWN, blindT = BLIND_DOWN;
-const blindsUp = (ms = 700) => setTimeout(() => { blindT = BLIND_UP; if (typeof pcBoot === 'function') pcBoot(400); }, ms);
+const blindsUp = (ms = 700) => { const r = run; setTimeout(() => { if (r !== run || body.classList.contains('dark')) return; blindT = BLIND_UP; if (typeof pcBoot === 'function') pcBoot(400); }, ms); };
 const steam = Array.from({ length: 9 }, () => { const c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', 150); c.setAttribute('cy', 92); steamG.appendChild(c); return c; });
 const sparkG = document.createElementNS(NS, 'g'); sparkG.setAttribute('pointer-events', 'none'); svg.appendChild(sparkG);
 // falling window glass lives behind Birdy
@@ -502,7 +502,7 @@ const HALT = ['[  OK  ] Stopped Gauge Monitor.', '[  OK  ] Stopped Boiler Daemon
 function pcBoot(delay = 0) {
   const id = ++pcRun; pcState = 'boot';
   const at = (t, f) => setTimeout(() => { if (id === pcRun) f(); }, delay + t);
-  at(0, () => { pcScreen.setAttribute('opacity', 1); pcScreen.removeAttribute('transform'); pcText('', ''); logClear(); pcLed.setAttribute('opacity', 1); });
+  at(0, () => { if (body.classList.contains('dark')) return pcOff(); pcScreen.setAttribute('opacity', 1); pcScreen.removeAttribute('transform'); pcText('', ''); logClear(); pcLed.setAttribute('opacity', 1); });
   at(90, () => pcScreen.setAttribute('opacity', .3)); at(170, () => pcScreen.setAttribute('opacity', 1));
   let t = 300; BOOT.forEach((l, k) => { t += k < 6 ? 70 + Math.random() * 90 : k < 9 ? 160 : 260; at(t, () => logPut(l)); });
   at(t + 500, () => { logClear(); pcState = 'on'; syncPC(); });
@@ -515,17 +515,20 @@ function pcShutdown(delay = 0) {
   let t = 0; HALT.forEach(l => { t += 220; at(t, () => logPut(l)); });
   at(t + 350, () => {
     // old CRT switching off: squeezed to a line, then to a dot, then dark
-    const t1 = performance.now();
-    (function squeeze(now) {
-      if (id !== pcRun) return;
-      const k = (now - t1) / 450, sy = Math.max(.02, 1 - k * 2), sx = k < .5 ? 1 : Math.max(.03, 1 - (k - .5) * 2);
-      pcScreen.setAttribute('transform', `translate(43 512) scale(${sx.toFixed(3)} ${sy.toFixed(3)}) translate(-43 -512)`);
-      if (k < 1) return requestAnimationFrame(squeeze);
+    const t1 = performance.now(); let done = false;
+    const finish = () => { if (done || id !== pcRun) return; done = true;
       pcScreen.setAttribute('opacity', 0); pcScreen.removeAttribute('transform'); logClear(); pcState = 'off';
       // the power light keeps blinking a few more times, then goes out
       for (let b = 0; b < 8; b++) setTimeout(() => { if (id === pcRun) pcLed.setAttribute('opacity', b % 2 ? 1 : 0); }, 250 + b * 260);
       setTimeout(() => { if (id === pcRun) pcLed.setAttribute('opacity', 0); }, 250 + 8 * 260);
-    })(performance.now());
+    };
+    (function squeeze(now) {
+      if (done || id !== pcRun) return;
+      const k = (now - t1) / 450, sy = Math.max(.02, 1 - k * 2), sx = k < .5 ? 1 : Math.max(.03, 1 - (k - .5) * 2);
+      pcScreen.setAttribute('transform', `translate(43 512) scale(${sx.toFixed(3)} ${sy.toFixed(3)}) translate(-43 -512)`);
+      if (k < 1) requestAnimationFrame(squeeze); else finish();
+    })(t1);
+    setTimeout(finish, 700); // in case the browser skips animation frames
   });
 }
 function syncPC() { if (pcState !== 'on') return; pcG.textContent = '⚙ ' + store.get('theend.gears', 0); $('pcLabel').textContent = LANGC === 'de' ? 'LADEN' : 'STORE'; }
