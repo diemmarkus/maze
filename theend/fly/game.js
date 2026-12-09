@@ -122,8 +122,9 @@ function readJoy() {
 addEventListener('pointerdown', e => {
   if (e.target.closest('.ov,.ib,.hb')) return;
   audio(); e.preventDefault();
-  if (state === 'intro') { skipIntro(); }
   const p = toLocal(e);
+  if (pauseHit && (state === 'play' || state === 'intro') && Math.hypot(p.x - pauseHit.x, p.y - pauseHit.y) < pauseHit.r) { pause(); return; }   // pause button in the HUD
+  if (state === 'intro') { skipIntro(); }
   if (e.clientX < innerWidth / 2) { if (joy.id === null) { joy.id = e.pointerId; joy.ox = joy.x = p.x; joy.oy = joy.y = p.y; readJoy(); } }
   else fire();
 }, { passive: false });
@@ -1597,31 +1598,48 @@ function gauge(x, y, w, v, c1, c2, low) {
   ctx.strokeStyle = 'rgba(20,14,8,.55)'; ctx.beginPath(); for (let i = 1; i < 4; i++) { const tx = x + w * i / 4; ctx.moveTo(tx, y + 6); ctx.lineTo(tx, y + 9); } ctx.stroke();
   ctx.strokeStyle = '#2b1c0e'; ctx.lineWidth = 1; rr(x, y, w, 9, 4.5); ctx.stroke();
 }
+// green phosphor readout like Birdy's computer (VT323)
+function crt(x, y, w, h) { ctx.fillStyle = '#06140a'; rr(x, y, w, h, 3); ctx.fill(); ctx.strokeStyle = '#2b1c0e'; ctx.lineWidth = 1; rr(x, y, w, h, 3); ctx.stroke(); ctx.fillStyle = 'rgba(0,0,0,.25)'; for (let yy = y + 2; yy < y + h; yy += 2) ctx.fillRect(x + 1, yy, w - 2, .7); }
+function crtText(t, x, y, size, align = 'left', low = false) {
+  ctx.font = `${size}px VT323, monospace`; ctx.textAlign = align; ctx.textBaseline = 'middle';
+  const col = low ? (Math.floor(time * 4) % 2 ? '#ff6a50' : '#ffb0a0') : '#6dff8a';
+  ctx.shadowColor = low ? 'rgba(255,90,60,.8)' : 'rgba(109,255,138,.75)'; ctx.shadowBlur = 4; ctx.fillStyle = col; ctx.fillText(t, x, y); ctx.shadowBlur = 0;
+}
+try { document.fonts && document.fonts.load('16px VT323'); } catch (_) {}   // make sure the canvas gets the computer font
+let pauseHit = null;   // where the pause button sits in the HUD (canvas coordinates)
 function drawHud() {
   if (!P || state === 'card') return;
   const top = SAFE + 8;
-  // left panel: shield and fuel
-  plate(8, top, 132, 38);
+  // left panel: shield and fuel – glass gauges with a green percent readout
+  plate(8, top, 150, 38);
   ctx.save(); ctx.translate(20, top + 12.5);
   ctx.fillStyle = '#e4ddcc'; ctx.strokeStyle = '#2a2018'; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(0, -5.5); ctx.lineTo(5.2, -3.6); ctx.lineTo(4.4, 2.6); ctx.lineTo(0, 6.2); ctx.lineTo(-4.4, 2.6); ctx.lineTo(-5.2, -3.6); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.strokeStyle = '#7a5a26'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(0, -3); ctx.lineTo(0, 3.5); ctx.moveTo(-2.6, -.2); ctx.lineTo(2.6, -.2); ctx.stroke();
   ctx.restore();
-  gauge(30, top + 8, 100, P.shield / P.max, '#f4f1ea', '#a9a397', P.shield / P.max < .3);
+  const sv = P.shield / P.max, fv = P.fuel / P.tank;
+  gauge(30, top + 8, 80, sv, '#f4f1ea', '#a9a397', sv < .3);
   ctx.save(); ctx.translate(20, top + 27);
   ctx.fillStyle = '#5e4a35'; ctx.strokeStyle = '#2a2018'; ctx.lineWidth = 1.1; rr(-4.2, -5, 8.4, 10.5, 1.5); ctx.fill(); ctx.stroke();
   ctx.strokeStyle = '#e4d6b4'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-2.3, -2.2); ctx.lineTo(2.3, 3.2); ctx.moveTo(2.3, -2.2); ctx.lineTo(-2.3, 3.2); ctx.stroke();
   ctx.fillStyle = '#2a2018'; ctx.fillRect(-3.6, -7.2, 2.6, 2.4);
   ctx.restore();
-  gauge(30, top + 22.5, 100, P.fuel / P.tank, '#f3d27a', '#b07a22', P.fuel / P.tank < .22);
-  // right plaque (left of the pause button): gears and the day of the flight
-  const pw = 84, px = W - 58 - pw;
+  gauge(30, top + 22.5, 80, fv, '#f3d27a', '#b07a22', fv < .22);
+  crt(115, top + 6, 35, 27);
+  crtText(Math.round(sv * 100) + '%', 147, top + 13, 13, 'right', sv < .3);
+  crtText(Math.round(fv * 100) + '%', 147, top + 26.5, 13, 'right', fv < .22);
+  // right plaque: green screen with the gears and the day, and the brass pause button
+  const pw = 128, px = W - 8 - pw;
   plate(px, top, pw, 38);
-  ctx.fillStyle = '#1e1813'; rr(px + 8, top + 6, pw - 16, 18, 4); ctx.fill();
-  drawGear(px + 18, top + 15, 6.5, time * .6, 1, true);
-  ctx.fillStyle = '#f4e6c0'; ctx.font = '800 14px Cinzel, serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-  ctx.fillText(bank, px + pw - 12, top + 15.5);   // all the gears you own, counting up as you catch more
-  ctx.fillStyle = '#2b1c0e'; ctx.font = '800 8.5px Cinzel, serif'; ctx.textAlign = 'center';
-  ctx.fillText(dateLabel(LV.n) + (KIDS ? ' · ☺' : ''), px + pw / 2, top + 31);
+  crt(px + 7, top + 5, 78, 28);
+  drawGear(px + 17, top + 13, 5.5, time * .6, 1, true);
+  crtText(String(bank), px + 81, top + 13.5, 18, 'right');   // all the gears you own, counting up as you catch more
+  crtText(dateLabel(LV.n) + (KIDS ? ' ☺' : ''), px + 46, top + 26.5, 12, 'center');
+  const bx = px + pw - 21, by = top + 19, br = 13.5;
+  ctx.fillStyle = 'rgba(10,8,6,.4)'; ctx.beginPath(); ctx.arc(bx + 1, by + 2, br, 0, 7); ctx.fill();
+  const bg = ctx.createRadialGradient(bx - 4, by - 5, 2, bx, by, br); bg.addColorStop(0, '#e7c27a'); bg.addColorStop(.6, '#b08238'); bg.addColorStop(1, '#6e4c1a');
+  ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(bx, by, br, 0, 7); ctx.fill(); ctx.strokeStyle = '#2b1c0e'; ctx.lineWidth = 1.4; ctx.stroke();
+  ctx.fillStyle = '#2b1c0e'; ctx.fillRect(bx - 4.5, by - 6, 3.2, 12); ctx.fillRect(bx + 1.3, by - 6, 3.2, 12);
+  pauseHit = { x: bx, y: by, r: br + 8 };
   ctx.textBaseline = 'alphabetic';
   // joystick ring
   if (joy.id !== null) {
