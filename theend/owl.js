@@ -291,8 +291,10 @@ const MONTHS = { de: ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Jul
 const SEASONS = { de: ['Winter', 'Frühling', 'Sommer', 'Herbst'], en: ['Winter', 'Spring', 'Summer', 'Autumn'] };
 const LANDS = { de: ['Felder', 'Berge', 'Stadt'], en: ['Farmland', 'Mountains', 'Town'] };
 const WK = { de: ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'], en: ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'] };
-const levelOf = (m, d) => MDAYS.slice(0, m).reduce((a, b) => a + b, 0) + d;
-const dateOf = n => { let m = 0; n = Math.max(1, Math.min(MAXLV, n)); while (n > MDAYS[m]) { n -= MDAYS[m]; m++; } return { m, d: n }; };
+// the flying year runs from 1 March to 28 February; months stay real months (0 = January)
+const MORDER = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 0, 1], posOf = m => (m + 10) % 12;
+const levelOf = (m, d) => MORDER.slice(0, posOf(m)).reduce((a, mm) => a + MDAYS[mm], 0) + d;
+const dateOf = n => { let p = 0; n = Math.max(1, Math.min(MAXLV, n)); while (n > MDAYS[MORDER[p]]) { n -= MDAYS[MORDER[p]]; p++; } return { m: MORDER[p], d: n }; };
 const seasonOfMonth = m => m === 11 || m <= 1 ? 0 : m <= 4 ? 1 : m <= 7 ? 2 : 3;
 const progress = () => { const unlocked = Math.min(MAXLV, store.get('theend.level', 1)); return { unlocked, sel: Math.max(1, Math.min(unlocked, store.get('theend.sel', unlocked))) }; };
 function syncWall() {
@@ -315,11 +317,12 @@ let calM = 0;
 function drawMonth() {
   const { unlocked, sel } = progress(), days = $('days'), m = calM, now = new Date();
   $('calMon').textContent = MONTHS[LANGC][m].toUpperCase();
-  $('calSub').textContent = SEASONS[LANGC][seasonOfMonth(m)] + ' · ' + LANDS[LANGC][m % 3];
-  $('calPrev').disabled = m <= 0; $('calNext').disabled = m >= 11;
+  $('calSub').textContent = SEASONS[LANGC][seasonOfMonth(m)] + ' · ' + LANDS[LANGC][posOf(m) % 3];
+  $('calPrev').disabled = posOf(m) <= 0; $('calNext').disabled = posOf(m) >= 11;
   $('wk').replaceChildren(...WK[LANGC].map(t => { const e = document.createElement('span'); e.textContent = t; return e; }));
   days.replaceChildren();
-  const first = (new Date(now.getFullYear(), m, 1).getDay() + 6) % 7;   // Monday first
+  const y0 = now.getMonth() >= 2 ? now.getFullYear() : now.getFullYear() - 1, year = m >= 2 ? y0 : y0 + 1;   // March–Feb of the current flying year
+  const first = (new Date(year, m, 1).getDay() + 6) % 7;   // Monday first
   for (let i = 0; i < first; i++) days.appendChild(document.createElement('i'));
   for (let d = 1; d <= MDAYS[m]; d++) {
     const n = levelOf(m, d), b = document.createElement('button'); b.textContent = d;
@@ -335,8 +338,8 @@ function drawMonth() {
   $('calFoot').textContent = LANGC === 'de' ? `${done} von ${MDAYS[m]} Tagen geflogen` : `${done} of ${MDAYS[m]} days flown`;
 }
 function openCal() { calM = dateOf(progress().sel).m; drawMonth(); calOv.hidden = false; }
-$('calPrev').onclick = () => { if (calM > 0) { calM--; drawMonth(); } };
-$('calNext').onclick = () => { if (calM < 11) { calM++; drawMonth(); } };
+$('calPrev').onclick = () => { if (posOf(calM) > 0) { calM = MORDER[posOf(calM) - 1]; drawMonth(); } };
+$('calNext').onclick = () => { if (posOf(calM) < 11) { calM = MORDER[posOf(calM) + 1]; drawMonth(); } };
 $('calX').onclick = () => { calOv.hidden = true; };
 calOv.addEventListener('pointerdown', e => { if (e.target === calOv) calOv.hidden = true; });
 syncWall();

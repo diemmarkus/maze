@@ -24,8 +24,10 @@ let T = LANG.de, LG = 'de';
 // ---------- the year: 365 levels, one per day; each month its own landscape, seasons go round ----------
 const MDAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31], MAXLV = 365;
 const MON = { de: ['JAN', 'FEB', 'MÄR', 'APR', 'MAI', 'JUN', 'JUL', 'AUG', 'SEP', 'OKT', 'NOV', 'DEZ'], en: ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'] };
-function levelDate(n) { let m = 0; n = Math.max(1, Math.min(MAXLV, n)); while (n > MDAYS[m]) { n -= MDAYS[m]; m++; } return { m, d: n }; }
-const bgOf = n => levelDate(n).m % 3;                                       // 0 farmland, 1 mountains, 2 town
+// the flying year starts on 1 March and ends on 28 February; m is the real month (0 = January)
+const MORDER = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 0, 1];
+function levelDate(n) { let p = 0; n = Math.max(1, Math.min(MAXLV, n)); while (n > MDAYS[MORDER[p]]) { n -= MDAYS[MORDER[p]]; p++; } return { m: MORDER[p], p, d: n }; }
+const bgOf = n => levelDate(n).p % 3;                                       // each season: farmland, mountains, town
 const seasonOf = n => { const m = levelDate(n).m; return m === 11 || m <= 1 ? 0 : m <= 4 ? 1 : m <= 7 ? 2 : 3; };   // winter, spring, summer, autumn
 const dateLabel = n => { const { m, d } = levelDate(n); return LG === 'de' ? `${d}. ${MON.de[m]}` : `${MON.en[m]} ${d}`; };
 { let want = 'de'; try { const s = localStorage.getItem('irrgarten.lang'); if (LANG[s]) want = s; else { const n = (navigator.language || 'de').slice(0, 2); if (n !== 'de') want = 'en'; } } catch (_) {} T = LANG[want]; LG = want; document.documentElement.lang = want; }
@@ -149,11 +151,11 @@ let sel = Math.min(unlocked, store.get('theend.sel', unlocked));
 function makeLevel(n) {
   // Difficulty ramps up gently: "e" grows half as fast as the level number, and each new enemy type
   // or rule gets a couple of levels of its own before the next one arrives.
-  // Over 365 levels the effective level "ne" rises gently and flattens out (about 6 by level 60,
-  // 10 by level 150, never above 15), so the year stays playable.
-  const R = rng(n * 7919 + 13), ne = 1 + 14 * (1 - Math.exp(-(n - 1) / 110)), e = 1 + (ne - 1) * .5;
-  const speed = 60 + 2.5 * Math.min(ne - 1, 12);
-  const L = 3800 + 500 * Math.min(ne - 1, 14);
+  // The effective level "ne" climbs steadily through the whole year: about 2.5 in March, 9 by
+  // the end of August, 17 on the last day of February. Everything below scales with it.
+  const R = rng(n * 7919 + 13), ne = 1 + 16 * Math.pow((n - 1) / (MAXLV - 1), .9), e = 1 + (ne - 1) * .5;
+  const speed = 60 + 2.4 * (ne - 1);
+  const L = 3800 + 450 * (ne - 1);
   const D = L / speed, CAN = 40;
   // fuel: one tank is enough for levels 1–3, then cans are needed, with plenty of spares at first
   let need, cans;
@@ -171,7 +173,7 @@ function makeLevel(n) {
   for (let i = 0; i < shields; i++) ev.push({ d: L * (.3 + .6 * (i + R() * .6) / shields), t: 'shield', x: 50 + R() * 260 });
   for (let i = 0; i < cans; i++) { const f = cans === 1 ? f0 : f0 + (f1 - f0) * i / (cans - 1); ev.push({ d: L * f + (R() - .5) * 60, t: 'can', x: 50 + R() * 260 }); }
   // enemy waves: copters from level 3, airships from level 5, double cannons from level 7
-  const gap = Math.max(160, 340 - 18 * (e - 1));
+  const gap = Math.max(140, 340 - 19 * (e - 1));
   const kinds = [['line', 3], ['vee', 2], ['snake', 2], ['balloons', 2], ['turret', 1.6]];
   if (n >= 3) kinds.push(['gyro', 1.5 + e * .25]);
   if (n >= 5) kinds.push(['zeppelin', .4 + e * .08]);
@@ -184,8 +186,8 @@ function makeLevel(n) {
   }
   ev.sort((a, b) => a.d - b.d);
   // ornithopters start shooting in level 2, but only a few of them, more each level
-  const fireChance = n === 1 ? 0 : Math.min(.45, .1 + .05 * Math.max(0, ne - 2));
-  return { n, e, R, speed, L, burn, ev, i: 0, shootLv: n >= 2, fireChance, turretRate: n <= 2 ? 3.4 : Math.max(1.6, 3.4 - Math.max(0, ne - 2) * .12), seed: n * 101, ne, bg: bgOf(n), season: seasonOf(n) };
+  const fireChance = n === 1 ? 0 : Math.min(.7, .1 + .045 * Math.max(0, ne - 2));
+  return { n, e, R, speed, L, burn, ev, i: 0, shootLv: n >= 2, fireChance, turretRate: n <= 2 ? 3.4 : Math.max(1.2, 3.4 - Math.max(0, ne - 2) * .14), seed: n * 101, ne, bg: bgOf(n), season: seasonOf(n) };
 }
 
 // ---------- world ----------
