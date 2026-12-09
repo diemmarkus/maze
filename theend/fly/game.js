@@ -1435,33 +1435,53 @@ function drawFx(f) {
 }
 
 // ---------- HUD: shield, fuel, gears, progress ----------
-function bar(x, y, w, v, col, low) {
-  ctx.fillStyle = 'rgba(25,22,18,.72)'; rr(x - 1, y - 1, w + 2, 9, 4.5); ctx.fill();
+// HUD: a riveted brass panel with the shield and fuel gauges, a brass plaque with the gears and the day
+function rivet(x, y) { ctx.fillStyle = '#5a3f1a'; ctx.beginPath(); ctx.arc(x + .4, y + .4, 1.6, 0, 7); ctx.fill(); ctx.fillStyle = '#e8c77a'; ctx.beginPath(); ctx.arc(x - .2, y - .2, 1.1, 0, 7); ctx.fill(); }
+function plate(x, y, w, h) {
+  ctx.fillStyle = 'rgba(10,8,6,.35)'; rr(x + 1.5, y + 2.5, w, h, 6); ctx.fill();                       // drop shadow
+  const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#c99a4a'); g.addColorStop(.45, '#a77a33'); g.addColorStop(1, '#7a5520');
+  ctx.fillStyle = g; rr(x, y, w, h, 6); ctx.fill();
+  ctx.strokeStyle = '#2b1c0e'; ctx.lineWidth = 1.2; rr(x, y, w, h, 6); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,230,170,.55)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x + 6, y + 1.5); ctx.lineTo(x + w - 6, y + 1.5); ctx.stroke();
+  rivet(x + 4.5, y + 4.5); rivet(x + w - 4.5, y + 4.5); rivet(x + 4.5, y + h - 4.5); rivet(x + w - 4.5, y + h - 4.5);
+}
+function gauge(x, y, w, v, c1, c2, low) {
+  // dark inset glass tube with tick marks, the level as a glowing fill
+  ctx.fillStyle = '#1e1813'; rr(x, y, w, 9, 4.5); ctx.fill();
   const on = !(low && Math.floor(time * 4) % 2);
-  ctx.fillStyle = col; if (on && v > 0) { rr(x + 1, y + 1, Math.max(3, (w - 2) * v), 5, 2.5); ctx.fill(); }
-  ctx.strokeStyle = '#a77a33'; ctx.lineWidth = 1; rr(x - 1, y - 1, w + 2, 9, 4.5); ctx.stroke();
+  if (on && v > 0) {
+    const g = ctx.createLinearGradient(0, y, 0, y + 9); g.addColorStop(0, low ? '#f0a090' : c1); g.addColorStop(1, low ? '#a8382a' : c2);
+    ctx.fillStyle = g; rr(x + 1.5, y + 1.5, Math.max(4, (w - 3) * v), 6, 3); ctx.fill();
+  }
+  ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x + 4, y + 2.5); ctx.lineTo(x + w - 4, y + 2.5); ctx.stroke();   // glass shine
+  ctx.strokeStyle = 'rgba(20,14,8,.55)'; ctx.beginPath(); for (let i = 1; i < 4; i++) { const tx = x + w * i / 4; ctx.moveTo(tx, y + 6); ctx.lineTo(tx, y + 9); } ctx.stroke();
+  ctx.strokeStyle = '#2b1c0e'; ctx.lineWidth = 1; rr(x, y, w, 9, 4.5); ctx.stroke();
 }
 function drawHud() {
   if (!P || state === 'card') return;
-  const top = SAFE + 14;
-  // shield icon + bar
-  ctx.save(); ctx.translate(16, top + 3);
-  ctx.fillStyle = '#d8d2c4'; ctx.strokeStyle = '#2a2018'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(0, -6); ctx.lineTo(6, -4); ctx.lineTo(5, 3); ctx.lineTo(0, 7); ctx.lineTo(-5, 3); ctx.lineTo(-6, -4); ctx.closePath(); ctx.fill(); ctx.stroke();
+  const top = SAFE + 8;
+  // left panel: shield and fuel
+  plate(8, top, 132, 38);
+  ctx.save(); ctx.translate(20, top + 12.5);
+  ctx.fillStyle = '#e4ddcc'; ctx.strokeStyle = '#2a2018'; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(0, -5.5); ctx.lineTo(5.2, -3.6); ctx.lineTo(4.4, 2.6); ctx.lineTo(0, 6.2); ctx.lineTo(-4.4, 2.6); ctx.lineTo(-5.2, -3.6); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = '#7a5a26'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(0, -3); ctx.lineTo(0, 3.5); ctx.moveTo(-2.6, -.2); ctx.lineTo(2.6, -.2); ctx.stroke();
   ctx.restore();
-  bar(28, top, 96, P.shield / P.max, '#d8d2c4', P.shield / P.max < .3);
-  // fuel icon + bar
-  ctx.save(); ctx.translate(16, top + 20); ctx.fillStyle = '#5e4a35'; ctx.strokeStyle = '#d8cdb4'; ctx.lineWidth = 1; rr(-4.5, -5.5, 9, 11, 1.5); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-2.5, -2.5); ctx.lineTo(2.5, 3.5); ctx.moveTo(2.5, -2.5); ctx.lineTo(-2.5, 3.5); ctx.stroke(); ctx.restore();
-  bar(28, top + 17, 96, P.fuel / P.tank, '#b39a62', P.fuel / P.tank < .22);
-  // gears
-  drawGear(W - 104, top + 9, 7, time * .5, 1, true);
-  ctx.fillStyle = '#efe6d2'; ctx.strokeStyle = 'rgba(20,16,12,.8)'; ctx.lineWidth = 3; ctx.font = '800 17px Cinzel, serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  ctx.strokeText(gearsRun, W - 92, top + 10); ctx.fillText(gearsRun, W - 92, top + 10);
-  // progress: a thin line with a little plane from start to the landing field
-  const px = 140, pw = 80, f = clamp(dist / LV.L, 0, 1), py = top + 4;
-  ctx.fillStyle = 'rgba(25,22,18,.6)'; ctx.fillRect(px, py - 1, pw, 3);
-  ctx.fillStyle = '#d8d2c4'; ctx.fillRect(px, py - 1, pw * f, 3);
-  ctx.fillStyle = C.yellow; ctx.beginPath(); ctx.arc(px + pw * f, py + .5, 3.5, 0, 7); ctx.fill(); ctx.strokeStyle = '#2a2018'; ctx.lineWidth = 1; ctx.stroke();
-  ctx.fillStyle = 'rgba(239,230,210,.8)'; ctx.font = '800 10px Cinzel, serif'; ctx.textAlign = 'center'; ctx.fillText(dateLabel(LV.n) + ' · ' + LV.n + (KIDS ? ' · ☺' : ''), px + pw / 2, py + 14);
+  gauge(30, top + 8, 100, P.shield / P.max, '#f4f1ea', '#a9a397', P.shield / P.max < .3);
+  ctx.save(); ctx.translate(20, top + 27);
+  ctx.fillStyle = '#5e4a35'; ctx.strokeStyle = '#2a2018'; ctx.lineWidth = 1.1; rr(-4.2, -5, 8.4, 10.5, 1.5); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = '#e4d6b4'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-2.3, -2.2); ctx.lineTo(2.3, 3.2); ctx.moveTo(2.3, -2.2); ctx.lineTo(-2.3, 3.2); ctx.stroke();
+  ctx.fillStyle = '#2a2018'; ctx.fillRect(-3.6, -7.2, 2.6, 2.4);
+  ctx.restore();
+  gauge(30, top + 22.5, 100, P.fuel / P.tank, '#f3d27a', '#b07a22', P.fuel / P.tank < .22);
+  // right plaque (left of the pause button): gears and the day of the flight
+  const pw = 76, px = W - 58 - pw;
+  plate(px, top, pw, 38);
+  ctx.fillStyle = '#1e1813'; rr(px + 8, top + 6, pw - 16, 18, 4); ctx.fill();
+  drawGear(px + 18, top + 15, 6.5, time * .6, 1, true);
+  ctx.fillStyle = '#f4e6c0'; ctx.font = '800 14px Cinzel, serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  ctx.fillText(gearsRun, px + pw - 12, top + 15.5);
+  ctx.fillStyle = '#2b1c0e'; ctx.font = '800 8.5px Cinzel, serif'; ctx.textAlign = 'center';
+  ctx.fillText(dateLabel(LV.n) + (KIDS ? ' · ☺' : ''), px + pw / 2, top + 31);
   ctx.textBaseline = 'alphabetic';
   // joystick ring
   if (joy.id !== null) {
