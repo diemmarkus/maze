@@ -284,34 +284,59 @@ async function explode() {
 // ---------- flight calendar (levels) and the kids-mode helmet ----------
 const store = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (_) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} } };
 const cal = $('cal'), calOv = $('calOv'), kidhelm = $('kidhelm');
+// 365 levels, one for every day of the year. Each month has its own landscape (farmland, mountains,
+// town in turn) and the four seasons go round the year.
+const MDAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31], MAXLV = 365;
+const MONTHS = { de: ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'], en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] };
+const SEASONS = { de: ['Winter', 'Frühling', 'Sommer', 'Herbst'], en: ['Winter', 'Spring', 'Summer', 'Autumn'] };
+const LANDS = { de: ['Felder', 'Berge', 'Stadt'], en: ['Farmland', 'Mountains', 'Town'] };
+const WK = { de: ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'], en: ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'] };
+const levelOf = (m, d) => MDAYS.slice(0, m).reduce((a, b) => a + b, 0) + d;
+const dateOf = n => { let m = 0; n = Math.max(1, Math.min(MAXLV, n)); while (n > MDAYS[m]) { n -= MDAYS[m]; m++; } return { m, d: n }; };
+const seasonOfMonth = m => m === 11 || m <= 1 ? 0 : m <= 4 ? 1 : m <= 7 ? 2 : 3;
+const progress = () => { const unlocked = Math.min(MAXLV, store.get('theend.level', 1)); return { unlocked, sel: Math.max(1, Math.min(unlocked, store.get('theend.sel', unlocked))) }; };
 function syncWall() {
-  const unlocked = store.get('theend.level', 1), sel = Math.min(unlocked, store.get('theend.sel', unlocked));
-  $('calNum').textContent = sel;
+  const { unlocked, sel } = progress(), { m, d } = dateOf(sel);
+  $('calNum').textContent = d;
+  $('calMonS').textContent = MONTHS[LANGC][m].slice(0, 3).toUpperCase();
   plate.href = 'fly/?level=' + sel;
-  // small days on the calendar page; finished levels are crossed off
+  // a week of little days around the chosen one; finished days are crossed off
   const g = $('calGrid'); g.replaceChildren();
-  for (let i = 0; i < 12; i++) {
-    const x = 238 + (i % 6) * 9.6, y = 210 + Math.floor(i / 6) * 10, d = document.createElementNS(NS, 'rect');
-    d.setAttribute('x', x); d.setAttribute('y', y); d.setAttribute('width', 7); d.setAttribute('height', 7);
-    d.setAttribute('fill', i + 1 < unlocked ? '#d9c9a6' : '#f4ead2'); d.setAttribute('stroke', '#6b543a'); d.setAttribute('stroke-width', .8); g.appendChild(d);
-    if (i + 1 < unlocked) { const xx = document.createElementNS(NS, 'path'); xx.setAttribute('d', `M${x + 1} ${y + 1}l5 5m0 -5l-5 5`); xx.setAttribute('stroke', '#a3271a'); xx.setAttribute('stroke-width', 1.2); g.appendChild(xx); }
+  for (let i = 0; i < 14; i++) {
+    const n = sel - 6 + i; if (n < 1 || n > MAXLV) continue;
+    const x = 237 + (i % 7) * 8.5, y = 210 + Math.floor(i / 7) * 10, r = document.createElementNS(NS, 'rect');
+    r.setAttribute('x', x); r.setAttribute('y', y); r.setAttribute('width', 6.5); r.setAttribute('height', 7);
+    r.setAttribute('fill', n < unlocked ? '#d9c9a6' : '#f4ead2'); r.setAttribute('stroke', n === sel ? '#a3271a' : '#6b543a'); r.setAttribute('stroke-width', n === sel ? 1.4 : .8); g.appendChild(r);
+    if (n < unlocked) { const xx = document.createElementNS(NS, 'path'); xx.setAttribute('d', `M${x + 1} ${y + 1}l4.5 5m0 -5l-4.5 5`); xx.setAttribute('stroke', '#a3271a'); xx.setAttribute('stroke-width', 1.1); g.appendChild(xx); }
   }
   kidhelm.classList.toggle('on', store.get('theend.kids', false) === true);
 }
-function openCal() {
-  const unlocked = store.get('theend.level', 1), sel = Math.min(unlocked, store.get('theend.sel', unlocked)), days = $('days');
+let calM = 0;
+function drawMonth() {
+  const { unlocked, sel } = progress(), days = $('days'), m = calM, now = new Date();
+  $('calMon').textContent = MONTHS[LANGC][m].toUpperCase();
+  $('calSub').textContent = SEASONS[LANGC][seasonOfMonth(m)] + ' · ' + LANDS[LANGC][m % 3];
+  $('calPrev').disabled = m <= 0; $('calNext').disabled = m >= 11;
+  $('wk').replaceChildren(...WK[LANGC].map(t => { const e = document.createElement('span'); e.textContent = t; return e; }));
   days.replaceChildren();
-  const n = Math.max(24, Math.ceil(unlocked / 6) * 6);
-  for (let i = 1; i <= n; i++) {
-    const b = document.createElement('button'); b.textContent = i;
-    if (i > unlocked) b.disabled = true;
-    if (i < unlocked) b.classList.add('done');
-    if (i === sel) b.classList.add('now');
-    b.onclick = () => { store.set('theend.sel', i); location.href = 'fly/?level=' + i; };
+  const first = (new Date(now.getFullYear(), m, 1).getDay() + 6) % 7;   // Monday first
+  for (let i = 0; i < first; i++) days.appendChild(document.createElement('i'));
+  for (let d = 1; d <= MDAYS[m]; d++) {
+    const n = levelOf(m, d), b = document.createElement('button'); b.textContent = d;
+    b.setAttribute('aria-label', 'Level ' + n);
+    if (n > unlocked) b.disabled = true;
+    if (n < unlocked) b.classList.add('done');
+    if (n === sel) b.classList.add('now');
+    if (now.getMonth() === m && now.getDate() === d) b.classList.add('today');
+    b.onclick = () => { store.set('theend.sel', n); location.href = 'fly/?level=' + n; };
     days.appendChild(b);
   }
-  calOv.hidden = false;
+  const done = Math.max(0, Math.min(MDAYS[m], unlocked - 1 - levelOf(m, 0)));
+  $('calFoot').textContent = LANGC === 'de' ? `${done} von ${MDAYS[m]} Tagen geflogen` : `${done} of ${MDAYS[m]} days flown`;
 }
+function openCal() { calM = dateOf(progress().sel).m; drawMonth(); calOv.hidden = false; }
+$('calPrev').onclick = () => { if (calM > 0) { calM--; drawMonth(); } };
+$('calNext').onclick = () => { if (calM < 11) { calM++; drawMonth(); } };
 $('calX').onclick = () => { calOv.hidden = true; };
 calOv.addEventListener('pointerdown', e => { if (e.target === calOv) calOv.hidden = true; });
 syncWall();
@@ -532,7 +557,7 @@ $('setShare').onclick = async () => {
 $('setLang').onclick = () => {
   LANGC = LANGC === 'de' ? 'en' : 'de';
   try { localStorage.setItem('irrgarten.lang', LANGC); } catch (_) {}
-  applyLang(); talk(LANGC === 'de' ? 'Na gut. Dann eben Deutsch.' : 'Very well. English it is.'); wiggle();
+  applyLang(); syncWall(); talk(LANGC === 'de' ? 'Na gut. Dann eben Deutsch.' : 'Very well. English it is.'); wiggle();
 };
 $('setReload').onclick = () => { location.replace(location.pathname + '?r=' + Date.now()); };
 

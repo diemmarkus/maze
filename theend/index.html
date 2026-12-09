@@ -66,8 +66,18 @@ body.dark #install{display:none}
 #calOv .rings{position:absolute;left:0;right:0;top:-7px;display:flex;justify-content:space-around;padding:0 30px}
 #calOv .rings i{width:8px;height:16px;border:2px solid #2b1c0e;border-radius:4px;background:#b8893a}
 #calX{position:absolute;right:6px;top:6px;width:40px;height:40px;border:0;background:none;color:#efe2c2;font:800 24px Cinzel,serif;cursor:pointer}
-#days{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding:14px 14px 4px}
-#days button{position:relative;aspect-ratio:1;border:1.5px solid #6b543a;background:#f7eed8;font:800 19px Cinzel,serif;color:#2b1c0e;cursor:pointer;border-radius:2px;padding:0}
+#calOv .head{padding:12px 44px 10px}
+#calMon{display:inline-block;min-width:150px;font-size:24px}
+#calSub{display:block;margin-top:5px;font:italic 15px/1 'IM Fell English',Georgia,serif;letter-spacing:.02em;opacity:.9}
+#calPrev,#calNext{position:absolute;top:8px;width:40px;height:40px;border:0;background:none;color:#efe2c2;font:800 28px/1 Cinzel,serif;cursor:pointer}
+#calPrev{left:4px}#calNext{right:44px}
+#calPrev:disabled,#calNext:disabled{opacity:.25;cursor:default}
+#wk{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:10px 12px 0;font:800 11px Cinzel,serif;color:#6b543a;text-align:center}
+#calFoot{margin:6px 14px 0;font:italic 14px 'IM Fell English',Georgia,serif;color:#5a4330;text-align:center;min-height:18px}
+#days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:6px 12px 4px}
+#days i{aspect-ratio:1}
+#days button.today{box-shadow:0 0 0 2px #efe2c2,0 0 0 4px #b8893a}
+#days button{position:relative;aspect-ratio:1;border:1.5px solid #6b543a;background:#f7eed8;font:800 15px Cinzel,serif;color:#2b1c0e;cursor:pointer;border-radius:2px;padding:0}
 #days button:disabled{opacity:.3;cursor:default}
 #days button.done:after{content:'';position:absolute;inset:4px;background:linear-gradient(45deg,transparent 45%,#a3271a 45%,#a3271a 55%,transparent 55%),linear-gradient(-45deg,transparent 45%,#a3271a 45%,#a3271a 55%,transparent 55%);opacity:.75}
 #days button.now{border:2.5px solid #a3271a;border-radius:50%;background:#fff6dc}
@@ -315,7 +325,7 @@ body.dark #install{display:none}
   <rect x="232" y="140" width="68" height="100" fill="#e9dcc0" stroke="#3a2a1a" stroke-width="1.6"/>
   <rect x="232" y="140" width="68" height="20" fill="#7a1d12" stroke="#3a2a1a" stroke-width="1.6"/>
   <g fill="#b8893a" stroke="#2b1c0e" stroke-width="1"><rect x="241" y="136" width="4" height="9" rx="2"/><rect x="264" y="136" width="4" height="9" rx="2"/><rect x="287" y="136" width="4" height="9" rx="2"/></g>
-  <text x="266" y="154.5" text-anchor="middle" font-family="Cinzel" font-weight="800" font-size="10" letter-spacing="2" fill="#efe2c2">LEVEL</text>
+  <text x="266" y="154.5" text-anchor="middle" font-family="Cinzel" font-weight="800" font-size="10" letter-spacing="2" fill="#efe2c2" id="calMonS">JAN</text>
   <text id="calNum" x="266" y="196" text-anchor="middle" font-family="Cinzel" font-weight="800" font-size="34" fill="#2b1c0e">1</text>
   <g id="calGrid"></g>
   <path d="M300 226l-14 14h14z" fill="#cdbf9f" stroke="#3a2a1a" stroke-width="1.2"/>
@@ -543,13 +553,13 @@ body.dark #install{display:none}
 <div id="say" role="status" aria-live="polite"></div>
 <div id="hint">tap the eyes</div>
 <button id="install" type="button" aria-label="Als App installieren" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg></button>
-<div id="calOv" hidden><div class="sheet"><div class="rings"><i></i><i></i><i></i><i></i></div><div class="head">LEVEL<button id="calX" aria-label="close">×</button></div><div id="days"></div></div></div>
+<div id="calOv" hidden><div class="sheet"><div class="rings"><i></i><i></i><i></i><i></i></div><div class="head"><button id="calPrev" aria-label="previous month">‹</button><span id="calMon">JANUAR</span><button id="calNext" aria-label="next month">›</button><small id="calSub"></small><button id="calX" aria-label="close">×</button></div><div id="wk"></div><div id="days"></div><p id="calFoot"></p></div></div>
 <div id="setOv" hidden role="dialog" aria-label="Settings"><div class="card"><div class="head"><span id="setTitle">SETTINGS</span><button id="setX" aria-label="close">×</button></div>
 <div class="icons"><button class="row" id="setShare" type="button" aria-label="Share the game"><svg viewBox="0 0 24 24"><circle cx="17.5" cy="5.5" r="2.6"/><circle cx="6.5" cy="12" r="2.6"/><circle cx="17.5" cy="18.5" r="2.6"/><path d="M8.8 10.7l6.4-3.9M8.8 13.3l6.4 3.9"/></svg></button>
 <button class="row" id="setReload" type="button" aria-label="Reload the game"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5M19 4.5V9h-4.5"/></svg></button><button class="row" id="setLang" type="button" aria-label="Sprache / Language"><svg viewBox="0 0 24 24" class="fish"><path d="M3.5 12c2.5-4.5 8-6 12-3.2L20.5 6v12l-5-2.8C11.5 18 6 16.5 3.5 12z" fill="#e2b03c" stroke="#3a2412" stroke-width="1.4"/><circle cx="8" cy="11" r="1.3" fill="#3a2412" stroke="none"/><path d="M11 10.5c1 1 1 2 0 3M13 9.6c1.6 1.6 1.6 3.2 0 4.8" stroke="#a3271a" stroke-width="1.2"/><path d="M5 14.5q2 1 4 0.5" stroke="#3a2412" stroke-width="1"/></svg><i id="langTag">DE</i></button></div>
 </div></div>
 <div id="shop" role="dialog" aria-label="Store"><div class="scr"><h2 id="shopTitle">WORKSHOP STORE</h2><p class="bal" id="shopBal"></p><div id="shopList"></div><p class="msg" id="shopMsg"></p><button id="shopX" type="button">[ EXIT ]</button> <span class="blink">█</span></div></div>
 <a id="plate" href="fly/"><b>THE END</b></a>
-<script src="owl.js?v=20261209-2150"></script>
+<script src="owl.js?v=20261209-2200"></script>
 </body>
 </html>

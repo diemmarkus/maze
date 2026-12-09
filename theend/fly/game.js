@@ -20,8 +20,15 @@ const LANG = {
     info: n => n <= 3 ? 'Practice flight: one full tank is enough.' : n <= 4 ? 'One tank won’t do any more – grab the cans!' : 'Little fuel, lots of enemies. Good luck, pilot.',
     kidsOn: 'Kids mode: 10× shield and 10× fuel tank', kidsOff: 'Kids mode off', hMove: 'Left thumb: fly', hShoot: 'Tap right: shoot', fuel: 'Fuel! Catch the can', shieldUp: 'Shield! Fly over it to patch up', lowFuel: 'Fuel is running low!', lowShield: 'Shield almost gone!', gear: 'Collect gears – for the workshop', field: 'Airfield in sight!' },
 };
-let T = LANG.de;
-{ let want = 'de'; try { const s = localStorage.getItem('irrgarten.lang'); if (LANG[s]) want = s; else { const n = (navigator.language || 'de').slice(0, 2); if (n !== 'de') want = 'en'; } } catch (_) {} T = LANG[want]; document.documentElement.lang = want; }
+let T = LANG.de, LG = 'de';
+// ---------- the year: 365 levels, one per day; each month its own landscape, seasons go round ----------
+const MDAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31], MAXLV = 365;
+const MON = { de: ['JAN', 'FEB', 'MÄR', 'APR', 'MAI', 'JUN', 'JUL', 'AUG', 'SEP', 'OKT', 'NOV', 'DEZ'], en: ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'] };
+function levelDate(n) { let m = 0; n = Math.max(1, Math.min(MAXLV, n)); while (n > MDAYS[m]) { n -= MDAYS[m]; m++; } return { m, d: n }; }
+const bgOf = n => levelDate(n).m % 3;                                       // 0 farmland, 1 mountains, 2 town
+const seasonOf = n => { const m = levelDate(n).m; return m === 11 || m <= 1 ? 0 : m <= 4 ? 1 : m <= 7 ? 2 : 3; };   // winter, spring, summer, autumn
+const dateLabel = n => { const { m, d } = levelDate(n); return LG === 'de' ? `${d}. ${MON.de[m]}` : `${MON.en[m]} ${d}`; };
+{ let want = 'de'; try { const s = localStorage.getItem('irrgarten.lang'); if (LANG[s]) want = s; else { const n = (navigator.language || 'de').slice(0, 2); if (n !== 'de') want = 'en'; } } catch (_) {} T = LANG[want]; LG = want; document.documentElement.lang = want; }
 document.querySelectorAll('[data-t]').forEach(el => { if (T[el.dataset.t]) el.textContent = T[el.dataset.t]; });
 function toast(t, ms = 1800) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => e.classList.remove('on'), ms); }
 
@@ -40,7 +47,7 @@ function layout() {
   cv.width = Math.round(360 * S * DPR); cv.height = Math.round(H * S * DPR);
   cv.style.width = Math.round(360 * S) + 'px'; cv.style.height = Math.round(H * S) + 'px';
   SAFE = ($('safe').offsetHeight || 0) / S;
-  chunks.clear();
+  chunks.clear(); jobs.clear();
   if (P) { P.x = Math.min(P.x, W - 16); P.y = Math.min(P.y, H - 50); }
 }
 const chunks = new Map();
@@ -133,7 +140,7 @@ function readInput() {
 }
 
 // ---------- progress ----------
-let unlocked = store.get('theend.level', 1), bank = store.get('theend.gears', 0), KIDS = store.get('theend.kids', false) === true;
+let unlocked = Math.min(MAXLV, store.get('theend.level', 1)), bank = store.get('theend.gears', 0), KIDS = store.get('theend.kids', false) === true;
 let sel = Math.min(unlocked, store.get('theend.sel', unlocked));
 
 // ---------- level generation ----------
@@ -142,23 +149,25 @@ let sel = Math.min(unlocked, store.get('theend.sel', unlocked));
 function makeLevel(n) {
   // Difficulty ramps up gently: "e" grows half as fast as the level number, and each new enemy type
   // or rule gets a couple of levels of its own before the next one arrives.
-  const R = rng(n * 7919 + 13), e = 1 + (n - 1) * .5;
-  const speed = 60 + 2.5 * Math.min(n - 1, 12);
-  const L = 3800 + 500 * Math.min(n - 1, 14);
+  // Over 365 levels the effective level "ne" rises gently and flattens out (about 6 by level 60,
+  // 10 by level 150, never above 15), so the year stays playable.
+  const R = rng(n * 7919 + 13), ne = 1 + 14 * (1 - Math.exp(-(n - 1) / 110)), e = 1 + (ne - 1) * .5;
+  const speed = 60 + 2.5 * Math.min(ne - 1, 12);
+  const L = 3800 + 500 * Math.min(ne - 1, 14);
   const D = L / speed, CAN = 40;
   // fuel: one tank is enough for levels 1–3, then cans are needed, with plenty of spares at first
   let need, cans;
   if (n <= 3) { need = 100 / 1.5; cans = 1; }
   else {
-    need = 100 * (1 + .25 * (n - 3));
+    need = 100 * (1 + .25 * Math.max(.5, ne - 3));
     const req = (need - 100 + 10) / CAN;
-    cans = Math.ceil(req * Math.max(1.25, 2.4 - .08 * n)) + (n <= 6 ? 1 : 0);
+    cans = Math.ceil(req * Math.max(1.25, 2.4 - .08 * ne)) + (n <= 6 ? 1 : 0);
   }
   const burn = need / D;
   const ev = [];
   const f0 = n <= 3 ? .45 : Math.min(.3, .6 * 100 / need), f1 = .93;
   // shield repair kits floating in the air: one in the first level, a few more later
-  const shields = Math.min(5, 1 + Math.floor(n / 2));
+  const shields = Math.min(5, 1 + Math.floor(ne / 2));
   for (let i = 0; i < shields; i++) ev.push({ d: L * (.3 + .6 * (i + R() * .6) / shields), t: 'shield', x: 50 + R() * 260 });
   for (let i = 0; i < cans; i++) { const f = cans === 1 ? f0 : f0 + (f1 - f0) * i / (cans - 1); ev.push({ d: L * f + (R() - .5) * 60, t: 'can', x: 50 + R() * 260 }); }
   // enemy waves: copters from level 3, airships from level 5, double cannons from level 7
@@ -175,13 +184,13 @@ function makeLevel(n) {
   }
   ev.sort((a, b) => a.d - b.d);
   // ornithopters start shooting in level 2, but only a few of them, more each level
-  const fireChance = n === 1 ? 0 : Math.min(.45, .1 + .05 * (n - 2));
-  return { n, e, R, speed, L, burn, ev, i: 0, shootLv: n >= 2, fireChance, turretRate: n <= 2 ? 3.4 : Math.max(1.6, 3.4 - (n - 2) * .12), seed: n * 101 };
+  const fireChance = n === 1 ? 0 : Math.min(.45, .1 + .05 * Math.max(0, ne - 2));
+  return { n, e, R, speed, L, burn, ev, i: 0, shootLv: n >= 2, fireChance, turretRate: n <= 2 ? 3.4 : Math.max(1.6, 3.4 - Math.max(0, ne - 2) * .12), seed: n * 101, ne, bg: bgOf(n), season: seasonOf(n) };
 }
 
 // ---------- world ----------
 let state = 'card', LV = null, P = null, dist = 0, scroll = 0, time = 0, gearsRun = 0;
-let ents = [], pb = [], eb = [], items = [], fx = [], clouds = [], shake = 0, flashT = 0, endT = 0, crashT = 0, crashWhy = '', introT = 0, warned = {};
+let weather = [], ents = [], pb = [], eb = [], items = [], fx = [], clouds = [], shake = 0, flashT = 0, endT = 0, crashT = 0, crashWhy = '', introT = 0, warned = {};
 const BASE = () => H - 60;                       // screen y of world distance "dist"
 const sy = wy => BASE() - (wy - dist);           // world y → screen y
 
@@ -220,7 +229,7 @@ function startLevel(n) {
   sel = n; store.set('theend.sel', n);
   $('over').hidden = true; $('done').hidden = true; $('pause').hidden = true; $('pauseBtn').hidden = false;
   LV = makeLevel(n); P = newPlayer(); dist = 0; scroll = 0; time = 0; gearsRun = 0; endT = 0; crashT = 0; warned = {};
-  ents = []; pb = []; eb = []; items = []; fx = []; clouds = []; chunks.clear();
+  ents = []; pb = []; eb = []; items = []; fx = []; clouds = []; weather = []; chunks.clear(); jobs.clear();
   for (let i = 0; i < 4; i++) clouds.push(newCloud(rand(-40, H)));
   state = 'intro'; introT = 0; usedMove = usedShoot = false;
 
@@ -250,8 +259,8 @@ function spawn(e) {
     case 'line': { const n = Math.min(e.cnt, 5), sp = 52, x0 = clamp(e.x, 30 + (n - 1) * sp / 2, 330 - (n - 1) * sp / 2) - (n - 1) * sp / 2; for (let i = 0; i < n; i++) ents.push(fighter(x0 + i * sp, top, 0)); break; }
     case 'vee': { const n = 5, x0 = clamp(e.x, 90, 270); for (let i = 0; i < n; i++) { const o = i - 2; ents.push(fighter(x0 + o * 32, top - Math.abs(o) * 26, 0)); } break; }
     case 'snake': { const n = Math.min(e.cnt, 6), x0 = clamp(e.x, 90, 270); for (let i = 0; i < n; i++) { const f = fighter(x0, top - i * 34, 1); f.amp = 60; f.ph = -i * .5; ents.push(f); } break; }
-    case 'gyro': { const n = Math.min(2 + (LV.n > 7 ? 1 : 0), e.cnt); for (let i = 0; i < n; i++) ents.push({ k: 'gyro', x: e.side < 0 ? -20 - i * 40 : W + 20 + i * 40, y: 70 + i * 36 + Math.random() * 40, vx: -e.side * 80, vy: 18, hp: 2, r: 10, rot: 0, fire: 1 + i * .5, gears: 2 }); break; }
-    case 'turret': { const n = LV.n >= 7 && Math.random() < .5 ? 2 : 1; for (let i = 0; i < n; i++) ents.push({ k: 'turret', x: clamp(e.x + i * 90 * (e.x > 180 ? -1 : 1), 30, 330), wy: dist + BASE() + 30 + i * 30, hp: 3, r: 11, aim: Math.PI / 2, fire: LV.turretRate * (.5 + Math.random() * .5), gears: 3, ground: true }); break; }
+    case 'gyro': { const n = Math.min(2 + (LV.ne > 7 ? 1 : 0), e.cnt); for (let i = 0; i < n; i++) ents.push({ k: 'gyro', x: e.side < 0 ? -20 - i * 40 : W + 20 + i * 40, y: 70 + i * 36 + Math.random() * 40, vx: -e.side * 80, vy: 18, hp: 2, r: 10, rot: 0, fire: 1 + i * .5, gears: 2 }); break; }
+    case 'turret': { const n = LV.ne >= 7 && Math.random() < .5 ? 2 : 1; for (let i = 0; i < n; i++) ents.push({ k: 'turret', x: clamp(e.x + i * 90 * (e.x > 180 ? -1 : 1), 30, 330), wy: dist + BASE() + 30 + i * 30, hp: 3, r: 11, aim: Math.PI / 2, fire: LV.turretRate * (.5 + Math.random() * .5), gears: 3, ground: true }); break; }
     case 'balloons': { const n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) ents.push({ k: 'balloon', x: clamp(e.x + (i - n / 2) * 46 + rand(-10, 10), 24, 336), wy: dist + BASE() + 30 + rand(0, 70), hp: 2, r: 10, gears: 1, bob: Math.random() * 6, ground: true, air: true }); break; }
     case 'zeppelin': ents.push({ k: 'zep', x: clamp(e.x, 60, 300), y: -80, vy: 26, hp: 8 + Math.round(LV.e * 1.5), r: 14, ry: 36, fire: 2, gears: 8, rot: 0 }); break;
   }
@@ -270,17 +279,421 @@ function gearPath(g, x, y, r, n, rot) {
   g.closePath();
 }
 function rrect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+// Tiles are built ahead of time, a few milliseconds per frame (mountains are sliced into small steps),
+// so flying never stutters while a new tile is drawn. chunk(k) finishes a tile at once if it's needed now.
+const jobs = new Map();
+function startJob(k) { const j = LV.bg === 1 ? mountainChunk(k) : (function* () { return LV.bg === 0 ? farmChunk(k) : cityChunk(k); })(); jobs.set(k, j); return j; }
 function chunk(k) {
-  let c = chunks.get(k); if (c) return c;
-  c = document.createElement('canvas'); c.width = Math.round(360 * S * DPR); c.height = Math.round(CH * S * DPR);
+  const c = chunks.get(k); if (c) return c;
+  const j = jobs.get(k) || startJob(k); let r; while (!(r = j.next()).done); jobs.delete(k); return r.value;
+}
+function pumpJobs(budget) {
+  const t0 = performance.now();
+  for (const [k, j] of jobs) { while (performance.now() - t0 < budget) { const r = j.next(); if (r.done) { jobs.delete(k); break; } } if (performance.now() - t0 >= budget) return; }
+}
+function planAhead() {
+  const k1 = Math.floor((dist + BASE() + 40) / CH);
+  for (const k of [k1 + 1, k1 + 2]) if (!chunks.has(k) && !jobs.has(k)) startJob(k);
+  pumpJobs(5);
+}
+// ---------- shared bits for all landscapes ----------
+// season palettes: 0 winter, 1 spring, 2 summer, 3 autumn (muted, so Birdy's yellow plane still stands out)
+const SEAS = [
+  { grass: '#cfd2cf', grass2: '#c2c6c3', soil: '#b9b4ab', road: '#c8c3b8', rut: 'rgba(120,112,100,.35)', tree: '#5c5d56', treeHi: '#e8ebea', water: '#a7b6ba', waterHi: 'rgba(240,245,246,.55)', crop: '#d9dbd8', wheat: '#d9d9d2', wheatD: '#bfc0ba', wheatL: '#eceeed', fence: '#5a4a3a' },
+  { grass: '#7c8a58', grass2: '#6f7d4f', soil: '#5e4a36', road: '#9a8462', rut: 'rgba(70,52,34,.35)', tree: '#5a7344', treeHi: '#93ab72', water: '#4b6266', waterHi: 'rgba(170,195,195,.3)', crop: '#86a35a', wheat: '#8fa35e', wheatD: '#728a4a', wheatL: '#a8bb74', fence: '#5a4532', blossom: '#e2c4c8' },
+  { grass: '#7d8550', grass2: '#717946', soil: '#5a4632', road: '#a08a64', rut: 'rgba(70,52,34,.35)', tree: '#4d6037', treeHi: '#7d9556', water: '#486064', waterHi: 'rgba(170,195,195,.3)', crop: '#617d3f', wheat: '#c4a45a', wheatD: '#a3864a', wheatL: '#dcc07a', fence: '#5a4532' },
+  { grass: '#8a7f55', grass2: '#7d714b', soil: '#5a4632', road: '#957c5c', rut: 'rgba(70,52,34,.35)', tree: '#9a6a34', treeHi: '#c99a52', water: '#4a5c5e', waterHi: 'rgba(170,190,185,.28)', crop: '#8c7a40', wheat: '#b39a5e', wheatD: '#94804c', wheatL: '#ccb47a', fence: '#4e3c2c', leaves: true },
+];
+function chunkBase(k) {
+  const c = document.createElement('canvas'); c.width = Math.round(360 * S * DPR); c.height = Math.round(CH * S * DPR); c.em = [];
+  const g = c.getContext('2d'); g.setTransform(S * DPR, 0, 0, S * DPR, 0, 0);
+  const R = rng((LV.seed + 7) * 1000 + k * 31 + 5000 + LV.bg * 77), y0 = k * CH, s = LV.seed;
+  const Y = wy => CH - (wy - y0), WY = y => y0 + CH - y;
+  return { c, g, R, y0, s, Y, WY, steam: (x, y) => c.em.push({ x, wy: WY(y) }), pick: a => a[Math.floor(R() * a.length)] };
+}
+// how far a spot is inside the start or landing airfield (1 = on it, 0 = well away)
+function fieldWeight(x, wy) {
+  const box = (x0, x1, w0, w1) => { const dx = Math.max(x0 - x, 0, x - x1), dy = Math.max(w0 - wy, 0, wy - w1); return 1 - Math.min(1, Math.hypot(dx, dy) / 30); };
+  return Math.max(box(118, 312, -160, 440), LV ? box(132, 228, LV.L + 120, LV.L + BASE() + 280) : 0);
+}
+// bend canals, roads and railways around the start field (with its hangar) and the landing field
+function steer(x, wy) {
+  const ws = 1 - smooth(440, 640, wy);
+  if (ws > 0) x += ((x < 215 ? 92 : 338) - x) * ws;
+  if (LV) { const wl = smooth(LV.L - 80, LV.L + 120, wy) * (1 - smooth(LV.L + BASE() + 280, LV.L + BASE() + 480, wy)); if (wl > 0) x += ((x < 180 ? 100 : 260) - x) * wl; }
+  return x;
+}
+const reservedBox = (WY, x0, x1, ya, yb) => { for (const [x, y] of [[x0, ya], [x1, ya], [x0, yb], [x1, yb], [(x0 + x1) / 2, (ya + yb) / 2]]) if (fieldWeight(x, WY(y)) > .99) return true; const wa = WY(yb), wb = WY(ya); return (wb > -160 && wa < 440 && x1 > 118 && x0 < 312) || (LV && wb > LV.L + 120 && wa < LV.L + BASE() + 280 && x1 > 132 && x0 < 228); };
+function snowCap(g, R, x, y, w, h) { g.fillStyle = 'rgba(238,240,242,.82)'; rrect(g, x + 1.5, y + 1.5, Math.max(1, w - 3), Math.max(1, h - 3), 2); g.fill(); g.fillStyle = 'rgba(170,180,190,.45)'; for (let i = 0; i < w * h / 40; i++) g.fillRect(x + 2 + R() * (w - 4), y + 2 + R() * (h - 4), 1.5, 1); }
+function treeBlob(g, R, x, y, r, P, season) {
+  g.fillStyle = 'rgba(20,18,15,.25)'; g.beginPath(); g.arc(x + r * .5, y + r * .5, r, 0, 7); g.fill();
+  if (season === 0) { // bare winter tree, dusted with snow
+    g.strokeStyle = '#4a443c'; g.lineWidth = 1; g.beginPath(); for (let a = R(); a < 6.28; a += 1.2) { g.moveTo(x, y); g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.stroke();
+    g.fillStyle = 'rgba(240,242,244,.7)'; g.beginPath(); g.arc(x, y, r * .45, 0, 7); g.fill(); return;
+  }
+  const col = P.leaves && R() < .4 ? '#7a5a2e' : P.tree;
+  g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+  g.fillStyle = P.treeHi; g.beginPath(); g.arc(x - r * .3, y - r * .3, r * .5, 0, 7); g.fill();
+  if (P.blossom && R() < .5) { g.fillStyle = P.blossom; for (let i = 0; i < 4; i++) g.fillRect(x + (R() - .5) * r * 1.4, y + (R() - .5) * r * 1.4, 1.4, 1.4); }
+}
+// start and landing airfields for farmland and mountains: a gravel square with the runway and the hangar
+function drawAirfields(base, groundCol, season) {
+  const { g, k, Y, y0, steam, R } = base;
+  const hangar = hy => {
+    g.fillStyle = 'rgba(18,15,12,.38)'; g.fillRect(243, hy - 23, 60, 50);
+    g.fillStyle = '#5b7a70'; g.fillRect(240, hy - 26, 60, 50);
+    g.strokeStyle = 'rgba(38,58,52,.6)'; g.lineWidth = 1; g.beginPath(); for (let x = 244; x < 300; x += 5) { g.moveTo(x, hy - 26); g.lineTo(x, hy + 24); } g.stroke();
+    g.strokeStyle = '#2c3632'; g.lineWidth = 1.5; g.strokeRect(240, hy - 26, 60, 50);
+    if (season === 0) snowCap(g, R, 240, hy - 26, 60, 50);
+    g.fillStyle = '#3a3a36'; g.fillRect(232, hy - 10, 8, 22);
+    g.fillStyle = '#9a7a48'; gearPath(g, 270, hy - 1, 9, 10, .2); g.fill(); g.strokeStyle = '#2c221a'; g.lineWidth = 1; g.stroke();
+    steam(292, hy - 20);
+  };
+  const strip = (ry0, ry1, x0, w) => {
+    g.fillStyle = groundCol; g.fillRect(x0, ry1, w, ry0 - ry1);
+    g.fillStyle = season === 0 ? '#9a9890' : '#6d6a64'; g.fillRect(150, ry1, 60, ry0 - ry1);
+    g.fillStyle = '#5f5c57'; g.fillRect(146, ry1, 4, ry0 - ry1); g.fillRect(210, ry1, 4, ry0 - ry1);
+    g.fillStyle = '#cfcac0'; for (let y = ry1 + 8; y < ry0; y += 26) g.fillRect(178.5, y, 3, 14);
+  };
+  if (k === 0 || k === -1) {
+    strip(Y(-140), Y(420), 128, 104);
+    g.fillStyle = groundCol; g.fillRect(226, Y(120), 90, 110);
+    hangar(Y(70));
+    g.strokeStyle = '#2b2925'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(120, Y(160)); g.lineTo(108, Y(156)); g.stroke();
+    g.fillStyle = '#b9b3a6'; g.beginPath(); g.moveTo(120, Y(160) - 3); g.lineTo(134, Y(166) - 1); g.lineTo(134, Y(166) + 3); g.lineTo(120, Y(160) + 3); g.fill();
+  }
+  if (LV && y0 <= LV.L + BASE() + 200 && y0 + CH >= LV.L + 120) {
+    const ry0 = Y(LV.L + 140), ry1 = Y(LV.L + BASE() + 260);
+    strip(ry0, ry1, 138, 84);
+    g.fillStyle = '#d8d2c6'; for (let i = 0; i < 6; i++) g.fillRect(154 + i * 9, ry0 - 10, 6, 8);
+  }
+}
+function keepChunk(k, c) { chunks.set(k, c); if (chunks.size > 8) { for (const kk of chunks.keys()) { if (Math.abs(kk - k) > 3) chunks.delete(kk); } } return c; }
+
+// ---------- farmland: fields of wheat and crops, dirt roads, irrigation canals with round pump basins,
+// center-pivot sprinklers, glasshouses, silos, barns, steam windmills, steam tractors and hay ----------
+function farmChunk(k) {
+  const B = chunkBase(k); B.k = k;
+  const { c, g, R, s, Y, WY, steam, pick } = B, SEA = LV.season, P = SEAS[SEA], SNOW = SEA === 0;
+  const canalAt = y => steer(180 + 125 * Math.sin(WY(y) / 1000 + s) + 18 * Math.sin(WY(y) / 330 + s * 2), WY(y));
+  const roadAt = y => steer(180 + 150 * Math.sin(WY(y) / 1150 + s * 3 + 2), WY(y));
+  const railAt = y => steer(180 + 165 * Math.sin(WY(y) / 1400 + s * 5 + 1), WY(y));
+  const busy = (x, y, d) => Math.abs(x - canalAt(y)) < d + 16 || Math.abs(x - roadAt(y)) < d + 10 || Math.abs(x - railAt(y)) < d + 14;
+  const smudge = (x, y, r, col) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); };
+  const shade = (x, y, w, h, r = 2) => { g.fillStyle = 'rgba(18,15,12,.35)'; rrect(g, x + 3, y + 3, w, h, r); g.fill(); };
+
+  // meadow
+  g.fillStyle = P.grass; g.fillRect(0, 0, 360, CH);
+  for (let i = 0; i < 30; i++) smudge(R() * 360, R() * CH, 10 + R() * 30, SNOW ? 'rgba(160,170,180,.18)' : 'rgba(40,50,20,.16)');
+  for (let i = 0; i < 900; i++) { g.fillStyle = R() < .5 ? 'rgba(30,30,20,.12)' : 'rgba(230,230,200,.10)'; g.fillRect(R() * 360, R() * CH, 1.5, 1.5); }
+
+  // field parcels in rows, with dirt tracks between them
+  const kinds = SEA === 0 ? [['snow', 7], ['snowRows', 3], ['yard', 1.6], ['orchard', 1]]
+    : SEA === 1 ? [['rows', 4], ['plowed', 3], ['young', 3], ['pasture', 2], ['orchard', 1.2], ['yard', 1.6]]
+    : SEA === 2 ? [['wheat', 5], ['rows', 3], ['plowed', 1.5], ['pasture', 1.5], ['orchard', 1], ['yard', 1.6]]
+    : [['stubble', 4], ['plowed', 3], ['wheat', 1.5], ['pasture', 1.5], ['orchard', 1.2], ['yard', 1.6]];
+  const ktot = kinds.reduce((a, q) => a + q[1], 0);
+  const pickKind = () => { let r = R() * ktot; for (const [q, w] of kinds) if ((r -= w) <= 0) return q; return kinds[0][0]; };
+  const parcels = [];
+  for (let r = 0; r < CH / 100; r++) for (let x = 4 - R() * 60; x < 360;) { const w = 70 + R() * 80; parcels.push({ x, y: r * 100 + 6, w, h: 88 }); x += w + 9; }
+  // tracks
+  g.fillStyle = P.road;
+  for (let r = 0; r <= CH / 100; r++) g.fillRect(0, r * 100 - 4, 360, 8);
+  for (let i = 0; i + 1 < parcels.length; i++) { const a = parcels[i], b = parcels[i + 1]; if (a.y === b.y) g.fillRect(a.x + a.w + 1, a.y - 2, b.x - a.x - a.w - 2, a.h + 4); }
+  g.fillStyle = P.rut; for (let r = 0; r <= CH / 100; r++) { g.fillRect(0, r * 100 - 2, 360, 1); g.fillRect(0, r * 100 + 1.5, 360, 1); }
+
+  const rowsIn = (p, col, gap, wdt, vert) => { g.fillStyle = col; if (vert) for (let x = p.x + 3; x < p.x + p.w - 2; x += gap) g.fillRect(x, p.y + 3, wdt, p.h - 6); else for (let y = p.y + 3; y < p.y + p.h - 2; y += gap) g.fillRect(p.x + 3, y, p.w - 6, wdt); };
+  for (const p of parcels) {
+    if (reservedBox(WY, p.x, p.x + p.w, p.y, p.y + p.h)) continue;
+    const kind = pickKind(), vert = R() < .5;
+    g.save(); rrect(g, p.x, p.y, p.w, p.h, 5); g.clip();
+    if (kind === 'wheat' || kind === 'stubble') {
+      g.fillStyle = kind === 'stubble' ? (SEA === 3 ? '#a8935f' : P.wheat) : P.wheat; g.fillRect(p.x, p.y, p.w, p.h);
+      for (const [col, n] of [[P.wheatD, 1], [P.wheatL, 1]]) {
+        g.strokeStyle = col; g.lineWidth = kind === 'stubble' ? .7 : 1; g.beginPath();
+        for (let i = 0; i < p.w * p.h / 14; i++) { const x = p.x + R() * p.w, y = p.y + R() * p.h; g.moveTo(x, y); g.lineTo(x + 1.2, y - (kind === 'stubble' ? 1.5 : 3)); }
+        g.stroke();
+      }
+      if (kind === 'stubble') { g.strokeStyle = 'rgba(90,70,40,.25)'; g.lineWidth = 1; g.beginPath(); for (let i = -p.h; i < p.w; i += 6) { g.moveTo(p.x + i, p.y + p.h); g.lineTo(p.x + i + p.h, p.y); } g.stroke(); }
+    } else if (kind === 'rows' || kind === 'young' || kind === 'snowRows') {
+      g.fillStyle = kind === 'snowRows' ? '#d4d6d4' : P.soil; g.fillRect(p.x, p.y, p.w, p.h);
+      if (kind === 'snowRows') rowsIn(p, 'rgba(120,110,100,.35)', 5, 1.5, vert);
+      else {
+        rowsIn(p, kind === 'young' ? '#7f9a52' : P.crop, kind === 'young' ? 5 : 6, kind === 'young' ? 1.8 : 3.4, vert);
+        g.fillStyle = 'rgba(255,255,220,.18)'; for (let i = 0; i < p.w * p.h / 30; i++) g.fillRect(p.x + R() * p.w, p.y + R() * p.h, 1.2, 1.2);
+      }
+    } else if (kind === 'plowed') {
+      g.fillStyle = P.soil; g.fillRect(p.x, p.y, p.w, p.h); rowsIn(p, 'rgba(25,18,10,.35)', 3.2, 1.2, vert); rowsIn(p, 'rgba(160,130,90,.15)', 3.2, .6, vert);
+    } else if (kind === 'pasture') {
+      g.fillStyle = P.grass2; g.fillRect(p.x, p.y, p.w, p.h);
+      for (let i = 0; i < 4 + R() * 6; i++) { const x = p.x + 6 + R() * (p.w - 12), y = p.y + 6 + R() * (p.h - 12); g.fillStyle = 'rgba(20,18,15,.3)'; g.fillRect(x + 1, y + 1, 3, 2); g.fillStyle = '#e8e4da'; g.fillRect(x, y, 3, 2); g.fillStyle = '#3a342c'; g.fillRect(x + 2.6, y + .4, 1, 1.2); }
+    } else if (kind === 'snow') {
+      g.fillStyle = '#e2e4e3'; g.fillRect(p.x, p.y, p.w, p.h); rowsIn(p, 'rgba(150,155,160,.22)', 6, 1, vert);
+      for (let i = 0; i < 3; i++) smudge(p.x + R() * p.w, p.y + R() * p.h, 10 + R() * 14, 'rgba(255,255,255,.6)');
+    } else if (kind === 'orchard') {
+      g.fillStyle = P.grass2; g.fillRect(p.x, p.y, p.w, p.h);
+      for (let y = p.y + 9; y < p.y + p.h - 5; y += 13) for (let x = p.x + 9 + ((y / 13) % 2) * 6; x < p.x + p.w - 5; x += 13) treeBlob(g, R, x, y, 4.2, P, SEA);
+    } else { // farmyard: packed dirt with buildings
+      g.fillStyle = SNOW ? '#c8c4bc' : '#8a7658'; g.fillRect(p.x, p.y, p.w, p.h);
+      for (let i = 0; i < 6; i++) smudge(p.x + R() * p.w, p.y + R() * p.h, 6 + R() * 12, 'rgba(40,30,20,.2)');
+      farmyard(p);
+    }
+    g.restore();
+    // fence
+    g.strokeStyle = P.fence; g.lineWidth = 1; g.setLineDash([3, 2]); rrect(g, p.x + .5, p.y + .5, p.w - 1, p.h - 1, 5); g.stroke(); g.setLineDash([]);
+    // machines on the fields
+    const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
+    if ((kind === 'rows' || kind === 'wheat' || kind === 'young') && R() < .3 && !busy(cx, cy, 30)) pivot(cx, cy, Math.min(p.w, p.h) / 2 - 4);
+    if ((kind === 'plowed' || kind === 'rows' || kind === 'stubble' || kind === 'wheat') && R() < .35 && !SNOW) tractor(p.x + 10 + R() * (p.w - 20), p.y + 10 + R() * (p.h - 20), vert);
+    if ((kind === 'stubble' || kind === 'wheat') && R() < .45 && SEA >= 2) bales(p.x + 8 + R() * (p.w - 24), p.y + 8 + R() * (p.h - 24));
+  }
+  // hedges and trees along the tracks
+  for (let i = 0; i < 14; i++) { const r = Math.floor(R() * (CH / 100 + 1)), x = R() * 360, y = r * 100 + (R() < .5 ? -8 : 8); if (busy(x, y, 4) || reservedBox(WY, x - 5, x + 5, y - 5, y + 5)) continue; for (let j = 0; j < 2 + R() * 3; j++) treeBlob(g, R, x + j * 7, y + (R() - .5) * 3, 3.5 + R() * 2.5, P, SEA); }
+
+  function farmyard(p) {
+    const items = ['barn', 'silos', 'glass', 'mill', 'barn', 'glass'];
+    let x = p.x + 6;
+    while (x < p.x + p.w - 20) {
+      const it = pick(items), w = Math.min(p.x + p.w - 6 - x, it === 'glass' ? 46 + R() * 14 : it === 'barn' ? 26 + R() * 10 : 30), y = p.y + 8 + R() * Math.max(1, p.h - 66);
+      if (w < 18) break;
+      if (!busy(x + w / 2, y + 25, w / 2)) {
+        if (it === 'barn') { const h = 18 + R() * 12; shade(x, y, w, h); g.fillStyle = pick(['#7a4a36', '#835241', '#6e4636']); rrect(g, x, y, w, h, 1.5); g.fill(); g.strokeStyle = 'rgba(50,26,18,.5)'; g.lineWidth = .8; g.beginPath(); for (let q = x + 3; q < x + w; q += 3) { g.moveTo(q, y + 1); g.lineTo(q, y + h - 1); } g.stroke(); g.fillStyle = 'rgba(255,220,190,.14)'; g.fillRect(x, y, w / 2, h); g.strokeStyle = '#9a6048'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x + w / 2, y + 1); g.lineTo(x + w / 2, y + h - 1); g.stroke(); g.strokeStyle = '#2e1b13'; g.lineWidth = 1; rrect(g, x, y, w, h, 1.5); g.stroke(); if (SNOW) snowCap(g, R, x, y, w, h); g.fillStyle = '#3a2a20'; g.fillRect(x + w - 7, y + 3, 4, 4); steam(x + w - 5, y + 5); }
+        else if (it === 'silos') { for (let i = 0; i < 3; i++) { const sx = x + 7 + (i % 2) * 13, sy = y + 7 + Math.floor(i / 2) * 13 + (i === 2 ? 0 : 0); g.fillStyle = 'rgba(18,15,12,.35)'; g.beginPath(); g.arc(sx + 3, sy + 3, 6.5, 0, 7); g.fill(); const gr = g.createRadialGradient(sx - 2.5, sy - 2.5, .5, sx, sy, 6.5); gr.addColorStop(0, SNOW ? '#ffffff' : '#c4c8c6'); gr.addColorStop(1, '#5d625f'); g.fillStyle = gr; g.beginPath(); g.arc(sx, sy, 6.5, 0, 7); g.fill(); g.strokeStyle = '#2f3230'; g.lineWidth = .8; g.stroke(); g.beginPath(); for (let a = 0; a < 6.28; a += .79) { g.moveTo(sx, sy); g.lineTo(sx + Math.cos(a) * 6.5, sy + Math.sin(a) * 6.5); } g.strokeStyle = 'rgba(40,44,42,.35)'; g.stroke(); } g.fillStyle = '#8a5a36'; g.fillRect(x + 19, y + 12, 8, 2); }
+        else if (it === 'glass') { // glasshouse with copper ribs, plants inside
+          const h = 26 + R() * 14; shade(x, y, w, h, 8);
+          g.fillStyle = SNOW ? '#5f7a5a' : '#4f6a3e'; rrect(g, x, y, w, h, 8); g.fill();
+          g.fillStyle = 'rgba(120,150,90,.6)'; for (let q = y + 4; q < y + h - 3; q += 4) g.fillRect(x + 4, q, w - 8, 1.5);
+          g.fillStyle = 'rgba(175,210,210,.45)'; rrect(g, x, y, w, h, 8); g.fill();
+          g.strokeStyle = '#8a5a36'; g.lineWidth = 1; g.beginPath(); for (let q = x + 6; q < x + w - 2; q += 6) { g.moveTo(q, y + 1); g.lineTo(q, y + h - 1); } g.moveTo(x + 2, y + h / 2); g.lineTo(x + w - 2, y + h / 2); g.stroke();
+          g.strokeStyle = '#5a3620'; g.lineWidth = 1.4; rrect(g, x, y, w, h, 8); g.stroke();
+          g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x + 4, y + h - 5); g.lineTo(x + w * .45, y + 4); g.stroke();
+          if (SNOW) { g.fillStyle = 'rgba(240,242,244,.6)'; g.fillRect(x + 2, y + 1, w - 4, 3); }
+        } else { // steam windmill: octagonal base, canvas sails, brass hub
+          const mx = x + 14, my = y + 16, a = R() * 6.28;
+          g.fillStyle = 'rgba(18,15,12,.35)'; g.beginPath(); g.arc(mx + 4, my + 4, 9, 0, 7); g.fill();
+          g.fillStyle = '#4e4a44'; g.beginPath(); for (let i = 0; i < 8; i++) { const q = i / 8 * 6.283 + .39; g.lineTo(mx + Math.cos(q) * 9, my + Math.sin(q) * 9); } g.closePath(); g.fill(); g.strokeStyle = '#2a2724'; g.lineWidth = 1; g.stroke();
+          if (SNOW) { g.fillStyle = 'rgba(240,242,244,.7)'; g.beginPath(); g.arc(mx - 2, my - 2, 5, 0, 7); g.fill(); }
+          g.save(); g.translate(mx, my); g.rotate(a);
+          for (let i = 0; i < 4; i++) { g.rotate(1.5708); g.fillStyle = 'rgba(18,15,12,.3)'; g.fillRect(6, 3, 20, 6); g.fillStyle = '#d9d2c0'; g.fillRect(4, -3, 20, 6); g.strokeStyle = '#5a4632'; g.lineWidth = .8; g.strokeRect(4, -3, 20, 6); g.beginPath(); for (let q = 8; q < 24; q += 4) { g.moveTo(q, -3); g.lineTo(q, 3); } g.stroke(); }
+          g.restore();
+          g.fillStyle = '#9a7a48'; gearPath(g, mx, my, 4.5, 8, a); g.fill(); g.strokeStyle = '#2f2213'; g.stroke();
+        }
+      }
+      x += w + 6;
+    }
+    // hay bales and a cart in the yard
+    if (!SNOW) bales(p.x + 6 + R() * (p.w - 20), p.y + p.h - 18);
+  }
+  function pivot(cx, cy, r) { // center-pivot sprinkler: a long arm on wheels around a pump
+    g.strokeStyle = 'rgba(60,64,66,.45)'; g.lineWidth = 1; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke();
+    const a = R() * 6.28, ex = cx + Math.cos(a) * r, ey = cy + Math.sin(a) * r;
+    g.strokeStyle = 'rgba(18,15,12,.3)'; g.lineWidth = 2; g.beginPath(); g.moveTo(cx + 3, cy + 3); g.lineTo(ex + 3, ey + 3); g.stroke();
+    g.strokeStyle = '#6e7270'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(cx, cy); g.lineTo(ex, ey); g.stroke();
+    g.fillStyle = '#3a3a36'; for (let t = .25; t <= 1; t += .25) { g.beginPath(); g.arc(cx + (ex - cx) * t, cy + (ey - cy) * t, 1.6, 0, 7); g.fill(); }
+    g.fillStyle = '#8a5a36'; g.beginPath(); g.arc(cx, cy, 3.5, 0, 7); g.fill(); g.strokeStyle = '#2b1a0f'; g.lineWidth = 1; g.stroke();
+  }
+  function tractor(x, y, vert) { // little steam tractor with a plough, puffing
+    g.save(); g.translate(x, y); if (!vert) g.rotate(1.5708);
+    g.fillStyle = 'rgba(18,15,12,.35)'; g.fillRect(-2, -5, 9, 16);
+    g.fillStyle = '#3a342c'; g.fillRect(-5, 6, 10, 2.5); g.fillRect(-5, 9.5, 10, 1);   // plough
+    g.fillStyle = '#26231f'; g.fillRect(-5, -4, 2.4, 5); g.fillRect(2.6, -4, 2.4, 5); g.fillRect(-4.5, 2, 2, 3.5); g.fillRect(2.5, 2, 2, 3.5);
+    g.fillStyle = '#7a5a2e'; rrect(g, -3, -6, 6, 11, 2); g.fill(); g.strokeStyle = '#2b1a0f'; g.lineWidth = .7; g.stroke();
+    g.fillStyle = '#9a7a48'; g.beginPath(); g.arc(0, -3, 1.8, 0, 7); g.fill();
+    g.restore(); steam(x, y - (vert ? 3 : 0));
+    g.strokeStyle = 'rgba(40,28,16,.35)'; g.lineWidth = 3; g.beginPath(); if (vert) { g.moveTo(x, y + 10); g.lineTo(x, y + 30); } else { g.moveTo(x - 10, y); g.lineTo(x - 30, y); } g.stroke();
+  }
+  function bales(x, y) { for (let i = 0; i < 2 + R() * 4; i++) { const bx = x + (i % 3) * 5.5, by = y + Math.floor(i / 3) * 5.5; g.fillStyle = 'rgba(18,15,12,.35)'; g.fillRect(bx + 1, by + 1, 5, 5); g.fillStyle = '#c9ac62'; g.fillRect(bx, by, 5, 5); g.strokeStyle = '#7a6230'; g.lineWidth = .6; g.strokeRect(bx, by, 5, 5); g.beginPath(); g.moveTo(bx, by + 2.5); g.lineTo(bx + 5, by + 2.5); g.stroke(); } }
+
+  // dirt road
+  const path = (fx, off, w, col, dash) => { g.beginPath(); for (let y = -10; y <= CH + 10; y += 8) { const x = fx(y) + off; y === -10 ? g.moveTo(x, y) : g.lineTo(x, y); } g.strokeStyle = col; g.lineWidth = w; if (dash) g.setLineDash(dash); g.stroke(); g.setLineDash([]); };
+  path(roadAt, 0, 13, 'rgba(60,45,30,.25)'); path(roadAt, 0, 11, P.road); path(roadAt, -2.5, 1, P.rut); path(roadAt, 2.5, 1, P.rut);
+  // irrigation canal with grassy banks, round pump basins and wooden bridges
+  const water = SNOW ? '#b6c3c6' : P.water;
+  path(canalAt, 0, 26, SNOW ? '#bfc4c2' : '#66704a'); path(canalAt, 0, 20, '#5d5a52'); path(canalAt, 0, 16, water);
+  g.strokeStyle = P.waterHi; g.lineWidth = 1; for (let y = 4; y < CH; y += 10) { const x = canalAt(y) + Math.sin(WY(y) * .6) * 3; g.beginPath(); g.moveTo(x - 2, y); g.quadraticCurveTo(x, y - 1.5, x + 2, y); g.stroke(); }
+  for (let y = 40 + R() * 60; y < CH - 20; y += 150 + R() * 80) {
+    const x = canalAt(y);
+    g.fillStyle = 'rgba(18,15,12,.35)'; g.beginPath(); g.arc(x + 3, y + 3, 17, 0, 7); g.fill();
+    g.fillStyle = '#7c7468'; g.beginPath(); g.arc(x, y, 17, 0, 7); g.fill(); g.fillStyle = water; g.beginPath(); g.arc(x, y, 13, 0, 7); g.fill();
+    g.strokeStyle = P.waterHi; g.beginPath(); g.arc(x, y, 7, 0, 7); g.stroke();
+    // pump house and a copper pipe out to the fields
+    const sd = R() < .5 ? -1 : 1, px = x + sd * 24;
+    g.fillStyle = 'rgba(18,15,12,.35)'; g.fillRect(px - 4, y - 3, 11, 11);
+    g.fillStyle = '#8a5a36'; rrect(g, px - 6, y - 6, 11, 11, 3); g.fill(); g.strokeStyle = '#2b1a0f'; g.lineWidth = 1; g.stroke(); steam(px, y - 2);
+    const len = 50 + R() * 80;
+    g.fillStyle = 'rgba(18,15,12,.3)'; g.fillRect(Math.min(px, px + sd * len), y + 6, len, 3); g.fillStyle = '#7a5236'; g.fillRect(Math.min(px, px + sd * len), y + 3, len, 3); g.fillStyle = '#b07e52'; g.fillRect(Math.min(px, px + sd * len), y + 3, len, .9);
+    for (let q = 10; q < len; q += 20) { g.fillStyle = '#5a3a22'; g.fillRect(px + sd * q - 1, y + 2, 2, 5); }
+  }
+  for (let r = 0; r <= CH / 100; r++) { // bridges where the tracks cross the canal
+    const y = r * 100, x = canalAt(y);
+    g.fillStyle = 'rgba(18,15,12,.35)'; g.fillRect(x - 13, y - 3, 28, 10); g.fillStyle = '#6e5238'; g.fillRect(x - 14, y - 5, 28, 10);
+    g.strokeStyle = 'rgba(40,28,16,.5)'; g.lineWidth = .7; g.beginPath(); for (let q = x - 12; q < x + 14; q += 3) { g.moveTo(q, y - 5); g.lineTo(q, y + 5); } g.stroke();
+    g.fillStyle = '#3a2a1c'; g.fillRect(x - 14, y - 5, 28, 1.2); g.fillRect(x - 14, y + 3.8, 28, 1.2);
+    if (SNOW) { g.fillStyle = 'rgba(240,242,244,.55)'; g.fillRect(x - 13, y - 3, 26, 5); }
+  }
+  // railway with sleepers, the odd goods train (hay, logs, coal)
+  path(railAt, 0, 18, SNOW ? '#b0aca4' : '#6e6252'); path(railAt, 0, 9, '#5e4a3a', [2, 2.6]); path(railAt, -3, 1.3, '#2e2c29'); path(railAt, 3, 1.3, '#2e2c29');
+  if (R() < .4) {
+    const y = 40 + R() * (CH - 150);
+    for (let i = 0; i < 5; i++) {
+      const yy = y + i * 19, xx = railAt(yy);
+      g.fillStyle = 'rgba(18,15,12,.35)'; g.fillRect(xx - 3, yy - 6, 10, 17);
+      g.fillStyle = i ? '#5b4636' : '#33302c'; rrect(g, xx - 5, yy - 8, 10, 16, 2); g.fill(); g.strokeStyle = '#1e1b18'; g.lineWidth = 1; g.stroke();
+      if (!i) { g.fillStyle = '#8a5a36'; g.beginPath(); g.arc(xx, yy - 4, 3.4, 0, 7); g.fill(); steam(xx, yy - 4); }
+      else { g.fillStyle = pick(['#c9ac62', '#6a4a32', '#26231f']); g.fillRect(xx - 3.5, yy - 6, 7, 12); }
+    }
+  }
+  drawAirfields(B, SNOW ? '#c4c0b8' : '#8a7c62', SEA);
+  return keepChunk(k, c);
+}
+
+// ---------- mountains: terraced cliffs with a canyon river and waterfalls, snow by season, pine forests,
+// a railway on the ledges with trestle bridges over the canyon, cable cars, open-pit mines and mining sheds ----------
+function hash2(i, j, s) { let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(s, 1442695041); h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; }
+function vnoise(x, y, s) { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf); const a = hash2(xi, yi, s), b = hash2(xi + 1, yi, s), c = hash2(xi, yi + 1, s), d = hash2(xi + 1, yi + 1, s); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; }
+function fbm(x, y, s, oct = 4) { let t = 0, a = .5, f = 1, m = 0; for (let o = 0; o < oct; o++) { t += a * vnoise(x * f, y * f, s + o * 17); m += a; a *= .5; f *= 2.03; } return t / m; }
+const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const MSEAS = [ // winter, spring, summer, autumn
+  { snow: .2, grass: [205, 209, 210], dirt: [196, 199, 200], rock: [130, 119, 110], cliff: [104, 94, 86], water: [150, 172, 178], tree: '#34443a', treeHi: '#e8eced' },
+  { snow: .56, grass: [118, 132, 84], dirt: [142, 126, 102], rock: [130, 117, 102], cliff: [90, 79, 70], water: [62, 96, 102], tree: '#3c5034', treeHi: '#6c8a4c' },
+  { snow: .8, grass: [112, 124, 72], dirt: [148, 130, 104], rock: [134, 119, 103], cliff: [92, 81, 72], water: [58, 94, 100], tree: '#364a30', treeHi: '#5f7c44' },
+  { snow: .68, grass: [142, 120, 74], dirt: [146, 126, 100], rock: [130, 114, 99], cliff: [90, 79, 70], water: [62, 90, 94], tree: '#3a4632', treeHi: '#b97f3a', larch: true },
+];
+function* mountainChunk(k) {
+  const B = chunkBase(k); B.k = k;
+  const { c, g, R, s, Y, WY, steam, pick } = B, SEA = LV.season, P = MSEAS[SEA], SNOW = SEA === 0;
+  const canyonW = wy => steer(180 + 105 * Math.sin(wy / 820 + s) + 30 * Math.sin(wy / 260 + s * 1.7), wy);
+  const railW = wy => steer(180 + 138 * Math.sin(wy / 1050 + s * 2 + 1), wy);
+  const sd = s * 13 % 1000;
+  function height(x, wy) {
+    const n = .55 * fbm(x / 230 + sd, wy / 230, s, 3) + .45 * (1 - Math.abs(2 * fbm(x / 95 + sd, wy / 95, s + 5, 3) - 1));   // big massifs + ridges
+    const d = Math.abs(x - canyonW(wy)), v = smooth(10, 64, d);                         // steep canyon walls
+    let h = .06 + .94 * (.25 * smooth(40, 190, d) + .75 * n * Math.sqrt(v));
+    const t = h * 5, f = t - Math.floor(t); h = (Math.floor(t) + smooth(.55, 1, f)) / 5;   // a few big ledges with steep walls
+    const fw = fieldWeight(x, wy); if (fw > 0) h = h + (.4 - h) * fw;                     // flat ground for the airfields
+    return h;
+  }
+  // relief: heights on a grid (2 px), shaded and coloured, then scaled up smoothly
+  const CW = 180, CHH = 200, cw = 360 / CW, chh = CH / CHH;
+  // one extra row above and below, so neighbouring tiles blend without a seam
+  const RW = CW + 1, hs = new Float32Array(RW * (CHH + 3)), hd = new Float32Array(RW * (CHH + 3));
+  for (let j = -1; j <= CHH + 1; j++) { if (j % 14 === 0) yield; for (let i = 0; i <= CW; i++) { const x = i * cw, wy = WY(j * chh), h = height(x, wy); hs[(j + 1) * RW + i] = h; hd[(j + 1) * RW + i] = h + .05 * (vnoise(x / 9, wy / 9, 31) - .5) + .03 * (vnoise(x / 4, wy / 4, 32) - .5); } }
+  const small = document.createElement('canvas'); small.width = CW; small.height = CHH + 2;
+  const sg = small.getContext('2d'), img = sg.createImageData(CW, CHH + 2), px = img.data;
+  const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  for (let j = -1; j <= CHH; j++) { if (j % 30 === 0) yield; for (let i = 0; i < CW; i++) {
+    const o0 = (j + 1) * RW + i, h = hs[o0], slope = Math.hypot(hs[o0 + 1] - h, hs[o0 + CW + 1] - h) * 60;
+    const dx = hd[o0 + 1] - hd[o0], dy = hd[o0 + CW + 1] - hd[o0];
+    const x = i * cw, wy = WY(j * chh), d = Math.abs(x - canyonW(wy));
+    const patch = vnoise(x / 34, wy / 34, 22);
+    let col, isSnow = false;
+    if (d < 8 && fieldWeight(x, wy) < .5) { // the river; white water where it drops over a step
+      col = slope > .5 ? [228, 236, 234] : P.water.map(v => v + (patch * 18 - 9));
+      if (SNOW && slope <= .5) col = [190, 205, 210];
+    } else if (slope > .8) col = mix(P.cliff, P.rock, patch * .6);                          // rock wall
+    else if (h > P.snow || (SNOW && patch > .2)) { col = [230, 233, 236]; isSnow = true; }
+    else if (h < .28) col = mix(P.grass, P.dirt, patch * .5);
+    else col = mix(P.dirt, P.rock, smooth(.25, .75, patch) * .7 + (h - .3) * .5);
+    // light from the top left
+    // light from the top left; snow uses the smooth shape (less grain), deep ground gets darker
+    const sx = hs[o0 + 1] - h, sy2 = hs[o0 + CW + 1] - h;
+    let light = isSnow ? 1.02 - (sx + sy2) * 22 - (dx + dy) * 6 : 1 - (dx + dy) * 34;
+    light *= .78 + .4 * Math.min(1, h + .1);
+    light = Math.max(isSnow ? .66 : .38, Math.min(1.3, light));
+    const o = ((j + 1) * CW + i) * 4;
+    px[o] = col[0] * light; px[o + 1] = col[1] * light; px[o + 2] = (col[2] + (isSnow ? 8 : 0)) * light; px[o + 3] = 255;
+  } }
+  yield;
+  sg.putImageData(img, 0, 0);
+  g.imageSmoothingEnabled = true; g.drawImage(small, 0, 1, CW, CHH, 0, 0, 360, CH);
+  // rock texture strokes on the cliffs
+  g.strokeStyle = 'rgba(30,24,20,.28)'; g.lineWidth = 1; g.beginPath();
+  for (let n = 0; n < 1600; n++) { const i = Math.floor(R() * CW), j = Math.floor(R() * CHH), h = hs[(j + 1) * RW + i], sl = Math.hypot(hs[(j + 1) * RW + i + 1] - h, hs[(j + 2) * RW + i] - h) * 60; if (sl > .8) { const x = i * cw, y = j * chh; g.moveTo(x, y); g.lineTo(x + (R() - .5) * 3, y + 3 + R() * 3); } }
+  g.stroke();
+  const hAt = (x, y) => { const i = Math.max(0, Math.min(CW - 1, Math.round(x / cw))), j = Math.max(0, Math.min(CHH - 1, Math.round(y / chh))); const h = hs[(j + 1) * RW + i]; return { h, sl: Math.hypot(hs[(j + 1) * RW + i + 1] - h, hs[(j + 2) * RW + i] - h) * 60 }; };
+  const nearCanyon = (x, y, d) => Math.abs(x - canyonW(WY(y))) < d;
+  yield;
+
+  // pine forests on the lower terraces (larches turn orange in autumn, snow on the tips in winter)
+  for (let n = 0; n < 800; n++) {
+    const x = R() * 360, y = R() * CH, q = hAt(x, y);
+    if (q.sl > .6 || q.h > (SNOW ? .5 : P.snow - .12) || q.h < .2 || nearCanyon(x, y, 18) || fieldWeight(x, WY(y)) > 0 || vnoise(x / 40 + 5, WY(y) / 40, s + 3) < .45) continue;
+    const r = 3 + R() * 2.4;
+    g.fillStyle = 'rgba(15,14,12,.35)'; g.beginPath(); g.arc(x + r * .6, y + r * .7, r, 0, 7); g.fill();
+    g.fillStyle = P.larch && R() < .35 ? '#9a6a30' : P.tree; g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * .785, rr2 = i % 2 ? r * .62 : r; g.lineTo(x + Math.cos(a) * rr2, y + Math.sin(a) * rr2); } g.closePath(); g.fill();
+    g.fillStyle = SNOW ? P.treeHi : (P.larch && R() < .3 ? '#c48a42' : P.treeHi); g.beginPath(); g.arc(x - r * .2, y - r * .2, r * .35, 0, 7); g.fill();
+  }
+  yield;
+  // open-pit mine: stepped rings dug into a terrace, a crane and a cart track
+  if (R() < .35) {
+    const x = 50 + R() * 260, y = 60 + R() * (CH - 120);
+    if (!nearCanyon(x, y, 70) && fieldWeight(x, WY(y)) === 0 && Math.abs(x - railW(WY(y))) > 50) {
+      for (let r = 34, i = 0; r > 6; r -= 7, i++) { g.fillStyle = `rgb(${120 - i * 12},${100 - i * 10},${78 - i * 8})`; g.beginPath(); g.ellipse(x, y, r, r * .8, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(30,22,16,.45)'; g.lineWidth = 1.2; g.stroke(); }
+      if (SNOW) { g.strokeStyle = 'rgba(240,242,244,.6)'; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, 34, 27, 0, 3.4, 6); g.stroke(); }
+      const a = R() * 6.28; g.strokeStyle = 'rgba(18,15,12,.35)'; g.lineWidth = 3; g.beginPath(); g.moveTo(x + 22 + 3, y + 3); g.lineTo(x + 22 + Math.cos(a) * 24 + 3, y + Math.sin(a) * 24 + 3); g.stroke();
+      g.strokeStyle = '#7a5a2e'; g.lineWidth = 2; g.beginPath(); g.moveTo(x + 22, y); g.lineTo(x + 22 + Math.cos(a) * 24, y + Math.sin(a) * 24); g.stroke();
+      g.fillStyle = '#5a4632'; g.fillRect(x + 18, y - 4, 8, 8); g.strokeStyle = '#2b1a0f'; g.lineWidth = 1; g.strokeRect(x + 18, y - 4, 8, 8); steam(x + 22, y - 2);
+      for (let i = 0; i < 4; i++) { g.fillStyle = '#2b2622'; g.fillRect(x - 10 + i * 6, y + 6 - i * 3, 4, 3); }
+    }
+  }
+  // mining sheds and workshops with verdigris and rusty roofs, steaming chimneys
+  for (let n = 0; n < 14; n++) {
+    const x = 20 + R() * 320, y = 20 + R() * (CH - 40), q = hAt(x, y), w = 16 + R() * 18, h = 12 + R() * 12;
+    if (q.sl > .4 || nearCanyon(x, y, 34) || fieldWeight(x, WY(y)) > 0 || Math.abs(x - railW(WY(y))) < 24 || hAt(x + w, y + h).sl > .4) continue;
+    g.fillStyle = 'rgba(15,14,12,.38)'; g.fillRect(x + 3, y + 3, w, h);
+    const green = R() < .5;
+    g.fillStyle = green ? '#5b7a70' : pick(['#7a4a36', '#6e4636', '#5a4a3e']); g.fillRect(x, y, w, h);
+    g.strokeStyle = green ? 'rgba(38,58,52,.6)' : 'rgba(50,26,18,.5)'; g.lineWidth = .8; g.beginPath(); for (let qx = x + 3; qx < x + w; qx += 3) { g.moveTo(qx, y + 1); g.lineTo(qx, y + h - 1); } g.stroke();
+    g.fillStyle = 'rgba(255,240,220,.14)'; g.fillRect(x, y, w, h / 2);
+    g.strokeStyle = '#1e1a16'; g.lineWidth = 1; g.strokeRect(x, y, w, h);
+    if (SNOW) snowCap(g, R, x, y, w, h);
+    if (R() < .7) { g.fillStyle = '#2f2a24'; g.beginPath(); g.arc(x + w - 4, y + 4, 2.2, 0, 7); g.fill(); steam(x + w - 4, y + 4); }
+    if (R() < .4) { g.fillStyle = '#8a5a36'; g.fillRect(x - 10, y + h / 2 - 1.5, 10, 3); g.fillStyle = '#5a3a22'; g.beginPath(); g.arc(x - 12, y + h / 2, 4, 0, 7); g.fill(); }
+  }
+  // railway on the ledges; over the canyon it runs on a timber trestle
+  const path = (fx, off, w, col, dash) => { g.beginPath(); for (let y = -10; y <= CH + 10; y += 6) { const x = fx(WY(y)) + off; y === -10 ? g.moveTo(x, y) : g.lineTo(x, y); } g.strokeStyle = col; g.lineWidth = w; if (dash) g.setLineDash(dash); g.stroke(); g.setLineDash([]); };
+  for (let y = -6; y <= CH + 6; y += 3) { // trestle where the track is over the canyon
+    const wy = WY(y), x = railW(wy);
+    if (Math.abs(x - canyonW(wy)) < 34) { g.fillStyle = 'rgba(15,14,12,.35)'; g.fillRect(x - 6 + 14, y + 10, 12, 3); g.fillStyle = '#4a3624'; g.fillRect(x - 8, y, 16, 3.2); g.strokeStyle = '#2b1e14'; g.lineWidth = .8; g.beginPath(); g.moveTo(x - 8, y); g.lineTo(x + 8, y + 3); g.moveTo(x + 8, y); g.lineTo(x - 8, y + 3); g.stroke(); }
+  }
+  path(railW, 0, 14, SNOW ? 'rgba(200,198,192,.9)' : 'rgba(110,98,82,.9)');
+  path(railW, 0, 9, '#5e4a3a', [2, 2.6]); path(railW, -3, 1.3, '#2e2c29'); path(railW, 3, 1.3, '#2e2c29');
+  if (R() < .45) {
+    const y = 30 + R() * (CH - 140);
+    for (let i = 0; i < 6; i++) {
+      const yy = y + i * 18, xx = railW(WY(yy));
+      g.fillStyle = 'rgba(15,14,12,.35)'; g.fillRect(xx - 3, yy - 6, 10, 16);
+      g.fillStyle = i ? '#4f3e30' : '#2f2c28'; rrect(g, xx - 5, yy - 8, 10, 15, 2); g.fill(); g.strokeStyle = '#1e1b18'; g.lineWidth = 1; g.stroke();
+      if (!i) { g.fillStyle = '#8a5a36'; g.beginPath(); g.arc(xx, yy - 4, 3.4, 0, 7); g.fill(); steam(xx, yy - 4); }
+      else { g.fillStyle = SNOW ? '#d8dadb' : '#26231f'; g.beginPath(); g.ellipse(xx, yy - 1, 3.4, 5, 0, 0, 7); g.fill(); }
+    }
+  }
+  // cable car across the canyon: two lattice towers, the rope and a couple of gondolas
+  if (R() < .55) {
+    const y1 = 40 + R() * (CH - 80), cx = canyonW(WY(y1)), x1 = cx - 60 - R() * 40, x2 = cx + 60 + R() * 40, y2 = y1 + (R() - .5) * 80;
+    if (fieldWeight(x1, WY(y1)) === 0 && fieldWeight(x2, WY(y2)) === 0) {
+      g.strokeStyle = 'rgba(15,14,12,.3)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x1 + 10, y1 + 12); g.lineTo(x2 + 10, y2 + 12); g.stroke();
+      g.strokeStyle = '#26231f'; g.lineWidth = .9; g.beginPath(); g.moveTo(x1, y1 - 1.5); g.lineTo(x2, y2 - 1.5); g.moveTo(x1, y1 + 1.5); g.lineTo(x2, y2 + 1.5); g.stroke();
+      for (const t of [.3, .68]) { const gx = x1 + (x2 - x1) * t, gy = y1 + (y2 - y1) * t + (t < .5 ? -1.5 : 1.5); g.fillStyle = 'rgba(15,14,12,.35)'; g.fillRect(gx + 6, gy + 8, 6, 5); g.fillStyle = '#6a4a32'; g.fillRect(gx - 3, gy - 2.5, 6, 5); g.strokeStyle = '#1e1b18'; g.lineWidth = .7; g.strokeRect(gx - 3, gy - 2.5, 6, 5); }
+      for (const [x, y] of [[x1, y1], [x2, y2]]) { g.fillStyle = 'rgba(15,14,12,.35)'; g.fillRect(x - 2, y - 2, 12, 12); g.strokeStyle = '#3a2a1c'; g.lineWidth = 1.2; g.strokeRect(x - 5, y - 5, 10, 10); g.beginPath(); g.moveTo(x - 5, y - 5); g.lineTo(x + 5, y + 5); g.moveTo(x + 5, y - 5); g.lineTo(x - 5, y + 5); g.stroke(); g.fillStyle = '#8a5a36'; g.fillRect(x - 2, y - 2, 4, 4); }
+    }
+  }
+  drawAirfields(B, SNOW ? '#c4c2bc' : '#8a7e6c', SEA);
+  return keepChunk(k, c);
+}
+
+// ---------- town ----------
+function cityChunk(k) {
+  let c = document.createElement('canvas'); c.width = Math.round(360 * S * DPR); c.height = Math.round(CH * S * DPR);
   c.em = [];
   const g = c.getContext('2d'); g.setTransform(S * DPR, 0, 0, S * DPR, 0, 0);
   const R = rng((LV.seed + 7) * 1000 + k * 31 + 5000), y0 = k * CH, s = LV.seed;
   const Y = wy => CH - (wy - y0), WY = y => y0 + CH - y;
-  const canalAt = y => riverX(WY(y), s), railAt = y => roadX(WY(y), s);
+  const canalAt = y => steer(riverX(WY(y), s), WY(y)), railAt = y => steer(roadX(WY(y), s), WY(y));
   const free = (x, y, d) => Math.abs(x - canalAt(y)) > d * .5 + 18 && Math.abs(x - railAt(y)) > d * .5 + 14;   // canal and tracks are drawn on top, so lots may reach under them
   const steam = (x, y) => c.em.push({ x, wy: WY(y) });
   const pick = a => a[Math.floor(R() * a.length)];
+  const SEA = LV.season, SNOW = SEA === 0, SP = SEAS[SEA];
   // areas kept clear: the home airfield and the landing field
   const reserved = (x0, x1, ya, yb) => {
     const wa = WY(yb), wb = WY(ya);
@@ -297,6 +710,7 @@ function chunk(k) {
   // grime, soot and puddles
   const smudge = (x, y, r, col) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); };
   for (let i = 0; i < 16; i++) smudge(R() * 360, R() * CH, 8 + R() * 22, R() < .7 ? 'rgba(25,20,15,.22)' : 'rgba(60,70,60,.25)');
+  if (SNOW) { g.fillStyle = 'rgba(232,235,238,.42)'; g.fillRect(0, 0, 360, CH); for (let i = 0; i < 26; i++) smudge(R() * 360, R() * CH, 8 + R() * 20, 'rgba(245,247,248,.55)'); }
 
   // ---- building lots ----
   const shade = (x, y, w, h, r = 2) => { g.fillStyle = 'rgba(18,15,12,.38)'; rrect(g, x + 3, y + 3, w, h, r); g.fill(); };
@@ -336,6 +750,7 @@ function chunk(k) {
     g.fillStyle = 'rgba(160,190,178,.45)'; if (vert) g.fillRect(x + w / 2 - 1, y + 2, 2, h - 4); else g.fillRect(x + 2, y + h / 2 - 1, w - 4, 2);
     if (R() < .6) { g.fillStyle = 'rgba(190,210,200,.35)'; for (let i = 0; i < 3; i++) { if (vert) g.fillRect(x + 3, y + 6 + i * (h - 12) / 3, w - 6, 3); else g.fillRect(x + 6 + i * (w - 12) / 3, y + 3, 3, h - 6); } }
     g.strokeStyle = '#2c3632'; g.lineWidth = 1.2; rrect(g, x, y, w, h, 2); g.stroke();
+    if (SNOW) snowCap(g, R, x, y, w, h);
     roofDetail(x, y, w, h, true);
   }
   function roofRust(x, y, w, h) {
@@ -345,6 +760,7 @@ function chunk(k) {
     g.fillStyle = 'rgba(255,220,190,.12)'; g.fillRect(x, y, w, h / 2);
     g.strokeStyle = '#9a6048'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x + 2, y + h / 2); g.lineTo(x + w - 2, y + h / 2); g.stroke();
     g.strokeStyle = '#2e1b13'; g.lineWidth = 1; rrect(g, x, y, w, h, 1.5); g.stroke();
+    if (SNOW) snowCap(g, R, x, y, w, h);
     roofDetail(x, y, w, h, false);
     if (R() < .5) { const cx = x + 3 + R() * (w - 8), cy = y + 2 + R() * (h - 7); g.fillStyle = '#3a2a20'; g.fillRect(cx, cy, 4, 4); if (R() < .6) steam(cx + 2, cy + 2); }
   }
@@ -431,6 +847,7 @@ function chunk(k) {
       g.fillStyle = '#6a665f'; gearPath(g, cx + r * .9, cy - r * .7, r * .3, 10, R()); g.fill(); g.stroke();
       continue;
     }
+    if (R() < .35) { const tx = b.x + 8 + R() * (b.w - 16), ty = b.y + 8 + R() * (b.h - 16); if (free(tx, ty, 6)) for (let j = 0; j < 1 + R() * 3; j++) treeBlob(g, R, tx + j * 7, ty + (R() - .5) * 4, 3.5 + R() * 2, SP, SEA); }
     // little carts and crates in the yards
     for (let i = 0; i < 5; i++) {
       const x = b.x + 5 + R() * (b.w - 10), y = b.y + 5 + R() * (b.h - 10); if (!free(x, y, 3)) continue;
@@ -489,9 +906,11 @@ function chunk(k) {
     g.fillStyle = pick(['#2b2620', '#3e3428', '#4a3f34', '#6a5a48']); g.beginPath(); g.arc(x, y, 1.2, 0, 7); g.fill();
   }
 
+  if (SEA === 3 || SEA === 1) for (let i = 0; i < 160; i++) { const x = R() * 360, y = R() * CH; g.fillStyle = SEA === 3 ? pick(['#9a6a30', '#7a4a26', '#b08040']) : 'rgba(226,196,200,.8)'; g.fillRect(x, y, 1.6, 1.2); }
   // ---- canal: stone walls, olive water, moored boats, bridges at the cross streets ----
   const canal = (w, col) => { g.beginPath(); for (let y = -10; y <= CH + 10; y += 8) { const x = canalAt(y); y === -10 ? g.moveTo(x, y) : g.lineTo(x, y); } g.strokeStyle = col; g.lineWidth = w; g.stroke(); };
-  canal(42, '#7c7468'); canal(36, '#4a443c'); canal(32, '#3d4334'); canal(26, '#454b3b'); canal(14, '#4c5342');
+  canal(42, '#7c7468'); canal(36, '#4a443c');
+  if (SNOW) { canal(32, '#9fadb1'); canal(26, '#b4c1c4'); canal(14, '#c6d1d3'); } else { canal(32, '#3d4334'); canal(26, '#454b3b'); canal(14, '#4c5342'); }
   for (let y = 3; y < CH; y += 7) { const x = canalAt(y); g.fillStyle = 'rgba(40,36,30,.5)'; g.fillRect(x - 20.5, y, 1.5, 3.5); g.fillRect(x + 19, y + 3, 1.5, 3.5); }   // wall stones
   for (let y = 6 + R() * 10; y < CH; y += 14 + R() * 6) { for (const sd of [-1, 1]) { const x = canalAt(y) + sd * 21; g.fillStyle = '#2a2622'; g.beginPath(); g.arc(x, y, 1.3, 0, 7); g.fill(); } }      // mooring posts
   for (let i = 0; i < 6; i++) { const y = R() * CH, x = canalAt(y) + (R() - .5) * 20; g.fillStyle = R() < .5 ? 'rgba(110,100,80,.5)' : 'rgba(30,28,24,.45)'; g.fillRect(x, y, 1.5 + R() * 2, 1 + R()); }
@@ -818,6 +1237,10 @@ function update(dt) {
   // chimneys, trains and valves on the ground puff steam
   for (let k = Math.floor((dist - 60) / CH), k1 = Math.floor((dist + BASE() + 40) / CH); k <= k1; k++) { const c = chunks.get(k); if (c && c.em) for (const m of c.em) if (Math.random() < dt * 2.2) fx.push({ k: 'steam', x: m.x, y: sy(m.wy), vx: rand(2, 8), vy: rand(-10, -4), r: rand(1.5, 2.5), life: rand(1.2, 1.8), max: 1.8, ground: true, rise: true }); }
   for (const e of ents) if (e.k === 'gyro' && Math.random() < dt * 8) fx.push({ k: 'steam', x: e.x + 4.5, y: e.y - 8, vx: rand(-6, 6), vy: rand(-20, -8), r: 1.6, life: .8, max: .8, rise: true });
+  // weather by season: snowflakes in winter, blossom petals in spring, falling leaves in autumn
+  { const rate = [22, 3, 0, 6][LV.season]; if (Math.random() < dt * rate && weather.length < 70) weather.push({ x: rand(-10, W + 10), y: -8, vx: rand(-10, 10), vy: rand(25, 55), r: rand(.8, 1.9), rot: rand(0, 6), vr: rand(-4, 4), col: LV.season === 3 ? ['#9a6a30', '#b5803c', '#7a4a26'][Math.floor(Math.random() * 3)] : null });
+    for (const w of weather) { w.x += (w.vx + Math.sin(time * 1.4 + w.rot) * 12) * dt; w.y += (w.vy + scroll * .5) * dt; w.rot += w.vr * dt; }
+    weather = weather.filter(w => w.y < H + 10); }
   // clouds (low ones, under the plane) drift with the wind and the scroll
   for (const c of clouds) { c.y += scroll * dt * c.sp; c.x += dt * 4; }
   clouds = clouds.filter(c => c.y < H + 80);
@@ -930,6 +1353,10 @@ function render() {
     else if (e.k === 'zep') drawZep(e);
   }
   for (const c of clouds) drawCloud(c, false);
+  for (const w of weather) {
+    if (LV.season === 0) { ctx.fillStyle = 'rgba(250,251,252,.9)'; ctx.beginPath(); ctx.arc(w.x, w.y, w.r, 0, 7); ctx.fill(); }
+    else { ctx.save(); ctx.translate(w.x, w.y); ctx.rotate(w.rot); ctx.fillStyle = w.col || 'rgba(236,206,210,.95)'; ctx.beginPath(); ctx.ellipse(0, 0, w.r * 1.6, w.r * .8, 0, 0, 7); ctx.fill(); ctx.restore(); }
+  }
   // bullets
   ctx.fillStyle = '#f4ead0'; for (const b of pb) { ctx.fillRect(b.x - 1, b.y - 4, 2, 7); }
   // enemy shots: small dark bolts like ours, with a light rim so they show on the town
@@ -1020,7 +1447,7 @@ function drawHud() {
   ctx.fillStyle = 'rgba(25,22,18,.6)'; ctx.fillRect(px, py - 1, pw, 3);
   ctx.fillStyle = '#d8d2c4'; ctx.fillRect(px, py - 1, pw * f, 3);
   ctx.fillStyle = C.yellow; ctx.beginPath(); ctx.arc(px + pw * f, py + .5, 3.5, 0, 7); ctx.fill(); ctx.strokeStyle = '#2a2018'; ctx.lineWidth = 1; ctx.stroke();
-  ctx.fillStyle = 'rgba(239,230,210,.8)'; ctx.font = '800 10px Cinzel, serif'; ctx.textAlign = 'center'; ctx.fillText(T.level.toUpperCase() + ' ' + LV.n + (KIDS ? ' · ☺' : ''), px + pw / 2, py + 14);
+  ctx.fillStyle = 'rgba(239,230,210,.8)'; ctx.font = '800 10px Cinzel, serif'; ctx.textAlign = 'center'; ctx.fillText(dateLabel(LV.n) + ' · ' + LV.n + (KIDS ? ' · ☺' : ''), px + pw / 2, py + 14);
   ctx.textBaseline = 'alphabetic';
   // joystick ring
   if (joy.id !== null) {
@@ -1047,8 +1474,8 @@ function gameOver() {
 }
 function finish() {
   state = 'done'; engineOn(false); bankGears(); $('pauseBtn').hidden = true;
-  if (LV.n >= unlocked) { unlocked = LV.n + 1; store.set('theend.level', unlocked); }
-  store.set('theend.sel', LV.n + 1);
+  if (LV.n >= unlocked) { unlocked = Math.min(MAXLV, LV.n + 1); store.set('theend.level', LV.n + 1); }
+  store.set('theend.sel', Math.min(MAXLV, LV.n + 1)); $('nextBtn').hidden = LV.n >= MAXLV;
   $('doneP').textContent = T.doneP; $('doneG').textContent = gearsRun; $('doneS').textContent = Math.round(P.shield / P.max * 100) + '%';
   $('done').hidden = false;
 }
@@ -1069,6 +1496,7 @@ let last = performance.now();
 function frame(now) {
   const dt = Math.min(.04, (now - last) / 1000); last = now;
   if (LV && state !== 'paused' && state !== 'card') update(dt);
+  if (LV) planAhead();
   render(); syncHangar();
   requestAnimationFrame(frame);
 }
