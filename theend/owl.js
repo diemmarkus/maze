@@ -244,7 +244,7 @@ function burst(gasOut) {
 
 // easter egg: full pressure + bulb = boom
 async function explode() {
-  const id = ++run; stage = 'boom'; plate.style.display = 'none'; showInstall(false);
+  const id = ++run; stage = 'boom'; plate.style.display = 'none'; showInstall(false); pcSkull(false);
   flash.setAttribute('opacity', 1); quake = 26;
   bulb.setAttribute('opacity', 0); stub.setAttribute('opacity', 1); light.setAttribute('opacity', 0);
   // shards, sparks and smoke flying out of the bulb
@@ -278,7 +278,7 @@ async function explode() {
   boom.replaceChildren();
   if (id !== run) return;
   valveOpen = false; valveTo = Math.round(valveTo / 360) * 360;
-  start(); talk('Thanks for nothing.');
+  start(); pcSkull(true); talk('Thanks for nothing.');
 }
 
 // ---------- flight calendar (levels) and the kids-mode helmet ----------
@@ -513,23 +513,35 @@ function pcShutdown(delay = 0) {
   const at = (t, f) => setTimeout(() => { if (id === pcRun) f(); }, delay + t);
   at(0, () => { pcState = 'down'; pcText('', ''); logClear(); });
   let t = 0; HALT.forEach(l => { t += 220; at(t, () => logPut(l)); });
-  at(t + 350, () => {
-    // old CRT switching off: squeezed to a line, then to a dot, then dark
-    const t1 = performance.now(); let done = false;
-    const finish = () => { if (done || id !== pcRun) return; done = true;
-      pcScreen.setAttribute('opacity', 0); pcScreen.removeAttribute('transform'); logClear(); pcState = 'off';
-      // the power light keeps blinking a few more times, then goes out
-      for (let b = 0; b < 8; b++) setTimeout(() => { if (id === pcRun) pcLed.setAttribute('opacity', b % 2 ? 1 : 0); }, 250 + b * 260);
-      setTimeout(() => { if (id === pcRun) pcLed.setAttribute('opacity', 0); }, 250 + 8 * 260);
-    };
-    (function squeeze(now) {
-      if (done || id !== pcRun) return;
-      const k = (now - t1) / 450, sy = Math.max(.02, 1 - k * 2), sx = k < .5 ? 1 : Math.max(.03, 1 - (k - .5) * 2);
-      pcScreen.setAttribute('transform', `translate(43 512) scale(${sx.toFixed(3)} ${sy.toFixed(3)}) translate(-43 -512)`);
-      if (k < 1) requestAnimationFrame(squeeze); else finish();
-    })(t1);
-    setTimeout(finish, 700); // in case the browser skips animation frames
-  });
+  at(t + 350, () => crtOff(id));
+}
+// old CRT switching off: squeezed to a line, then to a dot, then dark; the power light blinks a few more times
+function crtOff(id) {
+  const t1 = performance.now(); let done = false;
+  const finish = () => { if (done || id !== pcRun) return; done = true;
+    pcScreen.setAttribute('opacity', 0); pcScreen.removeAttribute('transform'); logClear(); pcState = 'off';
+    for (let b = 0; b < 8; b++) setTimeout(() => { if (id === pcRun) pcLed.setAttribute('opacity', b % 2 ? 1 : 0); }, 250 + b * 260);
+    setTimeout(() => { if (id === pcRun) pcLed.setAttribute('opacity', 0); }, 250 + 8 * 260);
+  };
+  (function squeeze(now) {
+    if (done || id !== pcRun) return;
+    const k = (now - t1) / 450, sy = Math.max(.02, 1 - k * 2), sx = k < .5 ? 1 : Math.max(.03, 1 - (k - .5) * 2);
+    pcScreen.setAttribute('transform', `translate(43 512) scale(${sx.toFixed(3)} ${sy.toFixed(3)}) translate(-43 -512)`);
+    if (k < 1) requestAnimationFrame(squeeze); else finish();
+  })(t1);
+  setTimeout(finish, 700); // in case the browser skips animation frames
+}
+// after the explosion the computer shows a skull, flickers, and dies
+const SKULL = '<path d="M43 495c-8.5 0-14 5.6-14 13 0 4.3 2 7.4 5 9.2V523h18v-5.8c3-1.8 5-4.9 5-9.2 0-7.4-5.5-13-14-13z" fill="#6dff8a"/>'
+  + '<ellipse cx="37.5" cy="508.5" rx="3.6" ry="3.2" fill="#06140a"/><ellipse cx="48.5" cy="508.5" rx="3.6" ry="3.2" fill="#06140a"/>'
+  + '<path d="M43 512.5l-2 3.5h4z" fill="#06140a"/><path d="M37.5 519v4M41 519v4M45 519v4M48.5 519v4" stroke="#06140a" stroke-width="1"/>'
+  + '<path d="M27 526l32 5M59 526l-32 5" stroke="#6dff8a" stroke-width="2.2" stroke-linecap="round"/>';
+function pcSkull(thenOff) {
+  const id = ++pcRun; pcState = 'down'; pcText('', ''); logLines = [];
+  pcLog.innerHTML = SKULL; pcScreen.removeAttribute('transform'); pcScreen.setAttribute('opacity', 1); pcLed.setAttribute('opacity', 1);
+  // a nervous flicker
+  [[60, .25], [120, 1], [260, .5], [320, 1]].forEach(([t, o]) => setTimeout(() => { if (id === pcRun) pcScreen.setAttribute('opacity', o); }, t));
+  if (thenOff) setTimeout(() => { if (id === pcRun) crtOff(id); }, 1500);
 }
 function syncPC() { if (pcState !== 'on') return; pcG.textContent = '⚙ ' + store.get('theend.gears', 0); $('pcLabel').textContent = LANGC === 'de' ? 'LADEN' : 'STORE'; }
 setInterval(() => { $('pcCursor').setAttribute('opacity', pcState === 'on' && (Date.now() / 500 | 0) % 2 ? 1 : 0); }, 250);
