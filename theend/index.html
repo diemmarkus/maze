@@ -353,16 +353,24 @@ body.dark #install{display:none}
   <!-- monitor -->
   <rect x="8" y="484" width="80" height="60" rx="6" fill="#d8ccb0"/>
   <rect x="8" y="484" width="80" height="60" rx="6" fill="none" stroke="#b8893a" stroke-width="1.2" transform="translate(0 0)"/>
-  <rect x="15" y="490" width="56" height="44" rx="7" fill="#06140a"/>
+  <rect x="15" y="490" width="56" height="44" rx="7" fill="#0c120e"/>
   <rect x="15" y="490" width="56" height="44" rx="7" fill="url(#crtGlow)" stroke="none"/>
-  <g stroke="none" font-family="VT323,monospace" fill="#6dff8a">
+  <circle cx="79" cy="500" r="3.4" fill="#b8893a"/><circle cx="79" cy="512" r="3.4" fill="#b8893a"/>
+  <circle cx="79" cy="526" r="2" fill="#5a1a10" stroke="none"/>
+  <path d="M74 538h10M74 535h10" stroke="#8a7a5a" stroke-width="1" fill="none"/>
+</g>
+
+<!-- the computer's screen: off until the blinds go up, glows on in the dark until it shuts down -->
+<g id="pcScreen" pointer-events="none" opacity="0">
+  <rect x="15" y="490" width="56" height="44" rx="7" fill="#06140a" stroke="#22180f" stroke-width="2"/>
+  <rect x="15" y="490" width="56" height="44" rx="7" fill="url(#crtGlow)"/>
+  <rect x="15" y="490" width="56" height="44" rx="7" fill="#6dff8a" opacity=".06"/>
+  <g font-family="VT323,monospace" fill="#6dff8a">
     <text id="pcLabel" x="20" y="503" font-size="8.5">STORE</text>
     <text id="pcGears" x="20" y="521" font-size="15">0</text>
-    <rect id="pcCursor" x="20" y="525" width="5" height="2" fill="#6dff8a"/>
+    <rect id="pcCursor" x="20" y="525" width="5" height="2"/>
   </g>
-  <circle cx="79" cy="500" r="3.4" fill="#b8893a"/><circle cx="79" cy="512" r="3.4" fill="#b8893a"/>
-  <circle cx="79" cy="526" r="2" fill="#ff4a2a" stroke="none"/>
-  <path d="M74 538h10M74 535h10" stroke="#8a7a5a" stroke-width="1" fill="none"/>
+  <circle id="pcLed" cx="79" cy="526" r="2" fill="#ff4a2a"/>
 </g>
 
 <!-- old leather flying helmet lying on its side on the floor, over the empty bottle: kids mode (extra protection) -->
@@ -569,6 +577,6 @@ body.dark #install{display:none}
 </div></div>
 <div id="shop" role="dialog" aria-label="Store"><div class="scr"><h2 id="shopTitle">WORKSHOP STORE</h2><p class="bal" id="shopBal"></p><div id="shopList"></div><p class="msg" id="shopMsg"></p><button id="shopX" type="button">[ EXIT ]</button> <span class="blink" id="shopCur" role="button" tabindex="0" aria-label="Command line">█</span><form id="cmdF" hidden autocomplete="off"><span>&gt;</span><input id="cmd" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Command"><span class="blink">█</span></form></div></div>
 <a id="plate" href="fly/"><b>THE END</b></a>
-<script src="owl.js?v=20261209-2122"></script>
+<script src="owl.js?v=20261209-2130"></script>
 </body>
 </html>

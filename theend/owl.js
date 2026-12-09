@@ -11,7 +11,7 @@ const NS = 'http://www.w3.org/2000/svg';
 const winClouds = $('winClouds');
 const blinds = $('blinds'), blindSlats = $('blindSlats'), blindBar = $('blindBar'), blindCords = $('blindCords');
 const BLIND_DOWN = 540, BLIND_UP = -96; let blindY = BLIND_DOWN, blindT = BLIND_DOWN;
-const blindsUp = (ms = 700) => setTimeout(() => { blindT = BLIND_UP; }, ms);
+const blindsUp = (ms = 700) => setTimeout(() => { blindT = BLIND_UP; if (typeof pcBoot === 'function') pcBoot(400); }, ms);
 const steam = Array.from({ length: 9 }, () => { const c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', 150); c.setAttribute('cy', 92); steamG.appendChild(c); return c; });
 const sparkG = document.createElementNS(NS, 'g'); sparkG.setAttribute('pointer-events', 'none'); svg.appendChild(sparkG);
 // falling window glass lives behind Birdy
@@ -168,7 +168,7 @@ addEventListener('pointercancel', () => { held = false; });
 setInterval(() => { if (!held && target && performance.now() - lastMove > 2600) target = null; }, 500);
 
 // ---------- language: German / English (shared with Jonas' other games) ----------
-const DE = {"Hello?": "Hallo?","Hi there…": "Hallöchen…","Is someone there?": "Ist da jemand?","Ouch! That hurt!": "Autsch! Das tat weh!","Phew…": "Puh…","Hang on. The switch…": "Moment. Der Schalter…","Ah. That’s better.": "Ah. Schon besser.","Forgive the state of me. Long war. Longer parties.": "Verzeih meinen Zustand. Langer Krieg. Noch längere Feiern.","Pop. Lucky you – the gas went out the window.": "Plopp. Glück gehabt – das Gas ist durchs Fenster raus.","Pop. That was my last bulb.": "Plopp. Das war meine letzte Birne.","WHOA!": "WOAH!","Thanks for nothing.": "Danke für nichts.","Careful. That’s old glass.": "Vorsicht. Das ist altes Glas.","Don’t you dare.": "Wag es ja nicht.","Hey. Hands off the window.": "He. Finger weg vom Fenster.","It’s holding… barely.": "Hält noch… gerade so.","Stop knocking.": "Hör auf zu klopfen.","That one’s tougher than it looks.": "Die ist zäher, als sie aussieht.","Oh, wonderful. Now there’s a draught.": "Na wunderbar. Jetzt zieht’s.","There goes another one.": "Da geht die nächste.","I’m sending you the bill.": "Die Rechnung schick ich dir.","Who taught you manners?": "Wer hat dir Manieren beigebracht?","Fine. Smash it all. See if I care.": "Schön. Hau alles kaputt. Ist mir doch egal.","Link copied. Send it to a friend.": "Link kopiert. Schick ihn einem Freund.","…oh. Not again.": "…oh. Nicht schon wieder.","Easy on the pressure, friend…": "Langsam mit dem Druck, Freundchen…","Thank you.": "Danke.","It’s already broken. Happy now?": "Die ist schon kaputt. Zufrieden?","Ah, the old clock. Settings.": "Ah, die alte Uhr. Einstellungen.","The flight calendar. Pick a day.": "Der Flugkalender. Such dir einen Tag aus.","Extra protection turned on!": "Extra-Schutz eingeschaltet!","Extra protection off. Brave.": "Extra-Schutz aus. Mutig.","Again?! Seriously?": "Schon wieder?! Im Ernst?","Hey! Watch it.": "He! Pass doch auf.","Mind the eyes. They’re the only originals.": "Vorsicht, die Augen. Die sind noch original.","Steady on.": "Immer langsam.","Twelve campaigns. Thirteen hangovers.": "Zwölf Feldzüge. Dreizehn Kater.","Do you mind? I was brooding.": "Darf ich bitten? Ich hab gerade gegrübelt.","I see you. Both of you. Wait…": "Ich seh dich. Euch beide. Moment…","As an app: Share ⬆︎ → “Add to Home Screen”": "Als App: Teilen ⬆︎ → „Zum Home-Bildschirm“","As an app: browser menu ⋮ → “Install app”": "Als App: Browser-Menü ⋮ → „App installieren“","Back in one piece!": "Heil zurück!","Still flying, then.": "Fliegst also noch.","Nice landing. Mostly.": "Schöne Landung. Größtenteils.", "Hey! Who’s starting my plane?!": "He! Wer startet da mein Flugzeug?!", "Well. At least she still runs.": "Na. Wenigstens läuft sie noch.", "She’s already running, thank you.": "Die läuft schon, danke.", "The old terminal. Still works.": "Das alte Terminal. Läuft noch."};
+const DE = {"Hello?": "Hallo?","Hi there…": "Hallöchen…","Is someone there?": "Ist da jemand?","Ouch! That hurt!": "Autsch! Das tat weh!","Phew…": "Puh…","Hang on. The switch…": "Moment. Der Schalter…","Ah. That’s better.": "Ah. Schon besser.","Forgive the state of me. Long war. Longer parties.": "Verzeih meinen Zustand. Langer Krieg. Noch längere Feiern.","Pop. Lucky you – the gas went out the window.": "Plopp. Glück gehabt – das Gas ist durchs Fenster raus.","Pop. That was my last bulb.": "Plopp. Das war meine letzte Birne.","WHOA!": "WOAH!","Thanks for nothing.": "Danke für nichts.","Careful. That’s old glass.": "Vorsicht. Das ist altes Glas.","Don’t you dare.": "Wag es ja nicht.","Hey. Hands off the window.": "He. Finger weg vom Fenster.","It’s holding… barely.": "Hält noch… gerade so.","Stop knocking.": "Hör auf zu klopfen.","That one’s tougher than it looks.": "Die ist zäher, als sie aussieht.","Oh, wonderful. Now there’s a draught.": "Na wunderbar. Jetzt zieht’s.","There goes another one.": "Da geht die nächste.","I’m sending you the bill.": "Die Rechnung schick ich dir.","Who taught you manners?": "Wer hat dir Manieren beigebracht?","Fine. Smash it all. See if I care.": "Schön. Hau alles kaputt. Ist mir doch egal.","Link copied. Send it to a friend.": "Link kopiert. Schick ihn einem Freund.","…oh. Not again.": "…oh. Nicht schon wieder.","Easy on the pressure, friend…": "Langsam mit dem Druck, Freundchen…","Thank you.": "Danke.","It’s already broken. Happy now?": "Die ist schon kaputt. Zufrieden?","Ah, the old clock. Settings.": "Ah, die alte Uhr. Einstellungen.","The flight calendar. Pick a day.": "Der Flugkalender. Such dir einen Tag aus.","Extra protection turned on!": "Extra-Schutz eingeschaltet!","Extra protection off. Brave.": "Extra-Schutz aus. Mutig.","Again?! Seriously?": "Schon wieder?! Im Ernst?","Hey! Watch it.": "He! Pass doch auf.","Mind the eyes. They’re the only originals.": "Vorsicht, die Augen. Die sind noch original.","Steady on.": "Immer langsam.","Twelve campaigns. Thirteen hangovers.": "Zwölf Feldzüge. Dreizehn Kater.","Do you mind? I was brooding.": "Darf ich bitten? Ich hab gerade gegrübelt.","I see you. Both of you. Wait…": "Ich seh dich. Euch beide. Moment…","As an app: Share ⬆︎ → “Add to Home Screen”": "Als App: Teilen ⬆︎ → „Zum Home-Bildschirm“","As an app: browser menu ⋮ → “Install app”": "Als App: Browser-Menü ⋮ → „App installieren“","Back in one piece!": "Heil zurück!","Still flying, then.": "Fliegst also noch.","Nice landing. Mostly.": "Schöne Landung. Größtenteils.", "Hey! Who’s starting my plane?!": "He! Wer startet da mein Flugzeug?!", "Well. At least she still runs.": "Na. Wenigstens läuft sie noch.", "She’s already running, thank you.": "Die läuft schon, danke.", "The old terminal. Still works.": "Das alte Terminal. Läuft noch.", "Patience. It’s booting.": "Geduld. Er fährt hoch.", "It’s off.": "Der ist aus."};
 let LANGC = 'de';
 try { const v = localStorage.getItem('irrgarten.lang'); if (v === 'de' || v === 'en') LANGC = v; else if (!(navigator.language || 'de').startsWith('de')) LANGC = 'en'; } catch (_) {}
 const tr = t => (LANGC === 'de' && DE[t]) || t;
@@ -197,7 +197,7 @@ const lit = on => body.classList.toggle('dark', !on);
 const darkLines = ['Hello?', 'Hi there…', 'Hello?', 'Is someone there?'];
 
 function start() {
-  run++; if (typeof stopEngine === 'function') stopEngine(); blindY = blindT = BLIND_DOWN; body.classList.remove('winvis'); bulb.setAttribute('opacity', 1); bulbBroken = false; $('bulbGlass').setAttribute('opacity', 1); stub.setAttribute('opacity', 0); light.setAttribute('opacity', 1); svg.style.transform = ''; stage = 'dark'; lit(false); plate.style.display = 'none'; showInstall(false); forced = null; armOn = false;
+  run++; if (typeof pcOff === 'function') pcOff(); if (typeof stopEngine === 'function') stopEngine(); blindY = blindT = BLIND_DOWN; body.classList.remove('winvis'); bulb.setAttribute('opacity', 1); bulbBroken = false; $('bulbGlass').setAttribute('opacity', 1); stub.setAttribute('opacity', 0); light.setAttribute('opacity', 1); svg.style.transform = ''; stage = 'dark'; lit(false); plate.style.display = 'none'; showInstall(false); forced = null; armOn = false;
   lever.removeAttribute('transform'); S.brow.t = 0;
   let i = 0; clearInterval(darkLoop); talk(darkLines[i++]);
   darkLoop = setInterval(() => talk(darkLines[i++ % darkLines.length]), 2600);
@@ -479,8 +479,35 @@ const SHOP = [ // read by the flight (fly/game.js) via localStorage 'theend.shop
   { id: 'guns', de: 'BESSERE GESCHÜTZE', en: 'BETTER GUNS', dDe: 'Läufe × Schüsse pro Tipp', dEn: 'Barrels × shots per tap', price: [250, 450, 800, 1400, 2400, 4000, 6500], max: 7 },
 ];
 const pcG = $('pcGears');
-function syncPC() { pcG.textContent = '⚙ ' + store.get('theend.gears', 0); $('pcLabel').textContent = LANGC === 'de' ? 'LADEN' : 'STORE'; }
-setInterval(() => { $('pcCursor').setAttribute('opacity', (Date.now() / 500 | 0) % 2 ? 1 : 0); }, 250);
+// ---------- the computer boots when the blinds go up and shuts down after the light goes off ----------
+const pcScreen = $('pcScreen');
+let pcState = 'off', pcRun = 0;
+function pcText(label, big) { $('pcLabel').textContent = label; pcG.textContent = big; }
+function pcBoot(delay = 0) {
+  const id = ++pcRun; pcState = 'boot';
+  const steps = [[0, () => { pcScreen.setAttribute('opacity', 1); pcScreen.removeAttribute('transform'); pcText('', ''); }],
+    [120, () => pcScreen.setAttribute('opacity', .3)], [200, () => pcScreen.setAttribute('opacity', 1)],
+    [380, () => pcText('BIRDY-OS', '1.0')], [800, () => pcText('RAM 640K', 'OK')], [1200, () => pcText('LOADING', '▒')],
+    [1450, () => pcText('LOADING', '▒▒▒')], [1700, () => pcText('LOADING', '▒▒▒▒▒')], [2000, () => { pcState = 'on'; syncPC(); }]];
+  for (const [t, f] of steps) setTimeout(() => { if (id === pcRun) f(); }, delay + t);
+}
+function pcOff() { ++pcRun; pcState = 'off'; pcScreen.setAttribute('opacity', 0); pcScreen.removeAttribute('transform'); }
+function pcShutdown(delay = 0) {
+  const id = ++pcRun;
+  setTimeout(() => {
+    if (id !== pcRun) return; pcState = 'down'; pcText('BYE', '');
+    // old CRT switching off: squeezed to a line, then to a dot, then dark
+    const t1 = performance.now();
+    (function squeeze(now) {
+      if (id !== pcRun) return;
+      const k = (now - t1) / 450, sy = Math.max(.02, 1 - k * 2), sx = k < .5 ? 1 : Math.max(.03, 1 - (k - .5) * 2);
+      pcScreen.setAttribute('transform', `translate(43 512) scale(${sx.toFixed(3)} ${sy.toFixed(3)}) translate(-43 -512)`);
+      if (k < 1) requestAnimationFrame(squeeze); else setTimeout(() => { if (id === pcRun) pcOff(); }, 120);
+    })(t1);
+  }, delay);
+}
+function syncPC() { if (pcState !== 'on') return; pcG.textContent = '⚙ ' + store.get('theend.gears', 0); $('pcLabel').textContent = LANGC === 'de' ? 'LADEN' : 'STORE'; }
+setInterval(() => { $('pcCursor').setAttribute('opacity', pcState === 'on' && (Date.now() / 500 | 0) % 2 ? 1 : 0); }, 250);
 // icons drawn like the terminal's own line art
 const ICON = {
   tank: '<svg viewBox="0 0 32 32"><path d="M9 7h11l5 5v15H9z"/><path d="M12 4h6v3h-6zM20 7l5 5h-5z"/><path d="M13 15h8M13 19h8M13 23h5"/></svg>',
@@ -642,7 +669,7 @@ svg.addEventListener('pointerdown', ev => {
   held = true; target = toSvg(ev); lastMove = performance.now();
   const onEye = ev.target.closest('.eyehit');
   if (stage === 'dark') { if (onEye) ouch(); return; }
-  if (!body.classList.contains('dark') && ev.target.closest('#sw')) { const y = blindY; start(); blindY = y; blindT = BLIND_DOWN; body.classList.add('winvis'); talk('…oh. Not again.'); return; }
+  if (!body.classList.contains('dark') && ev.target.closest('#sw')) { const y = blindY, wasOn = pcState === 'on'; start(); blindY = y; blindT = BLIND_DOWN; body.classList.add('winvis'); if (wasOn) { pcState = 'on'; pcScreen.setAttribute('opacity', 1); syncPC(); pcShutdown(900); } talk('…oh. Not again.'); return; }
   if (!body.classList.contains('dark') && stage !== 'boom' && ev.target.closest('#valve')) {
     valveTo += valveOpen ? -360 : 360; valveOpen = !valveOpen;
     talk(valveOpen ? 'Easy on the pressure, friend…' : 'Thank you.'); S.brow.t = valveOpen ? -6 : 0; return;
@@ -658,6 +685,7 @@ svg.addEventListener('pointerdown', ev => {
     if (Math.hypot(pt.x - ENGINE.x, pt.y - ENGINE.y) < 34) { if (engineOn) talk('She’s already running, thank you.'); else shootArrow(pt); return; }
   }
   if (!body.classList.contains('dark') && stage !== 'boom' && ev.target.classList && ev.target.classList.contains('pane')) { hitPane(ev.target._pane); return; }
+  if (!body.classList.contains('dark') && stage !== 'boom' && ev.target.closest('#pc') && pcState !== 'on') { talk(pcState === 'boot' ? 'Patience. It’s booting.' : 'It’s off.'); return; }
   if (!body.classList.contains('dark') && stage !== 'boom' && ev.target.closest('#pc')) { talk('The old terminal. Still works.'); openShop(); return; }
   if (!body.classList.contains('dark') && stage !== 'boom' && ev.target.closest('#clock')) { talk('Ah, the old clock. Settings.'); openSettings(); return; }
   if (!body.classList.contains('dark') && stage !== 'boom' && ev.target.closest('#cal')) { talk('The flight calendar. Pick a day.'); hop(4); openCal(); return; }
@@ -698,7 +726,7 @@ installBtn.addEventListener('click', async () => {
 
 if (location.hash === '#lit') {
   history.replaceState(null, '', location.pathname + location.search);
-  stage = 'lit'; lit(true); lever.setAttribute('transform', 'rotate(180 30 428)'); plate.style.display = 'block'; showInstall(true); blindY = blindT = BLIND_UP;
+  stage = 'lit'; lit(true); lever.setAttribute('transform', 'rotate(180 30 428)'); plate.style.display = 'block'; showInstall(true); blindY = blindT = BLIND_UP; pcState = 'on'; pcScreen.setAttribute('opacity', 1); syncPC();
   setTimeout(() => { talk(['Back in one piece!', 'Still flying, then.', 'Nice landing. Mostly.'][Math.floor(Math.random() * 3)]); hop(5); }, 300);
 } else start();
 applyLang(); syncPC();
