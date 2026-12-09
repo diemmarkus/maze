@@ -108,7 +108,7 @@ function frame(now) {
   tail.setAttribute('transform', `rotate(${step(S.tail).toFixed(2)} 343 452)`);
 
   // telescopic arm
-  const tip = { x: OX + 156 * K, y: OY + 492 * K + hopY }, goal = { x: 30, y: 458 };
+  const tip = { x: OX + 156 * K, y: OY + 492 * K + hopY }, goal = { x: 19, y: 461 };
   const ang = Math.atan2(goal.y - tip.y, goal.x - tip.x) * 180 / Math.PI, full = Math.hypot(goal.x - tip.x, goal.y - tip.y);
   armLen += ((armOn ? full : 0) - armLen) * .14;
   arm.setAttribute('opacity', armLen > 2 ? 1 : 0);
@@ -211,7 +211,7 @@ async function ouch() {
   talk('Ouch! That hurt!', 1); await sleep(1500); if (id !== run) return;
   lidBase.L = lidBase.R = 0; S.brow.t = 0;
   talk('Phew…'); await sleep(1200); if (id !== run) return;
-  talk('Hang on. The switch…'); forced = { x: 20, y: 440 }; await sleep(1100); if (id !== run) return;
+  talk('Hang on. The switch…'); forced = { x: 19, y: 440 }; await sleep(1100); if (id !== run) return;
   armOn = true; await sleep(800); if (id !== run) return;
   lever.setAttribute('transform', 'rotate(180 30 428)'); clack.setAttribute('opacity', '1');
   for (const [on, ms] of [[1, 60], [0, 140], [1, 40], [0, 240], [1, 0]]) { lit(on); if (ms) await sleep(ms); }
