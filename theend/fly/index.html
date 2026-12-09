@@ -82,7 +82,7 @@ body{font:17px/1.3 'IM Fell English',Georgia,serif;color:#2b1c0e;-webkit-user-se
 <script src="game.js?v=20261209-2140"></script>
 <script>
 // keep the game fullscreen: the browser drops it on every page change, so ask again on any tap
-document.addEventListener('pointerdown',()=>{const d=document.documentElement;try{if(!document.fullscreenElement&&d.requestFullscreen)d.requestFullscreen({navigationUI:'hide'}).catch(()=>{})}catch(_){}},true);
+document.addEventListener('pointerdown',e=>{const d=document.documentElement;if(matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches||navigator.standalone)return;if(e.target.closest&&e.target.closest('button,.ov'))return;try{if(!document.fullscreenElement&&d.requestFullscreen)d.requestFullscreen({navigationUI:'hide'}).catch(()=>{})}catch(_){}},true);
 </script>
 </body>
 </html>

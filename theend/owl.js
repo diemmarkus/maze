@@ -575,8 +575,12 @@ svg.addEventListener('pointerdown', ev => {
 
 // ---------- fullscreen & install as an app ----------
 // the browser drops fullscreen on every page change (e.g. back from the flight), so ask again on any tap
-document.addEventListener('pointerdown', () => {
+document.addEventListener('pointerdown', ev => {
   const d = document.documentElement;
+  // an installed app is already fullscreen; asking again resizes the page mid-tap and swallows the tap
+  if (matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: standalone)').matches || navigator.standalone || document.fullscreenElement) return;
+  // only ask when the tap lands on the room itself, never on a button or the store
+  if (!(ev.target && ev.target.closest && ev.target.closest('#s'))) return;
   try { if (!document.fullscreenElement && d.requestFullscreen) d.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('portrait')).catch(() => {}); } catch (_) {}
 }, true);
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
