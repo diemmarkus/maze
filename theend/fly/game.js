@@ -1037,6 +1037,8 @@ function shadow(x, y, rx, ry, a = .22) { ctx.fillStyle = `rgba(15,13,10,${a})`; 
 
 // ---------- drawing: enemies – clockwork and steam contraptions, all grey and brown ----------
 // ornithopter: a clockwork dragonfly with flapping canvas wings and one glass eye
+// a little white light that blinks (each one on its own beat), drawn in the current transform
+function blink(x, y, ph) { if ((time * 1.6 + ph) % 1 > .28) return; ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 1.4, 0, 7); ctx.fill(); }
 function drawFighter(e) {
   ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(Math.PI + (e.bank || 0) * .3);
   const f = Math.sin(time * 28 + e.prop), fl = e.flash > 0;
@@ -1055,7 +1057,7 @@ function drawFighter(e) {
   ctx.strokeStyle = '#3a3530'; ctx.lineWidth = 1.2; ctx.beginPath(); for (let i = 0; i < 4; i++) { ctx.moveTo(-2.2, 7 + i * 2.2); ctx.lineTo(2.2, 8 + i * 2.2); } ctx.stroke();
   ctx.fillStyle = '#7d6232'; ctx.beginPath(); ctx.arc(0, -8.5, 3.6, 0, 7); ctx.fill(); ctx.strokeStyle = '#26231f'; ctx.lineWidth = 1; ctx.stroke();
   ctx.fillStyle = '#c8d4d2'; ctx.beginPath(); ctx.arc(0, -9, 2, 0, 7); ctx.fill();
-  ctx.restore();
+  blink(-14, -1, e.prop * .3); blink(14, -1, e.prop * .3 + .5); ctx.restore();
 }
 // steam copter: a little round boiler under a rotor, puffing as it goes
 function drawGyro(e) {
@@ -1069,7 +1071,7 @@ function drawGyro(e) {
   ctx.strokeStyle = 'rgba(40,38,34,.75)'; ctx.lineWidth = 1.6; ctx.beginPath();
   for (let i = 0; i < 4; i++) { const a = e.rot + i * 1.5708; ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * 14, Math.sin(a) * 14); } ctx.stroke();
   ctx.fillStyle = '#b08a4a'; ctx.beginPath(); ctx.arc(0, 0, 2.2, 0, 7); ctx.fill();
-  ctx.restore();
+  blink(0, 9, e.lp ??= Math.random()); ctx.restore();
 }
 // steam cannon on a riveted brick tower
 function drawTurret(e, y) {
@@ -1099,7 +1101,7 @@ function drawBalloon(e, y) {
   ctx.strokeStyle = 'rgba(40,32,24,.4)'; ctx.beginPath(); ctx.arc(0, 0, 6.5, 0, 7); ctx.stroke();
   ctx.fillStyle = '#4a3a2c'; ctx.beginPath(); ctx.arc(0, 0, 2.6, 0, 7); ctx.fill();
   ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.beginPath(); ctx.arc(-3.5, -3.5, 3.5, 0, 7); ctx.fill();
-  ctx.restore();
+  blink(0, 0, e.bob); ctx.restore();
 }
 // airship with brass bands, a big pusher propeller and a gondola with portholes
 function drawZep(e) {
@@ -1118,7 +1120,7 @@ function drawZep(e) {
   ctx.fillStyle = '#4a3a2c'; rr(-4, 2, 8, 18, 2); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#c8d4d2'; for (const y of [6, 11, 16]) { ctx.beginPath(); ctx.arc(0, y, 1.3, 0, 7); ctx.fill(); }
   for (const sd of [-1, 1]) { ctx.save(); ctx.translate(sd * 15, 6); ctx.rotate(time * 3 * sd); ctx.fillStyle = '#7d6232'; ctx.beginPath(); for (let i = 0; i < 12; i++) { const q = i % 2 ? 2.6 : 4; const b = i / 12 * 6.283; ctx.lineTo(Math.cos(b) * q, Math.sin(b) * q); } ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); }
-  ctx.restore();
+  blink(0, 36, e.x * .01); blink(-14, 0, e.x * .01 + .33); blink(14, 0, e.x * .01 + .66); ctx.restore();
 }
 // gold = the gears you collect (bright so they're easy to spot), otherwise dull bronze debris
 function drawGear(x, y, r, rot, alpha = 1, gold = false) {
@@ -1358,9 +1360,9 @@ function render() {
     else { ctx.save(); ctx.translate(w.x, w.y); ctx.rotate(w.rot); ctx.fillStyle = w.col || 'rgba(236,206,210,.95)'; ctx.beginPath(); ctx.ellipse(0, 0, w.r * 1.6, w.r * .8, 0, 0, 7); ctx.fill(); ctx.restore(); }
   }
   // bullets
-  ctx.fillStyle = '#f4ead0'; for (const b of pb) { ctx.fillRect(b.x - 1, b.y - 4, 2, 7); }
-  // enemy shots: small dark bolts like ours, with a light rim so they show on the town
-  for (const b of eb) { ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(b.vy, b.vx) - Math.PI / 2); ctx.fillStyle = 'rgba(245,240,228,.9)'; rr(-2.2, -4.6, 4.4, 9.2, 2); ctx.fill(); ctx.fillStyle = '#2a2420'; rr(-1.2, -3.6, 2.4, 7.2, 1.2); ctx.fill(); ctx.restore(); }
+  for (const b of pb) { ctx.fillStyle = 'rgba(255,120,20,.35)'; rr(b.x - 2.6, b.y - 6, 5.2, 11, 2.6); ctx.fill(); ctx.fillStyle = '#ff6a00'; rr(b.x - 1.3, b.y - 4.6, 2.6, 8.4, 1.3); ctx.fill(); ctx.fillStyle = '#ffd29a'; ctx.fillRect(b.x - .6, b.y - 4.2, 1.2, 2.4); }
+  // enemy shots: short orange bolts with a dark rim (ours are long and slim)
+  for (const b of eb) { ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(b.vy, b.vx) - Math.PI / 2); ctx.fillStyle = 'rgba(255,110,20,.35)'; ctx.beginPath(); ctx.arc(0, 0, 6, 0, 7); ctx.fill(); ctx.fillStyle = '#2a1a10'; rr(-2.4, -4.6, 4.8, 9.2, 2.4); ctx.fill(); ctx.fillStyle = '#ff6a00'; rr(-1.5, -3.7, 3, 7.4, 1.5); ctx.fill(); ctx.fillStyle = '#ffd29a'; ctx.fillRect(-.6, 1, 1.2, 2); ctx.restore(); }
 
   // Birdy & the plane
   drawPlayer();
