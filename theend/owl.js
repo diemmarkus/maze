@@ -80,7 +80,7 @@ function frame(now) {
   owlPos.setAttribute('transform', `translate(${OX} ${OY + bob + hopY}) scale(${K}) translate(300 632) scale(${sx.toFixed(4)} ${sy.toFixed(4)}) translate(-300 -632)`);
 
   // where to look
-  let L = forced || target || (idleGaze.user ? null : idleGaze.pt);
+  let L = forced || (held && target) || (typeof flyPt === 'function' && flyPt()) || target || (idleGaze.user ? null : idleGaze.pt);
   const o = L ? toOwl(L.x, L.y) : { x: 300, y: 290 };
   for (const side of ['L', 'R']) {
     const e = EYE[side], dx = o.x - e.cx, dy = o.y - e.cy, d = Math.hypot(dx, dy) || 1, s = L ? Math.min(1, d / 160) : 0;
@@ -146,6 +146,7 @@ function frame(now) {
   stepSparks();
   stepGlass();
   stepEngine(t);
+  stepFly(t, dt);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
@@ -168,7 +169,7 @@ addEventListener('pointercancel', () => { held = false; });
 setInterval(() => { if (!held && target && performance.now() - lastMove > 2600) target = null; }, 500);
 
 // ---------- language: German / English (shared with Jonas' other games) ----------
-const DE = {"Hello?": "Hallo?","Hi there…": "Hallöchen…","Is someone there?": "Ist da jemand?","Ouch! That hurt!": "Autsch! Das tat weh!","Phew…": "Puh…","Hang on. The switch…": "Moment. Der Schalter…","Ah. That’s better.": "Ah. Schon besser.","Forgive the state of me. Long war. Longer parties.": "Verzeih meinen Zustand. Langer Krieg. Noch längere Feiern.","Pop. Lucky you – the gas went out the window.": "Plopp. Glück gehabt – das Gas ist durchs Fenster raus.","Pop. That was my last bulb.": "Plopp. Das war meine letzte Birne.","WHOA!": "WOAH!","Thanks for nothing.": "Danke für nichts.","Careful. That’s old glass.": "Vorsicht. Das ist altes Glas.","Don’t you dare.": "Wag es ja nicht.","Hey. Hands off the window.": "He. Finger weg vom Fenster.","It’s holding… barely.": "Hält noch… gerade so.","Stop knocking.": "Hör auf zu klopfen.","That one’s tougher than it looks.": "Die ist zäher, als sie aussieht.","Oh, wonderful. Now there’s a draught.": "Na wunderbar. Jetzt zieht’s.","There goes another one.": "Da geht die nächste.","I’m sending you the bill.": "Die Rechnung schick ich dir.","Who taught you manners?": "Wer hat dir Manieren beigebracht?","Fine. Smash it all. See if I care.": "Schön. Hau alles kaputt. Ist mir doch egal.","Link copied. Send it to a friend.": "Link kopiert. Schick ihn einem Freund.","…oh. Not again.": "…oh. Nicht schon wieder.","Easy on the pressure, friend…": "Langsam mit dem Druck, Freundchen…","Thank you.": "Danke.","It’s already broken. Happy now?": "Die ist schon kaputt. Zufrieden?","Ah, the old clock. Settings.": "Ah, die alte Uhr. Einstellungen.","The flight calendar. Pick a day.": "Der Flugkalender. Such dir einen Tag aus.","Extra protection turned on!": "Extra-Schutz eingeschaltet!","Extra protection off. Brave.": "Extra-Schutz aus. Mutig.","Again?! Seriously?": "Schon wieder?! Im Ernst?","Hey! Watch it.": "He! Pass doch auf.","Mind the eyes. They’re the only originals.": "Vorsicht, die Augen. Die sind noch original.","Steady on.": "Immer langsam.","Twelve campaigns. Thirteen hangovers.": "Zwölf Feldzüge. Dreizehn Kater.","Do you mind? I was brooding.": "Darf ich bitten? Ich hab gerade gegrübelt.","I see you. Both of you. Wait…": "Ich seh dich. Euch beide. Moment…","As an app: Share ⬆︎ → “Add to Home Screen”": "Als App: Teilen ⬆︎ → „Zum Home-Bildschirm“","As an app: browser menu ⋮ → “Install app”": "Als App: Browser-Menü ⋮ → „App installieren“","Back in one piece!": "Heil zurück!","Still flying, then.": "Fliegst also noch.","Nice landing. Mostly.": "Schöne Landung. Größtenteils.", "Hey! Who’s starting my plane?!": "He! Wer startet da mein Flugzeug?!", "Well. At least she still runs.": "Na. Wenigstens läuft sie noch.", "She’s already running, thank you.": "Die läuft schon, danke.", "The old terminal. Still works.": "Das alte Terminal. Läuft noch.", "Patience. It’s booting.": "Geduld. Er fährt hoch.", "It’s off.": "Der ist aus."};
+const DE = {"Hello?": "Hallo?","Hi there…": "Hallöchen…","Is someone there?": "Ist da jemand?","Ouch! That hurt!": "Autsch! Das tat weh!","Phew…": "Puh…","Hang on. The switch…": "Moment. Der Schalter…","Ah. That’s better.": "Ah. Schon besser.","Forgive the state of me. Long war. Longer parties.": "Verzeih meinen Zustand. Langer Krieg. Noch längere Feiern.","Pop. Lucky you – the gas went out the window.": "Plopp. Glück gehabt – das Gas ist durchs Fenster raus.","Pop. That was my last bulb.": "Plopp. Das war meine letzte Birne.","WHOA!": "WOAH!","Thanks for nothing.": "Danke für nichts.","Careful. That’s old glass.": "Vorsicht. Das ist altes Glas.","Don’t you dare.": "Wag es ja nicht.","Hey. Hands off the window.": "He. Finger weg vom Fenster.","It’s holding… barely.": "Hält noch… gerade so.","Stop knocking.": "Hör auf zu klopfen.","That one’s tougher than it looks.": "Die ist zäher, als sie aussieht.","Oh, wonderful. Now there’s a draught.": "Na wunderbar. Jetzt zieht’s.","There goes another one.": "Da geht die nächste.","I’m sending you the bill.": "Die Rechnung schick ich dir.","Who taught you manners?": "Wer hat dir Manieren beigebracht?","Fine. Smash it all. See if I care.": "Schön. Hau alles kaputt. Ist mir doch egal.","Link copied. Send it to a friend.": "Link kopiert. Schick ihn einem Freund.","…oh. Not again.": "…oh. Nicht schon wieder.","Easy on the pressure, friend…": "Langsam mit dem Druck, Freundchen…","Thank you.": "Danke.","It’s already broken. Happy now?": "Die ist schon kaputt. Zufrieden?","Ah, the old clock. Settings.": "Ah, die alte Uhr. Einstellungen.","The flight calendar. Pick a day.": "Der Flugkalender. Such dir einen Tag aus.","Extra protection turned on!": "Extra-Schutz eingeschaltet!","Extra protection off. Brave.": "Extra-Schutz aus. Mutig.","Again?! Seriously?": "Schon wieder?! Im Ernst?","Hey! Watch it.": "He! Pass doch auf.","Mind the eyes. They’re the only originals.": "Vorsicht, die Augen. Die sind noch original.","Steady on.": "Immer langsam.","Twelve campaigns. Thirteen hangovers.": "Zwölf Feldzüge. Dreizehn Kater.","Do you mind? I was brooding.": "Darf ich bitten? Ich hab gerade gegrübelt.","I see you. Both of you. Wait…": "Ich seh dich. Euch beide. Moment…","As an app: Share ⬆︎ → “Add to Home Screen”": "Als App: Teilen ⬆︎ → „Zum Home-Bildschirm“","As an app: browser menu ⋮ → “Install app”": "Als App: Browser-Menü ⋮ → „App installieren“","Back in one piece!": "Heil zurück!","Still flying, then.": "Fliegst also noch.","Nice landing. Mostly.": "Schöne Landung. Größtenteils.", "Hey! Who’s starting my plane?!": "He! Wer startet da mein Flugzeug?!", "Well. At least she still runs.": "Na. Wenigstens läuft sie noch.", "She’s already running, thank you.": "Die läuft schon, danke.", "The old terminal. Still works.": "Das alte Terminal. Läuft noch.", "Patience. It’s booting.": "Geduld. Er fährt hoch.", "It’s off.": "Der ist aus.", "Got it!": "Erwischt!", "Nice catch.": "Guter Fang.", "Bless you.": "Gesundheit.", "That one won’t bother us again.": "Die nervt uns nicht mehr.", "Seven flies! That’s worth 100 gears.": "Sieben Fliegen! Das sind 100 Zahnräder wert.", "…and that was the last of the fuel.": "…und das war der letzte Sprit.", "Tank’s dry. She won’t run.": "Tank ist leer. Die springt nicht an."};
 let LANGC = 'de';
 try { const v = localStorage.getItem('irrgarten.lang'); if (v === 'de' || v === 'en') LANGC = v; else if (!(navigator.language || 'de').startsWith('de')) LANGC = 'en'; } catch (_) {}
 const tr = t => (LANGC === 'de' && DE[t]) || t;
@@ -197,7 +198,7 @@ const lit = on => body.classList.toggle('dark', !on);
 const darkLines = ['Hello?', 'Hi there…', 'Hello?', 'Is someone there?'];
 
 function start() {
-  run++; if (typeof pcOff === 'function') pcOff(); if (typeof stopEngine === 'function') stopEngine(); blindY = blindT = BLIND_DOWN; body.classList.remove('winvis'); bulb.setAttribute('opacity', 1); bulbBroken = false; $('bulbGlass').setAttribute('opacity', 1); stub.setAttribute('opacity', 0); light.setAttribute('opacity', 1); svg.style.transform = ''; stage = 'dark'; lit(false); plate.style.display = 'none'; showInstall(false); forced = null; armOn = false;
+  run++; if (typeof pcOff === 'function') pcOff(); if (typeof stopEngine === 'function') stopEngine(); blindY = blindT = BLIND_DOWN; body.classList.remove('winvis'); bulb.setAttribute('opacity', 1); bulbBroken = false; $('bulbGlass').setAttribute('opacity', 1); stub.setAttribute('opacity', 0); light.setAttribute('opacity', 1); svg.style.transform = ''; stage = 'dark'; lit(false); plate.style.display = 'none'; showInstall(false); forced = null; armOn = false; if (typeof clearFlies === 'function') clearFlies();
   lever.removeAttribute('transform'); S.brow.t = 0;
   let i = 0; clearInterval(darkLoop); talk(darkLines[i++]);
   darkLoop = setInterval(() => talk(darkLines[i++ % darkLines.length]), 2600);
@@ -696,8 +697,8 @@ $('cmdF').addEventListener('submit', e => {
     // wipes all progress: levels, gears (also the lifetime total), upgrades, shield and fuel.
     // Typing just "reset" only warns; it needs "reset yes" / "reset ja" to go through.
     if (arg === 'yes' || arg === 'ja' || arg === 'y' || arg === 'j') {
-      for (const k of ['theend.level', 'theend.sel', 'theend.gears', 'theend.gearsTotal', 'theend.shop', 'theend.ship', 'theend.medals', 'theend.won', 'theend.open']) { try { localStorage.removeItem(k); } catch (_) {} }
-      syncWall(); syncPC(); renderShop(); syncMedals();
+      for (const k of ['theend.level', 'theend.sel', 'theend.gears', 'theend.gearsTotal', 'theend.shop', 'theend.ship', 'theend.medals', 'theend.won', 'theend.open', 'theend.flies']) { try { localStorage.removeItem(k); } catch (_) {} }
+      syncWall(); syncPC(); renderShop(); syncMedals(); layFlies();
       out = de ? 'ALLES ZURÜCKGESETZT.\nES GEHT WIEDER AM 1. MÄRZ LOS.' : 'EVERYTHING RESET.\nBACK TO 1 MARCH.';
     } else out = de ? '!! ACHTUNG !! LÖSCHT ALLEN FORTSCHRITT:\nLEVELS, ZAHNRÄDER UND UPGRADES.\nBESTÄTIGEN MIT: RESET JA' : '!! WARNING !! THIS ERASES ALL PROGRESS:\nLEVELS, GEARS AND UPGRADES.\nTO CONFIRM TYPE: RESET YES';
   } else if (cmd === 'demo') {
@@ -723,7 +724,7 @@ $('cmdF').addEventListener('submit', e => {
         out = de ? 'DEMO AUS: ALLES WIE VORHER.' : 'DEMO OFF: BACK TO YOUR GAME.';
       }
     } else out = 'DEMO ON / DEMO OFF';
-    syncWall(); syncPC(); syncMedals(); renderShop();
+    syncWall(); syncPC(); syncMedals(); layFlies(); renderShop();
   } else if (cmd === 'help' || cmd === '?') out = 'LEVEL <MONTH>\nDEMO ON / OFF\nRESET';
   else if (!cmd) out = '';
   else out = (de ? 'UNBEKANNTER BEFEHL: ' : 'UNKNOWN COMMAND: ') + cmd.toUpperCase();
@@ -769,12 +770,86 @@ $('setReload').onclick = () => { location.replace(location.pathname + '?r=' + Da
 
 const idle = ['Hey! Watch it.', 'Mind the eyes. They’re the only originals.', 'Steady on.', 'Twelve campaigns. Thirteen hangovers.', 'Do you mind? I was brooding.', 'I see you. Both of you. Wait…'];
 let n = 0;
+// ---------- a fly: every now and then one buzzes through the room; Birdy can't take his eyes off it.
+// Tap it and it drops to the floor (and stays there, on its back, until the light goes out). ----------
+let fly = null, nextFly = null;
+const deadG = document.createElementNS(NS, 'g'); deadG.setAttribute('class', 'lit'); deadG.setAttribute('pointer-events', 'none');
+svg.insertBefore(deadG, $('owlPos'));
+const FLY_ART = '<g class="w"><ellipse cx="-1" cy="-3" rx="4.2" ry="2" fill="#dbeaf0" fill-opacity=".75" stroke="#3a3a3a" stroke-width=".4" transform="rotate(-20 -1 -3)"/>'
+  + '<ellipse cx="-1" cy="-3" rx="4.2" ry="2" fill="#dbeaf0" fill-opacity=".6" stroke="#3a3a3a" stroke-width=".4" transform="rotate(25 -1 -3)"/></g>'
+  + '<path d="M-2 1.5l-1.5 2.5M0 2l0 3M2 1.5l1.5 2.5" stroke="#1a1512" stroke-width=".6" fill="none"/>'
+  + '<ellipse cx="-.8" cy="0" rx="3.4" ry="2.3" fill="#1d1a16"/><path d="M-3.5 -.5h5" stroke="#4a5a3a" stroke-width=".5" opacity=".7"/>'
+  + '<circle cx="3" cy="-.4" r="1.8" fill="#1d1a16"/><circle cx="3.6" cy="-1" r=".9" fill="#a3271a"/>';
+function flyPt() { return fly && !fly.dead ? fly : null; }
+function clearFlies() { if (fly) fly.el.remove(); fly = null; nextFly = null; } // the dead ones stay on the floor
+// caught flies lie on the floor (remembered between visits); seven of them are worth 100 gears
+function deadFly(x, y) {
+  const d = document.createElementNS(NS, 'g'); d.innerHTML = FLY_ART;
+  d.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${Math.random() < .5 ? 180 : 165}) scale(.9)`);
+  deadG.appendChild(d);
+}
+function layFlies() { deadG.replaceChildren(); const n = store.get('theend.flies', 0) || 0; for (let i = 0; i < n; i++) deadFly(60 + Math.random() * 280, 634 + Math.random() * 22); }
+function spawnFly(t) {
+  const left = Math.random() < .5, el = document.createElementNS(NS, 'g');
+  el.setAttribute('class', 'lit'); el.setAttribute('pointer-events', 'none'); el.innerHTML = FLY_ART; svg.appendChild(el);
+  fly = { el, x: left ? -20 : 420, y: 80 + Math.random() * 380, vx: left ? 120 : -120, vy: 0, gx: 200, gy: 300, next: 0, leave: t + 7 + Math.random() * 6, dead: false, rot: 0, vr: 0 };
+}
+function stepFly(t, dt) {
+  const room = stage === 'lit' && !body.classList.contains('dark') && svg.style.visibility !== 'hidden';
+  if (!room) { if (fly && !fly.dead) { fly.el.remove(); fly = null; } nextFly = null; }
+  else if (nextFly === null) nextFly = t + 12 + Math.random() * 20;
+  else if (!fly && t > nextFly) spawnFly(t);
+  if (!fly) return;
+  const f = fly;
+  if (f.dead) {
+    // tumbling down to the floor
+    f.vy += 900 * dt; f.y += f.vy * dt; f.x += f.vx * dt; f.rot += f.vr * dt;
+    if (f.y >= f.floor) {
+      f.y = f.floor; f.el.remove();
+      deadFly(f.x, f.y); fly = null; nextFly = t + 15 + Math.random() * 25;
+      const n = (store.get('theend.flies', 0) || 0) + 1;
+      if (n >= 7) {
+        // seven flies: a bounty of 100 gears, and the floor gets swept
+        store.set('theend.flies', 0); store.set('theend.gears', store.get('theend.gears', 0) + 100); syncPC();
+        setTimeout(() => { talk('Seven flies! That’s worth 100 gears.', 1); hop(9); wiggle(); }, 700);
+        setTimeout(() => layFlies(), 2600);
+      } else store.set('theend.flies', n);
+      return;
+    }
+    f.el.setAttribute('transform', `translate(${f.x.toFixed(1)} ${f.y.toFixed(1)}) rotate(${f.rot.toFixed(0)})`);
+    return;
+  }
+  // buzzing about: a new spot to head for every fraction of a second, with a nervous zigzag; then out of the room
+  const leaving = t > f.leave;
+  if (t > f.next) {
+    f.next = t + .25 + Math.random() * .7;
+    if (leaving) { f.gx = f.x < 200 ? -60 : 460; f.gy = f.y + (Math.random() - .5) * 200; }
+    else { f.gx = 30 + Math.random() * 340; f.gy = 40 + Math.random() * 520; }
+  }
+  f.vx += ((f.gx - f.x) * 6 + (Math.random() - .5) * 2400) * dt; f.vy += ((f.gy - f.y) * 6 + (Math.random() - .5) * 2400) * dt;
+  const sp = Math.hypot(f.vx, f.vy), max = 260; if (sp > max) { f.vx *= max / sp; f.vy *= max / sp; }
+  f.vx *= 1 - 1.2 * dt; f.vy *= 1 - 1.2 * dt;
+  f.x += f.vx * dt; f.y += f.vy * dt;
+  if (leaving && (f.x < -40 || f.x > 440)) { f.el.remove(); fly = null; nextFly = t + 20 + Math.random() * 40; return; }
+  const faceL = f.vx < 0;
+  f.el.setAttribute('transform', `translate(${f.x.toFixed(1)} ${f.y.toFixed(1)}) scale(${faceL ? -1 : 1} 1) rotate(${Math.max(-25, Math.min(25, f.vy / 8)) * (faceL ? -1 : 1)})`);
+  f.el.firstChild.setAttribute('transform', `scale(1 ${(Math.floor(t * 60) % 2 ? .35 : 1)})`);
+}
+// a quick finger catches it
+function tryCatchFly(p) {
+  if (!fly || fly.dead || Math.hypot(p.x - fly.x, p.y - fly.y) > 26) return false;
+  fly.dead = true; fly.vx *= .15; fly.vy = -60; fly.vr = (Math.random() < .5 ? -1 : 1) * (400 + Math.random() * 300); fly.floor = 634 + Math.random() * 22; fly.rot = 0;
+  fly.el.firstChild.setAttribute('transform', 'scale(1 .5)');
+  if ((store.get('theend.flies', 0) || 0) < 6) setTimeout(() => { talk(['Got it!', 'Nice catch.', 'Bless you.', 'That one won’t bother us again.'][Math.floor(Math.random() * 4)]); hop(5); }, 250);
+  return true;
+}
 // the framed picture of The Line opens that game (on click, so the tap is finished before the page changes)
 $('linePic').addEventListener('click', () => { if (!body.classList.contains('dark')) location.href = '../line/'; });
 svg.addEventListener('pointerdown', ev => {
   held = true; target = toSvg(ev); lastMove = performance.now();
   const onEye = ev.target.closest('.eyehit');
   if (stage === 'dark') { if (onEye) ouch(); return; }
+  if (tryCatchFly(target)) return;
   if (!body.classList.contains('dark') && ev.target.closest('#sw')) { const y = blindY, wasOn = pcState === 'on'; start(); blindY = y; blindT = BLIND_DOWN; body.classList.add('winvis'); if (wasOn) { pcState = 'on'; pcScreen.setAttribute('opacity', 1); pcLed.setAttribute('opacity', 1); syncPC(); pcShutdown(700); } talk('…oh. Not again.'); return; }
   if (!body.classList.contains('dark') && stage !== 'boom' && ev.target.closest('#valve')) {
     valveTo += valveOpen ? -360 : 360; valveOpen = !valveOpen;
@@ -835,5 +910,5 @@ if (location.hash === '#lit') {
   stage = 'lit'; lit(true); lever.setAttribute('transform', 'rotate(180 30 428)'); plate.style.display = 'block'; showInstall(true); blindY = blindT = BLIND_UP; pcState = 'on'; pcScreen.setAttribute('opacity', 1); pcLed.setAttribute('opacity', 1); syncPC();
   setTimeout(() => { if (announceMedals()) return; talk(['Back in one piece!', 'Still flying, then.', 'Nice landing. Mostly.'][Math.floor(Math.random() * 3)]); hop(5); }, 300);
 } else start();
-applyLang(); syncPC(); syncMedals();
+applyLang(); syncPC(); syncMedals(); layFlies();
 })();
