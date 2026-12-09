@@ -301,6 +301,9 @@ const seasonOfMonth = m => m === 11 || m <= 1 ? 0 : m <= 4 ? 1 : m <= 7 ? 2 : 3;
 const isOpen = n => n <= Math.min(MAXLV, store.get('theend.level', 1)) || (store.get('theend.open', []) || []).includes(n);
 const isWon = n => n < store.get('theend.level', 1) || (store.get('theend.won', []) || []).includes(n);
 const progress = () => { const unlocked = Math.min(MAXLV, store.get('theend.level', 1)), want = store.get('theend.sel', unlocked); return { unlocked, sel: isOpen(want) ? Math.max(1, Math.min(MAXLV, want)) : unlocked }; };
+// demo mode: 'theend.demo' holds the real game while it runs (settings like kids mode stay as they are)
+const DEMO_KEEP = ['theend.demo', 'theend.kids'];
+const demoOn = () => { try { return localStorage.getItem('theend.demo') !== null; } catch (_) { return false; } };
 // ---------- medals: one for every finished month, pinned to Birdy's chest under the scarf ----------
 const RIBBON = ['#2f5d8a', '#c9c2b4', '#4f8a3a', '#d8a23a', '#a3271a', '#6b3d8a', '#2f7a7a', '#c25a2a', '#8a6a2a', '#3a4a6a', '#7a2a3a', '#5a6a3a']; // March … February
 const monthDone = m => { for (let d = 1; d <= MDAYS[m]; d++) if (!isWon(levelOf(m, d))) return false; return true; };
@@ -599,7 +602,7 @@ const SELL = .8; // selling gives back 80 % of the price
 let sellArm = null, sellAllArm = 0;
 function renderShop(msg) {
   const de = LANGC === 'de', gears = store.get('theend.gears', 0), own = store.get('theend.shop', {});
-  $('shopTitle').textContent = de ? 'WERKSTATT' : 'WORKSHOP';
+  $('shopTitle').textContent = (de ? 'WERKSTATT' : 'WORKSHOP') + (demoOn() ? ' · DEMO' : '');
   $('shopBal').textContent = '⚙ ' + gears;
   const list = $('shopList'); list.replaceChildren();
   // categories as icons
@@ -697,7 +700,31 @@ $('cmdF').addEventListener('submit', e => {
       syncWall(); syncPC(); renderShop(); syncMedals();
       out = de ? 'ALLES ZURÜCKGESETZT.\nES GEHT WIEDER AM 1. MÄRZ LOS.' : 'EVERYTHING RESET.\nBACK TO 1 MARCH.';
     } else out = de ? '!! ACHTUNG !! LÖSCHT ALLEN FORTSCHRITT:\nLEVELS, ZAHNRÄDER UND UPGRADES.\nBESTÄTIGEN MIT: RESET JA' : '!! WARNING !! THIS ERASES ALL PROGRESS:\nLEVELS, GEARS AND UPGRADES.\nTO CONFIRM TYPE: RESET YES';
-  } else if (cmd === 'help' || cmd === '?') out = 'LEVEL <MONTH>\nRESET';
+  } else if (cmd === 'demo') {
+    // demo on: 9999 gears and every day open; the real game is put aside in 'theend.demo' and comes back with demo off
+    const on = demoOn();
+    if (arg === 'on' || arg === 'an' || arg === 'ein') {
+      if (on) out = de ? 'DEMO LÄUFT SCHON.' : 'DEMO IS ALREADY ON.';
+      else {
+        const saved = {};
+        for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('theend.') && !DEMO_KEEP.includes(k)) saved[k] = localStorage.getItem(k); }
+        store.set('theend.demo', saved);
+        store.set('theend.gears', 9999); store.set('theend.open', Array.from({ length: MAXLV }, (_, i) => i + 1));
+        out = de ? 'DEMO AN: 9999 ⚙, ALLE TAGE OFFEN.' : 'DEMO ON: 9999 ⚙, ALL DAYS OPEN.';
+      }
+    } else if (arg === 'off' || arg === 'aus') {
+      if (!on) out = de ? 'KEINE DEMO AKTIV.' : 'DEMO IS NOT ON.';
+      else {
+        const saved = store.get('theend.demo', {}) || {};
+        const now = []; for (let i = 0; i < localStorage.length; i++) now.push(localStorage.key(i));
+        for (const k of now) if (k.startsWith('theend.') && !DEMO_KEEP.includes(k) && !(k in saved)) localStorage.removeItem(k);
+        for (const [k, v] of Object.entries(saved)) localStorage.setItem(k, v);
+        localStorage.removeItem('theend.demo');
+        out = de ? 'DEMO AUS: ALLES WIE VORHER.' : 'DEMO OFF: BACK TO YOUR GAME.';
+      }
+    } else out = 'DEMO ON / DEMO OFF';
+    syncWall(); syncPC(); syncMedals(); renderShop();
+  } else if (cmd === 'help' || cmd === '?') out = 'LEVEL <MONTH>\nDEMO ON / OFF\nRESET';
   else if (!cmd) out = '';
   else out = (de ? 'UNBEKANNTER BEFEHL: ' : 'UNKNOWN COMMAND: ') + cmd.toUpperCase();
   $('shopMsg').textContent = '> ' + raw.toUpperCase() + (out ? '\n' + out : '');
