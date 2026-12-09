@@ -190,6 +190,7 @@ function makeLevel(n) {
   if (n >= 5) kinds.push(['zeppelin', .4 + e * .08]);
   if (n >= 7) kinds.push(['turret', .8]);
   // tougher ships later in the year: hornet aces, armoured ironclads and, rarely, a dreadnought
+  if (ne >= 3) kinds.push(['kamikaze', .7 + (ne - 3) * .1]);
   if (ne >= 3.5) kinds.push(['hornets', .6 + (ne - 3.5) * .12]);
   if (ne >= 5.5) kinds.push(['ironclad', .35 + (ne - 5.5) * .06]);
   if (ne >= 8) kinds.push(['dreadnought', .12 + (ne - 8) * .03]);
@@ -228,7 +229,8 @@ function newPlayer() {
 
 // shield and fuel carry over from flight to flight
 function saveShip() { if (P && P.max && P.tank) store.set('theend.ship', { s: +(P.shield / P.max).toFixed(3), f: +(P.fuel / P.tank).toFixed(3) }); }
-const fuelCost = () => Math.ceil((1 - P.fuel / P.tank) * 6), shieldCost = () => Math.ceil((1 - P.shield / P.max) * 8);
+// tiny gaps (under 1 %) don't count, so no '+0%' button appears
+const fuelCost = () => { const m = 1 - P.fuel / P.tank; return m < .01 ? 0 : Math.ceil(m * 6); }, shieldCost = () => { const m = 1 - P.shield / P.max; return m < .01 ? 0 : Math.ceil(m * 8); };
 // two buttons by the hangar at the start of a flight: usable while they are on screen
 function buyFuel() { const c = fuelCost(); if (!c || bank < c) return; bank -= c; store.set('theend.gears', bank); P.fuel = P.tank; sfx('fuel'); saveShip(); }
 function buyShield() { const c = shieldCost(); if (!c || bank < c) return; bank -= c; store.set('theend.gears', bank); P.shield = P.max; sfx('shield'); saveShip(); }
@@ -290,6 +292,8 @@ function spawn(e) {
     case 'turret': { const n = LV.ne >= 7 && Math.random() < .5 ? 2 : 1; for (let i = 0; i < n; i++) ents.push({ k: 'turret', x: clamp(e.x + i * 90 * (e.x > 180 ? -1 : 1), 30, 330), wy: dist + BASE() + 30 + i * 30, hp: 3, r: 11, aim: Math.PI / 2, fire: LV.turretRate * (.5 + Math.random() * .5), gears: 3, ground: true }); break; }
     case 'balloons': { const n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) ents.push({ k: 'balloon', x: clamp(e.x + (i - n / 2) * 46 + rand(-10, 10), 24, 336), wy: dist + BASE() + 30 + rand(0, 70), hp: 2, r: 10, gears: 1, bob: Math.random() * 6, ground: true, air: true }); break; }
     case 'zeppelin': ents.push({ k: 'zep', x: clamp(e.x, 60, 300), y: -80, vy: 26, hp: 8 + Math.round(LV.e * 1.5), r: 14, ry: 36, fire: 2, gears: 8, rot: 0 }); break;
+    // kamikaze: drops in, takes aim and dives straight at Birdy – dodge it or shoot it
+    case 'kamikaze': { const n = LV.ne >= 7 ? 2 : 1; for (let i = 0; i < n; i++) ents.push({ k: 'kami', x: clamp(e.x + i * 80 * (e.x > 180 ? -1 : 1), 30, 330), y: -30 - i * 70, vx: 0, vy: 110, sp: 110, hp: 2, r: 9, mode: 'drop', t: 0, gears: 3 }); break; }
     // red hornet aces: fast, chase Birdy sideways and fire three-shot bursts
     case 'hornets': { const n = LV.ne >= 9 ? 3 : 2; for (let i = 0; i < n; i++) ents.push({ k: 'hornet', x: clamp(e.x + (i - (n - 1) / 2) * 60, 30, 330), y: top - i * 50, vy: 95, hp: 3, r: 10, fire: 1 + i * .4, burst: 0, gears: 4, prop: Math.random() * 6 }); break; }
     // armoured ironclad bomber: slow, heavy, drops bomb fans and fires from both sides
@@ -1093,6 +1097,18 @@ function drawFighter(e) {
   ctx.fillStyle = '#c8d4d2'; ctx.beginPath(); ctx.arc(0, -9, 2, 0, 7); ctx.fill();
   blink(-14, -1, e.prop * .3); blink(14, -1, e.prop * .3 + .5); ctx.restore();
 }
+// kamikaze: black-and-red striped dart with a warhead nose; blinks red while it takes aim
+function drawKami(e) {
+  ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(Math.atan2(e.vy, e.vx) - Math.PI / 2);
+  const fl = e.flash > 0; ctx.lineJoin = 'round'; ctx.strokeStyle = '#140c0a'; ctx.lineWidth = 1;
+  if (e.mode === 'aim' && Math.sin(e.t * 40) > 0) { ctx.fillStyle = 'rgba(255,60,40,.35)'; ctx.beginPath(); ctx.arc(0, 0, 16, 0, 7); ctx.fill(); }
+  ctx.fillStyle = fl ? '#fff' : '#2b2522'; ctx.beginPath(); ctx.moveTo(0, 13); ctx.lineTo(11, -4); ctx.lineTo(3, -3); ctx.lineTo(2, -10); ctx.lineTo(-2, -10); ctx.lineTo(-3, -3); ctx.lineTo(-11, -4); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = fl ? '#fff' : '#b8281c'; for (const x of [-8, 6]) ctx.fillRect(x, -4, 2, 3);
+  ctx.fillRect(-2, 0, 4, 2.4); ctx.fillRect(-2, 4.5, 4, 2.4);
+  ctx.fillStyle = '#c9a04a'; ctx.beginPath(); ctx.arc(0, 11, 2.6, 0, 7); ctx.fill(); ctx.stroke();
+  if (e.mode === 'dive') { ctx.fillStyle = 'rgba(255,170,60,.85)'; ctx.beginPath(); ctx.moveTo(-2, -10); ctx.lineTo(0, -15 - Math.random() * 5); ctx.lineTo(2, -10); ctx.closePath(); ctx.fill(); }
+  ctx.restore();
+}
 // red hornet ace: slim dart with swept wings and a brass nose
 function drawHornet(e) {
   ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(Math.PI);
@@ -1254,7 +1270,7 @@ function hurt(dmg) {
 }
 function kill(e, sxy) {
   const y = sxy; e.dead = true;
-  boom(e.x, y, e.k === 'dread' ? 3.4 : e.k === 'iron' ? 2.4 : e.k === 'zep' ? 2.2 : e.k === 'turret' ? 1.2 : .9, !!e.ground);
+  boom(e.x, y, e.k === 'kami' ? 1.4 : e.k === 'dread' ? 3.4 : e.k === 'iron' ? 2.4 : e.k === 'zep' ? 2.2 : e.k === 'turret' ? 1.2 : .9, !!e.ground);
   if (e.k === 'iron' || e.k === 'dread') { items.push({ k: 'can', x: e.x - 14, wy: dist + BASE() - y, bob: 0 }); items.push({ k: 'shield', x: e.x + 14, wy: dist + BASE() - y, bob: 1 }); if (e.k === 'dread') { boom(e.x - 24, y - 10, 1.6); boom(e.x + 24, y + 12, 1.6); } }
   dropGears(e.x, y, e.gears, e.ground);
   if (e.k === 'zep') items.push({ k: 'shield', x: e.x, wy: dist + BASE() - y, bob: 0 });
@@ -1363,6 +1379,20 @@ function update(dt) {
       e.y += e.vy * dt;
       e.fire -= dt; if (e.fire <= 0 && e.y > 20 && e.y < H * .75 && state === 'play') { e.fire = 2.4; for (const a of [-.35, 0, .35]) shoot(e.x, e.y + 30, Math.sin(a), Math.cos(a), 120); }
       ey = e.y;
+    } else if (e.k === 'kami') {
+      e.t += dt;
+      if (e.mode === 'drop') { e.y += e.vy * dt; if (e.y > 70) { e.mode = 'aim'; e.t = 0; } }
+      else if (e.mode === 'aim') { e.y += 20 * dt; e.x += Math.sin(e.t * 30) * .6; if (e.t > .55) { e.mode = 'dive'; const a = Math.atan2(P.y - e.y, P.x - e.x); e.vx = Math.cos(a) * 140; e.vy = Math.sin(a) * 140; } }
+      else {
+        // homing with a limited turn rate, speeding up; once past Birdy it just keeps going
+        e.sp = Math.min(340, e.sp + 260 * dt);
+        let a = Math.atan2(e.vy, e.vx);
+        if (state === 'play' && e.y < P.y - 20) { const want = Math.atan2(P.y - e.y, P.x - e.x); let d = want - a; d = Math.atan2(Math.sin(d), Math.cos(d)); a += clamp(d, -2.1 * dt, 2.1 * dt); }
+        e.vx = Math.cos(a) * e.sp; e.vy = Math.sin(a) * e.sp; e.x += e.vx * dt; e.y += e.vy * dt;
+        if (Math.random() < dt * 40) fx.push({ k: 'steam', x: e.x - e.vx * .03, y: e.y - e.vy * .03, vx: rand(-8, 8), vy: rand(-8, 8), r: rand(1.5, 2.6), life: .45, max: .45 });
+        if (e.x < -40 || e.x > W + 40) e.dead = true;
+      }
+      ey = e.y;
     } else if (e.k === 'hornet') {
       e.y += e.vy * dt; if (state === 'play') e.x += clamp(P.x - e.x, -70 * dt, 70 * dt);
       e.fire -= dt; if (e.fire <= 0 && e.y > 30 && e.y < H * .65 && state === 'play') { e.burst = 3; e.fire = 2.2; }
@@ -1402,7 +1432,7 @@ function update(dt) {
     if (!e.dead && e.k !== 'turret' && state === 'play') {
       const hit = e.k === 'zep' ? ((P.x - e.x) / 24) ** 2 + ((P.y - ey) / 46) ** 2 < 1 : Math.hypot(P.x - e.x, P.y - ey) < e.r + 10;
       const big = e.k === 'zep' || e.k === 'iron' || e.k === 'dread';
-      if (hit && P.inv <= 0) { hurt((big ? 30 : 22) * LV.dmgx); if (!big) { kill(e, ey); } else { P.y = Math.min(H - 40, P.y + 20); } }
+      if (hit && P.inv <= 0) { hurt((big ? 30 : e.k === 'kami' ? 34 : 22) * LV.dmgx); if (!big) { kill(e, ey); } else { P.y = Math.min(H - 40, P.y + 20); } }
     }
   }
   ents = ents.filter(e => !e.dead);
@@ -1462,11 +1492,12 @@ function render() {
     if (e.k === 'gyro') shadow(e.x + 14, e.y + 18, 10, 10, .14);
   }
   for (const e of ents) {
-    if (e.k === 'hornet') shadow(e.x + 14, e.y + 18, 11, 6, .16);
+    if (e.k === 'hornet' || e.k === 'kami') shadow(e.x + 14, e.y + 18, 10, 6, .16);
     if (e.k === 'iron') shadow(e.x + 20, e.y + 26, 26, 16, .2);
     if (e.k === 'dread') shadow(e.x + 26, e.y + 34, 40, 28, .22);
   }
   for (const e of ents) {
+    if (e.k === 'kami') drawKami(e);
     if (e.k === 'hornet') drawHornet(e); else if (e.k === 'iron') drawIron(e); else if (e.k === 'dread') drawDread(e);
     if (e.k === 'balloon') drawBalloon(e, e.sy ?? sy(e.wy));
     else if (e.k === 'fighter') drawFighter(e);
