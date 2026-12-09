@@ -370,8 +370,11 @@ body.dark #install{display:none}
     <text id="pcGears" x="20" y="521" font-size="15">0</text>
     <rect id="pcCursor" x="20" y="525" width="5" height="2"/>
   </g>
-  <circle id="pcLed" cx="79" cy="526" r="2" fill="#ff4a2a"/>
+  <clipPath id="pcClip"><rect x="17" y="492" width="52" height="40" rx="5"/></clipPath>
+  <g id="pcLog" clip-path="url(#pcClip)" font-family="VT323,monospace" font-size="4.2" fill="#6dff8a"></g>
 </g>
+<!-- power light: on while the computer runs, blinks a few times after it has shut down -->
+<circle id="pcLed" cx="79" cy="526" r="2" fill="#ff4a2a" opacity="0" pointer-events="none"/>
 
 <!-- old leather flying helmet lying on its side on the floor, over the empty bottle: kids mode (extra protection) -->
 <g id="kidhelm" class="lit">
@@ -577,6 +580,6 @@ body.dark #install{display:none}
 </div></div>
 <div id="shop" role="dialog" aria-label="Store"><div class="scr"><h2 id="shopTitle">WORKSHOP STORE</h2><p class="bal" id="shopBal"></p><div id="shopList"></div><p class="msg" id="shopMsg"></p><button id="shopX" type="button">[ EXIT ]</button> <span class="blink" id="shopCur" role="button" tabindex="0" aria-label="Command line">█</span><form id="cmdF" hidden autocomplete="off"><span>&gt;</span><input id="cmd" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Command"><span class="blink">█</span></form></div></div>
 <a id="plate" href="fly/"><b>THE END</b></a>
-<script src="owl.js?v=20261209-2140o"></script>
+<script src="owl.js?v=20261209-2205l"></script>
 </body>
 </html>

@@ -487,28 +487,46 @@ const pcG = $('pcGears');
 const pcScreen = $('pcScreen');
 let pcState = 'off', pcRun = 0;
 function pcText(label, big) { $('pcLabel').textContent = label; pcG.textContent = big; }
+// a little Linux-style console: lines scroll up inside the screen
+const pcLog = $('pcLog'), pcLed = $('pcLed');
+let logLines = [];
+function logPut(line) {
+  logLines.push(line); if (logLines.length > 9) logLines.shift();
+  pcLog.replaceChildren(...logLines.map((l, i) => { const t = document.createElementNS(NS, 'text'); t.setAttribute('x', 19); t.setAttribute('y', 497 + i * 4.4); t.textContent = l; return t; }));
+}
+function logClear() { logLines = []; pcLog.replaceChildren(); }
+const BOOT = ['[    0.000000] Linux version 2.6.32-birdy', '[    0.000000] BIOS-e820: 640K ok', '[    0.012000] CPU: Brass Engine 8MHz', '[    0.204411] steam: pressure nominal',
+  '[    0.311902] gear0: 24 teeth found', '[    0.412377] EXT2-fs: mounted /dev/hda1', '[  OK  ] Started Boiler Daemon.', '[  OK  ] Started Gauge Monitor.', '[  OK  ] Reached target Workshop.',
+  '', 'birdy login: birdy', 'Password: ******', 'Welcome to BirdyOS 1.0'];
+const HALT = ['[  OK  ] Stopped Gauge Monitor.', '[  OK  ] Stopped Boiler Daemon.', '[  OK  ] Unmounted /dev/hda1.', '[  OK  ] Reached target Power-Off.', 'reboot: Power down'];
 function pcBoot(delay = 0) {
   const id = ++pcRun; pcState = 'boot';
-  const steps = [[0, () => { pcScreen.setAttribute('opacity', 1); pcScreen.removeAttribute('transform'); pcText('', ''); }],
-    [120, () => pcScreen.setAttribute('opacity', .3)], [200, () => pcScreen.setAttribute('opacity', 1)],
-    [380, () => pcText('BIRDY-OS', '1.0')], [800, () => pcText('RAM 640K', 'OK')], [1200, () => pcText('LOADING', '▒')],
-    [1450, () => pcText('LOADING', '▒▒▒')], [1700, () => pcText('LOADING', '▒▒▒▒▒')], [2000, () => { pcState = 'on'; syncPC(); }]];
-  for (const [t, f] of steps) setTimeout(() => { if (id === pcRun) f(); }, delay + t);
+  const at = (t, f) => setTimeout(() => { if (id === pcRun) f(); }, delay + t);
+  at(0, () => { pcScreen.setAttribute('opacity', 1); pcScreen.removeAttribute('transform'); pcText('', ''); logClear(); pcLed.setAttribute('opacity', 1); });
+  at(90, () => pcScreen.setAttribute('opacity', .3)); at(170, () => pcScreen.setAttribute('opacity', 1));
+  let t = 300; BOOT.forEach((l, k) => { t += k < 6 ? 70 + Math.random() * 90 : k < 9 ? 160 : 260; at(t, () => logPut(l)); });
+  at(t + 500, () => { logClear(); pcState = 'on'; syncPC(); });
 }
-function pcOff() { ++pcRun; pcState = 'off'; pcScreen.setAttribute('opacity', 0); pcScreen.removeAttribute('transform'); }
+function pcOff() { ++pcRun; pcState = 'off'; pcScreen.setAttribute('opacity', 0); pcScreen.removeAttribute('transform'); logClear(); pcLed.setAttribute('opacity', 0); }
 function pcShutdown(delay = 0) {
   const id = ++pcRun;
-  setTimeout(() => {
-    if (id !== pcRun) return; pcState = 'down'; pcText('BYE', '');
+  const at = (t, f) => setTimeout(() => { if (id === pcRun) f(); }, delay + t);
+  at(0, () => { pcState = 'down'; pcText('', ''); logClear(); });
+  let t = 0; HALT.forEach(l => { t += 220; at(t, () => logPut(l)); });
+  at(t + 350, () => {
     // old CRT switching off: squeezed to a line, then to a dot, then dark
     const t1 = performance.now();
     (function squeeze(now) {
       if (id !== pcRun) return;
       const k = (now - t1) / 450, sy = Math.max(.02, 1 - k * 2), sx = k < .5 ? 1 : Math.max(.03, 1 - (k - .5) * 2);
       pcScreen.setAttribute('transform', `translate(43 512) scale(${sx.toFixed(3)} ${sy.toFixed(3)}) translate(-43 -512)`);
-      if (k < 1) requestAnimationFrame(squeeze); else setTimeout(() => { if (id === pcRun) pcOff(); }, 120);
-    })(t1);
-  }, delay);
+      if (k < 1) return requestAnimationFrame(squeeze);
+      pcScreen.setAttribute('opacity', 0); pcScreen.removeAttribute('transform'); logClear(); pcState = 'off';
+      // the power light keeps blinking a few more times, then goes out
+      for (let b = 0; b < 8; b++) setTimeout(() => { if (id === pcRun) pcLed.setAttribute('opacity', b % 2 ? 1 : 0); }, 250 + b * 260);
+      setTimeout(() => { if (id === pcRun) pcLed.setAttribute('opacity', 0); }, 250 + 8 * 260);
+    })(performance.now());
+  });
 }
 function syncPC() { if (pcState !== 'on') return; pcG.textContent = '⚙ ' + store.get('theend.gears', 0); $('pcLabel').textContent = LANGC === 'de' ? 'LADEN' : 'STORE'; }
 setInterval(() => { $('pcCursor').setAttribute('opacity', pcState === 'on' && (Date.now() / 500 | 0) % 2 ? 1 : 0); }, 250);
@@ -662,7 +680,7 @@ svg.addEventListener('pointerdown', ev => {
   held = true; target = toSvg(ev); lastMove = performance.now();
   const onEye = ev.target.closest('.eyehit');
   if (stage === 'dark') { if (onEye) ouch(); return; }
-  if (!body.classList.contains('dark') && ev.target.closest('#sw')) { const y = blindY, wasOn = pcState === 'on'; start(); blindY = y; blindT = BLIND_DOWN; body.classList.add('winvis'); if (wasOn) { pcState = 'on'; pcScreen.setAttribute('opacity', 1); syncPC(); pcShutdown(900); } talk('…oh. Not again.'); return; }
+  if (!body.classList.contains('dark') && ev.target.closest('#sw')) { const y = blindY, wasOn = pcState === 'on'; start(); blindY = y; blindT = BLIND_DOWN; body.classList.add('winvis'); if (wasOn) { pcState = 'on'; pcScreen.setAttribute('opacity', 1); pcLed.setAttribute('opacity', 1); syncPC(); pcShutdown(700); } talk('…oh. Not again.'); return; }
   if (!body.classList.contains('dark') && stage !== 'boom' && ev.target.closest('#valve')) {
     valveTo += valveOpen ? -360 : 360; valveOpen = !valveOpen;
     talk(valveOpen ? 'Easy on the pressure, friend…' : 'Thank you.'); S.brow.t = valveOpen ? -6 : 0; return;
@@ -719,7 +737,7 @@ installBtn.addEventListener('click', async () => {
 
 if (location.hash === '#lit') {
   history.replaceState(null, '', location.pathname + location.search);
-  stage = 'lit'; lit(true); lever.setAttribute('transform', 'rotate(180 30 428)'); plate.style.display = 'block'; showInstall(true); blindY = blindT = BLIND_UP; pcState = 'on'; pcScreen.setAttribute('opacity', 1); syncPC();
+  stage = 'lit'; lit(true); lever.setAttribute('transform', 'rotate(180 30 428)'); plate.style.display = 'block'; showInstall(true); blindY = blindT = BLIND_UP; pcState = 'on'; pcScreen.setAttribute('opacity', 1); pcLed.setAttribute('opacity', 1); syncPC();
   setTimeout(() => { talk(['Back in one piece!', 'Still flying, then.', 'Nice landing. Mostly.'][Math.floor(Math.random() * 3)]); hop(5); }, 300);
 } else start();
 applyLang(); syncPC();
