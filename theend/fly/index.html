@@ -50,8 +50,13 @@ body{font:17px/1.3 'IM Fell English',Georgia,serif;color:#2b1c0e;-webkit-user-se
 .stat small{display:block;font:italic 13px 'IM Fell English',serif}
 #toast{position:fixed;left:50%;top:calc(92px + var(--st));transform:translateX(-50%);padding:6px 14px;background:#efe2c2;border:1.5px solid #4a3522;border-radius:3px;font-style:italic;font-size:17px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap;z-index:4;box-shadow:0 6px 18px rgba(0,0,0,.45)}
 #toast.on{opacity:1}
-.hb{position:fixed;z-index:4;transform:translate(-50%,-50%);white-space:nowrap;min-height:44px}
-.hb:disabled{opacity:.55;cursor:default}
+.hb{position:fixed;z-index:4;transform:translate(-50%,-50%);width:66px;height:74px;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.hb svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 3px 4px rgba(0,0,0,.5))}
+.hb .ghost{fill:rgba(167,122,51,.28)}
+.hb .full{fill:#c99a46}
+.hb .line{fill:none;stroke:#2b1c0e;stroke-width:1.6;stroke-linejoin:round}
+.hb b{position:absolute;left:0;right:0;top:52%;transform:translateY(-50%);text-align:center;font:800 15px Cinzel,serif;color:#fff6dc;text-shadow:0 1px 0 #2b1c0e,0 0 4px #2b1c0e,0 0 2px #2b1c0e}
+.hb:disabled{opacity:.45;cursor:default}
 </style>
 </head>
 <body>
@@ -72,14 +77,14 @@ body{font:17px/1.3 'IM Fell English',Georgia,serif;color:#2b1c0e;-webkit-user-se
     <div class="row"><button class="btn" id="againBtn" data-t="again"></button><button class="btn sm ghost" id="menuBtn2" data-t="levels"></button></div>
   </div>
 </div>
-<div id="hbtns"><button class="btn sm hb" id="hFuelBtn" type="button" hidden></button><button class="btn sm hb" id="hShieldBtn" type="button" hidden></button></div>
+<div id="hbtns"><button class="hb" id="hFuelBtn" type="button" aria-label="Fuel" hidden><svg viewBox="0 0 32 32"><defs><clipPath id="hFuelBtnC"><rect class="lvl" x="0" y="0" width="32" height="32"/></clipPath></defs><path d="M9 7h11l5 5v15H9zM12 4h6v3h-6z" class="ghost"/><path d="M9 7h11l5 5v15H9zM12 4h6v3h-6z" class="full" clip-path="url(#hFuelBtnC)"/><path d="M9 7h11l5 5v15H9zM12 4h6v3h-6z" class="line"/></svg><b></b></button><button class="hb" id="hShieldBtn" type="button" aria-label="Shield" hidden><svg viewBox="0 0 32 32"><defs><clipPath id="hShieldBtnC"><rect class="lvl" x="0" y="0" width="32" height="32"/></clipPath></defs><path d="M16 4l10 4v7c0 7-4.5 11-10 13C10.5 26 6 22 6 15V8z" class="ghost"/><path d="M16 4l10 4v7c0 7-4.5 11-10 13C10.5 26 6 22 6 15V8z" class="full" clip-path="url(#hShieldBtnC)"/><path d="M16 4l10 4v7c0 7-4.5 11-10 13C10.5 26 6 22 6 15V8z" class="line"/></svg><b></b></button></div>
 <div class="ov" id="done" hidden>
   <div class="plate"><h1 data-t="done"></h1><p id="doneP"></p>
     <div class="stat"><div><span id="doneG">0</span><small data-t="gears"></small></div><div><span id="doneS">0</span><small data-t="shield"></small></div></div>
     <div class="row"><button class="btn" id="nextBtn" data-t="next"></button><button class="btn sm ghost" id="menuBtn3" data-t="levels"></button></div>
   </div>
 </div>
-<script src="game.js?v=20261209-2330"></script>
+<script src="game.js?v=20261209-2140h"></script>
 <script>
 // keep the game fullscreen: the browser drops it on every page change, so ask again on any tap
 document.addEventListener('pointerdown',e=>{const d=document.documentElement;if(matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches||navigator.standalone)return;if(e.target.closest&&e.target.closest('button,.ov'))return;try{if(!document.fullscreenElement&&d.requestFullscreen)d.requestFullscreen({navigationUI:'hide'}).catch(()=>{})}catch(_){}},true);

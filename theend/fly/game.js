@@ -225,8 +225,15 @@ function syncHangar() {
   const on = LV && P && (state === 'intro' || state === 'play') && y < H + 20;
   const fc = on ? fuelCost() : 0, sc = on ? shieldCost() : 0;
   fb.hidden = !fc; sb.hidden = !sc;
-  if (fc) { const ft = `⛽ ${Math.round(P.fuel / P.tank * 100)}% · ` + (bank >= fc ? T.refuel(fc) : T.poor); if (fb.textContent !== ft) fb.textContent = ft; fb.disabled = bank < fc; fb.style.left = (r.left + 92 * k) + 'px'; fb.style.top = (r.top + y * k) + 'px'; }
-  if (sc) { const st = `🛡 ${Math.round(P.shield / P.max * 100)}% · ` + (bank >= sc ? T.repair(sc) : T.poor); if (sb.textContent !== st) sb.textContent = st; sb.disabled = bank < sc; sb.style.left = (r.left + 268 * k) + 'px'; sb.style.top = (r.top + (y + 4) * k) + 'px'; }
+  // icon filled from the bottom up to the current level; the clear part is what's missing, "+XX%" refills it
+  const show = (b, cost, frac, x, yy) => {
+    if (!cost) return;
+    const miss = Math.round((1 - frac) * 100), label = '+' + miss + '%';
+    if (b._l !== label) { b._l = label; b.querySelector('b').textContent = label; b.querySelector('.lvl').setAttribute('y', (4 + (1 - frac) * 24).toFixed(1)); }
+    b.disabled = bank < cost; b.title = cost + ' ⚙';
+    b.style.left = (r.left + x * k) + 'px'; b.style.top = (r.top + yy * k) + 'px';
+  };
+  show(fb, fc, P.fuel / P.tank, 110, y); show(sb, sc, P.shield / P.max, 250, y);
 }
 function startLevel(n) {
   bank = store.get('theend.gears', bank);
