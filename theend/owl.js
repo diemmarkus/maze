@@ -483,6 +483,8 @@ const ICON = {
 };
 const EFFECT = { tank: ['−20%', '−35%', '−50%'], shield: ['+30%', '+60%', '×2'], guns: ['»', '⇉', '⇉✦'] };
 let shopCat = 'tank';
+const SELL = .8; // selling gives back 80 % of the price
+let sellArm = null, sellAllArm = 0;
 function renderShop(msg) {
   const de = LANGC === 'de', gears = store.get('theend.gears', 0), own = store.get('theend.shop', {});
   $('shopTitle').textContent = de ? 'WERKSTATT' : 'WORKSHOP';
@@ -502,18 +504,37 @@ function renderShop(msg) {
   const it = SHOP.find(x => x.id === shopCat), lvl = own[it.id] || 0;
   const opts = document.createElement('div'); opts.className = 'opts';
   for (let n = 0; n < it.max; n++) {
-    const owned = n < lvl, next = n === lvl, price = it.price[n], can = next && gears >= price;
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'opt' + (owned ? ' owned' : can ? ' can' : ' dim');
-    b.innerHTML = ICON[it.id] + `<span class="lv">${'■'.repeat(n + 1)}</span><span class="fx">${EFFECT[it.id][n]}</span><span class="pr">${owned ? '✓' : price + ' ⚙'}</span>`;
-    b.setAttribute('aria-label', `${de ? it.de : it.en} ${n + 1}: ${owned ? (de ? 'gekauft' : 'owned') : price + (de ? ' Zahnräder' : ' gears')}`);
+    const owned = n < lvl, top = n === lvl - 1, next = n === lvl, price = it.price[n], can = next && gears >= price, back = Math.round(price * SELL);
+    const arming = sellArm && sellArm.id === it.id && sellArm.n === n && Date.now() - sellArm.t < 3000;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'opt' + (owned ? ' owned' + (top ? ' top' : '') : can ? ' can' : ' dim') + (arming ? ' arm' : '');
+    b.innerHTML = ICON[it.id] + `<span class="lv">${'■'.repeat(n + 1)}</span><span class="fx">${EFFECT[it.id][n]}</span><span class="pr">${owned ? (top ? (arming ? '+' + back + ' ⚙ ?' : '✓ ↺') : '✓') : price + ' ⚙'}</span>`;
+    b.setAttribute('aria-label', `${de ? it.de : it.en} ${n + 1}: ${owned ? (top ? (de ? `verkaufen für ${back} Zahnräder` : `sell for ${back} gears`) : (de ? 'gekauft' : 'owned')) : price + (de ? ' Zahnräder' : ' gears')}`);
     b._act = () => {
-      if (!can) return renderShop(owned ? '' : next ? (de ? 'ZU WENIG ⚙. AB IN DEN HIMMEL!' : 'NOT ENOUGH ⚙. GO FLY!') : (de ? 'ERST DIE STUFE DAVOR.' : 'BUY THE LEVEL BEFORE FIRST.'));
+      if (owned) {
+        if (!top) return renderShop(de ? 'ERST DIE HÖHERE STUFE VERKAUFEN.' : 'SELL THE HIGHER LEVEL FIRST.');
+        // selling: tap once to see the price, tap again within 3 s to sell for 80 %
+        if (!arming) { sellArm = { id: it.id, n, t: Date.now() }; return renderShop((de ? 'NOCHMAL TIPPEN: VERKAUFEN FÜR ' : 'TAP AGAIN: SELL FOR ') + back + ' ⚙'); }
+        sellArm = null; store.set('theend.gears', gears + back); own[it.id] = n; store.set('theend.shop', own);
+        return (renderShop((de ? 'VERKAUFT: +' : 'SOLD: +') + back + ' ⚙'), syncPC());
+      }
+      if (!can) return renderShop(next ? (de ? 'ZU WENIG ⚙. AB IN DEN HIMMEL!' : 'NOT ENOUGH ⚙. GO FLY!') : (de ? 'ERST DIE STUFE DAVOR.' : 'BUY THE LEVEL BEFORE FIRST.'));
       store.set('theend.gears', gears - price); own[it.id] = n + 1; store.set('theend.shop', own);
       renderShop('✓ ' + (de ? it.de : it.en) + ' ' + '■'.repeat(n + 1)); syncPC();
     };
     opts.appendChild(b);
   }
   list.appendChild(opts);
+  const worth = SHOP.reduce((sum, x) => sum + x.price.slice(0, own[x.id] || 0).reduce((a2, b2) => a2 + Math.round(b2 * SELL), 0), 0);
+  if (worth > 0) {
+    const all = document.createElement('button'); all.type = 'button'; all.className = 'sellall' + (sellAllArm && Date.now() - sellAllArm < 3000 ? ' arm' : '');
+    all.textContent = (de ? 'ALLES VERKAUFEN +' : 'SELL EVERYTHING +') + worth + ' ⚙';
+    all._act = () => {
+      if (!(sellAllArm && Date.now() - sellAllArm < 3000)) { sellAllArm = Date.now(); return renderShop(de ? 'NOCHMAL TIPPEN, UM ALLES ZU VERKAUFEN.' : 'TAP AGAIN TO SELL EVERYTHING.'); }
+      sellAllArm = 0; store.set('theend.gears', gears + worth); store.set('theend.shop', {});
+      renderShop((de ? 'ALLES VERKAUFT: +' : 'ALL SOLD: +') + worth + ' ⚙'); syncPC();
+    };
+    list.appendChild(all);
+  }
   $('shopX').textContent = de ? '[ ZURÜCK ]' : '[ EXIT ]';
   $('shopMsg').textContent = msg || (de ? it.dDe : it.dEn).toUpperCase();
 }
