@@ -437,6 +437,18 @@ const planeOuter = $('winPlane'), propBlades = $('propBlades'), propDisc = $('pr
 const ENGINE = { x: 290, y: 289 }; // engine cowling in room coordinates
 const enginePane = panes.find(q => ENGINE.x >= q.x && ENGINE.x < q.x + q.w && ENGINE.y >= q.y && ENGINE.y < q.y + q.h);
 let engine = 0, engineOn = false, propPhase = 0, arrowEl = null, puffs = [];
+// the engine idling in the menu burns the plane's real fuel (theend.ship, read by the flight): about 15 s from full to dry
+let fuelT = 0, fuel = null;
+function burnFuel(t) {
+  if (!engineOn) { if (fuel !== null) saveFuel(); fuelT = 0; fuel = null; return; }
+  if (fuel === null) { fuel = +(store.get('theend.ship', { f: 1 }) || {}).f; if (!(fuel >= 0)) fuel = 1; }
+  const dt = fuelT ? Math.min(.1, t - fuelT) : 0; fuelT = t; // t in seconds
+  const was = fuel; fuel = Math.max(0, fuel - dt / 15);
+  if (Math.floor(was * 50) !== Math.floor(fuel * 50)) saveFuel(); // every 2 %
+  if (fuel === 0) { saveFuel(); engineOn = false; fuel = null; shake = 2; talk(was > 0 ? '…and that was the last of the fuel.' : 'Tank’s dry. She won’t run.', 1); }
+}
+addEventListener('pagehide', () => { if (fuel !== null) saveFuel(); });
+function saveFuel() { const sh = store.get('theend.ship', { s: 1, f: 1 }) || { s: 1, f: 1 }; sh.f = +(fuel || 0).toFixed(3); if (sh.s === undefined) sh.s = 1; store.set('theend.ship', sh); }
 function shootArrow(from) {
   engineOn = true;
   const g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'lit'); g.setAttribute('pointer-events', 'none');
@@ -455,6 +467,7 @@ function shootArrow(from) {
   })(t1);
 }
 function stepEngine(t) {
+  burnFuel(t);
   engine += ((engineOn ? 1 : 0) - engine) * (engineOn ? .012 : .05);
   propPhase += .08 + engine * 1.4;
   const c = Math.cos(propPhase);
