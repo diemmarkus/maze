@@ -558,7 +558,8 @@ function closeShop() {
   setTimeout(() => { svg.classList.remove('zoom'); svg.style.transformOrigin = ''; }, 650); syncPC();
 }
 $('shopX')._act = closeShop;
-// tap the blinking cursor: a command line. For now: "level <month>" unlocks the first day of that month
+// tap the blinking cursor: a command line. "level <month>" unlocks the first day of that month,
+// "reset" warns and "reset yes" wipes all progress
 const openCmd = () => { $('cmdF').hidden = false; $('shopCur').hidden = true; $('cmd').value = ''; $('cmd').focus(); };
 $('shopCur').addEventListener('mousedown', e => e.preventDefault()); // don't let the tap steal the focus back
 $('shopCur').addEventListener('click', openCmd);
@@ -577,7 +578,15 @@ $('cmdF').addEventListener('submit', e => {
       store.set('theend.sel', n); syncWall();
       out = (de ? 'FREIGESCHALTET: 1. ' : 'UNLOCKED: ') + (de ? MONTHS.de[m].toUpperCase() : MONTHS.en[m].toUpperCase() + ' 1ST');
     }
-  } else if (cmd === 'help' || cmd === '?') out = 'LEVEL <MONTH>';
+  } else if (cmd === 'reset') {
+    // wipes all progress: levels, gears (also the lifetime total), upgrades, shield and fuel.
+    // Typing just "reset" only warns; it needs "reset yes" / "reset ja" to go through.
+    if (arg === 'yes' || arg === 'ja' || arg === 'y' || arg === 'j') {
+      for (const k of ['theend.level', 'theend.sel', 'theend.gears', 'theend.gearsTotal', 'theend.shop', 'theend.ship']) { try { localStorage.removeItem(k); } catch (_) {} }
+      syncWall(); syncPC(); renderShop();
+      out = de ? 'ALLES ZURÜCKGESETZT.\nES GEHT WIEDER AM 1. MÄRZ LOS.' : 'EVERYTHING RESET.\nBACK TO 1 MARCH.';
+    } else out = de ? '!! ACHTUNG !! LÖSCHT ALLEN FORTSCHRITT:\nLEVELS, ZAHNRÄDER UND UPGRADES.\nBESTÄTIGEN MIT: RESET JA' : '!! WARNING !! THIS ERASES ALL PROGRESS:\nLEVELS, GEARS AND UPGRADES.\nTO CONFIRM TYPE: RESET YES';
+  } else if (cmd === 'help' || cmd === '?') out = 'LEVEL <MONTH>\nRESET';
   else if (!cmd) out = '';
   else out = (de ? 'UNBEKANNTER BEFEHL: ' : 'UNKNOWN COMMAND: ') + cmd.toUpperCase();
   $('shopMsg').textContent = '> ' + raw.toUpperCase() + (out ? '\n' + out : '');
