@@ -160,6 +160,26 @@ let sel = isOpen(store.get('theend.sel', unlocked)) ? store.get('theend.sel', un
 // ---------- level generation ----------
 // Each level is a list of events along the flight distance. Fuel gets tighter with every level:
 // levels 1–2 one tank is plenty, from level 3 on cans have to be caught, and fewer spare ones are placed.
+// Every day of a month keeps the month's landscape but gets its own layout: where the canal, road and
+// railway run and how much they wind, which of them exist, field/block sizes, the mix of fields or
+// buildings, and extras like ponds, parks, lakes, wider canyons or more ledges.
+function makeLayout(n) {
+  const r = rng(n * 977 + 31);
+  return {
+    off: (r() - .5) * 110, amp: .5 + r() * .75, wig: .55 + r() * 1.1,
+    canal: r() < .82, canal2: r() < .25, road: r() < .85, rail: r() < .72,
+    row: [80, 100, 400 / 3][Math.floor(r() * 3)],
+    size: .65 + r() * .9,
+    mix: Array.from({ length: 8 }, () => .3 + r() * 1.5),
+    ponds: r() < .4, parks: r() < .45, lakes: r() < .4,
+    canyonW: .6 + r() * .9, terraces: 4 + Math.floor(r() * 4), hill: 170 + r() * 140, forest: .5 + r() * 1.1, gears: .015 + r() * .07,
+  };
+}
+// a winding line (canal, road, railway): kind 0, 1, 2 swing differently; all follow the day's layout
+function lineX(wy, s, kind) {
+  const L = LV.lay, base = 180 + L.off * [1, -.7, .4][kind], amp = [125, 150, 165][kind] * L.amp, per = [1000, 1150, 1400][kind] * L.wig;
+  return base + amp * Math.sin(wy / per + s * [1, 3, 5][kind] + [0, 2, 1][kind]) + 18 * Math.sin(wy / (330 * L.wig) + s * 2) * (kind === 0 ? 1 : 0);
+}
 function makeLevel(n) {
   // Difficulty ramps up gently: "e" grows half as fast as the level number, and each new enemy type
   // or rule gets a couple of levels of its own before the next one arrives.
@@ -206,7 +226,7 @@ function makeLevel(n) {
   const fireChance = n === 1 ? 0 : Math.min(.7, .1 + .045 * Math.max(0, ne - 2));
   // everything gets sturdier and hits harder as the year goes on – the workshop upgrades are needed
   const hpx = 1 + .09 * Math.max(0, ne - 2), dmgx = 1 + .07 * Math.max(0, ne - 2);
-  return { n, e, R, speed, L, burn, ev, i: 0, shootLv: n >= 2, fireChance, hpx, dmgx, gyroRate: Math.max(.9, 1.8 - .07 * Math.max(0, ne - 2)), turretRate: n <= 2 ? 3.4 : Math.max(1.2, 3.4 - Math.max(0, ne - 2) * .14), seed: n * 101, ne, bg: bgOf(n), season: seasonOf(n) };
+  return { n, e, R, speed, L, burn, ev, i: 0, shootLv: n >= 2, fireChance, hpx, dmgx, gyroRate: Math.max(.9, 1.8 - .07 * Math.max(0, ne - 2)), turretRate: n <= 2 ? 3.4 : Math.max(1.2, 3.4 - Math.max(0, ne - 2) * .14), seed: n * 101, ne, bg: bgOf(n), season: seasonOf(n), lay: makeLayout(n) };
 }
 
 // ---------- world ----------
@@ -309,9 +329,9 @@ function fighter(x, y, path) { return { k: 'fighter', x, y, x0: x, vy: 110 + Mat
 // ---------- ground chunks: a steampunk factory town seen from above (pre-rendered) ----------
 // Cobbled streets around city blocks with verdigris and rusty roofs, copper boilers and domes, gearworks,
 // coal heaps, copper pipes along the streets, a canal with moored boats and a double-track railway.
-const CH = 400, ST = 14, ROW = 100;
-function riverX(wy, s) { return 180 + 125 * Math.sin(wy / 900 + s) + 18 * Math.sin(wy / 300 + s * 2); }
-function roadX(wy, s) { return 180 + 150 * Math.sin(wy / 1100 + s * 3 + 2); }
+const CH = 400, ST = 14; let ROW = 100;
+function riverX(wy, s) { return lineX(wy, s, 0); }
+function roadX(wy, s) { return lineX(wy, s, 2); }
 function gearPath(g, x, y, r, n, rot) {
   g.beginPath();
   for (let i = 0; i < n * 2; i++) { const a = rot + i / (n * 2) * 6.283, q = i % 2 ? r * .82 : r, w = .5 / n * 3.1; g.lineTo(x + Math.cos(a - w) * q, y + Math.sin(a - w) * q); g.lineTo(x + Math.cos(a + w) * q, y + Math.sin(a + w) * q); }
@@ -414,10 +434,12 @@ function keepChunk(k, c) { chunks.set(k, c); if (chunks.size > 8) { for (const k
 function farmChunk(k) {
   const B = chunkBase(k); B.k = k;
   const { c, g, R, s, Y, WY, steam, pick } = B, SEA = LV.season, P = SEAS[SEA], SNOW = SEA === 0;
-  const canalAt = y => steer(180 + 125 * Math.sin(WY(y) / 1000 + s) + 18 * Math.sin(WY(y) / 330 + s * 2), WY(y));
-  const roadAt = y => steer(180 + 150 * Math.sin(WY(y) / 1150 + s * 3 + 2), WY(y));
-  const railAt = y => steer(180 + 165 * Math.sin(WY(y) / 1400 + s * 5 + 1), WY(y));
-  const busy = (x, y, d) => Math.abs(x - canalAt(y)) < d + 16 || Math.abs(x - roadAt(y)) < d + 10 || Math.abs(x - railAt(y)) < d + 14;
+  const L = LV.lay, RH = L.row, FAR = () => -999;
+  const canalAt = L.canal ? y => steer(lineX(WY(y), s, 0), WY(y)) : FAR;
+  const canal2At = L.canal && L.canal2 ? y => steer(360 - lineX(WY(y) + 700, s, 0), WY(y)) : FAR;
+  const roadAt = L.road ? y => steer(lineX(WY(y), s, 1), WY(y)) : FAR;
+  const railAt = L.rail ? y => steer(lineX(WY(y), s, 2), WY(y)) : FAR;
+  const busy = (x, y, d) => Math.abs(x - canalAt(y)) < d + 16 || Math.abs(x - canal2At(y)) < d + 16 || Math.abs(x - roadAt(y)) < d + 10 || Math.abs(x - railAt(y)) < d + 14;
   const smudge = (x, y, r, col) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); };
   const shade = (x, y, w, h, r = 2) => { g.fillStyle = 'rgba(18,15,12,.35)'; rrect(g, x + 3, y + 3, w, h, r); g.fill(); };
 
@@ -431,15 +453,16 @@ function farmChunk(k) {
     : SEA === 1 ? [['rows', 4], ['plowed', 3], ['young', 3], ['pasture', 2], ['orchard', 1.2], ['yard', 1.6]]
     : SEA === 2 ? [['wheat', 5], ['rows', 3], ['plowed', 1.5], ['pasture', 1.5], ['orchard', 1], ['yard', 1.6]]
     : [['stubble', 4], ['plowed', 3], ['wheat', 1.5], ['pasture', 1.5], ['orchard', 1.2], ['yard', 1.6]];
+  kinds.forEach((q, i) => { q[1] *= L.mix[i]; });   // the day's own mix of fields
   const ktot = kinds.reduce((a, q) => a + q[1], 0);
   const pickKind = () => { let r = R() * ktot; for (const [q, w] of kinds) if ((r -= w) <= 0) return q; return kinds[0][0]; };
   const parcels = [];
-  for (let r = 0; r < CH / 100; r++) for (let x = 4 - R() * 60; x < 360;) { const w = 70 + R() * 80; parcels.push({ x, y: r * 100 + 6, w, h: 88 }); x += w + 9; }
+  for (let r = 0; r < CH / RH - .01; r++) for (let x = 4 - R() * 60; x < 360;) { const w = (70 + R() * 80) * L.size; parcels.push({ x, y: r * RH + 6, w, h: RH - 12 }); x += w + 9; }
   // tracks
   g.fillStyle = P.road;
-  for (let r = 0; r <= CH / 100; r++) g.fillRect(0, r * 100 - 4, 360, 8);
+  for (let r = 0; r <= CH / RH + .01; r++) g.fillRect(0, r * RH - 4, 360, 8);
   for (let i = 0; i + 1 < parcels.length; i++) { const a = parcels[i], b = parcels[i + 1]; if (a.y === b.y) g.fillRect(a.x + a.w + 1, a.y - 2, b.x - a.x - a.w - 2, a.h + 4); }
-  g.fillStyle = P.rut; for (let r = 0; r <= CH / 100; r++) { g.fillRect(0, r * 100 - 2, 360, 1); g.fillRect(0, r * 100 + 1.5, 360, 1); }
+  g.fillStyle = P.rut; for (let r = 0; r <= CH / RH + .01; r++) { g.fillRect(0, r * RH - 2, 360, 1); g.fillRect(0, r * RH + 1.5, 360, 1); }
 
   const rowsIn = (p, col, gap, wdt, vert) => { g.fillStyle = col; if (vert) for (let x = p.x + 3; x < p.x + p.w - 2; x += gap) g.fillRect(x, p.y + 3, wdt, p.h - 6); else for (let y = p.y + 3; y < p.y + p.h - 2; y += gap) g.fillRect(p.x + 3, y, p.w - 6, wdt); };
   for (const p of parcels) {
@@ -486,8 +509,19 @@ function farmChunk(k) {
     if ((kind === 'plowed' || kind === 'rows' || kind === 'stubble' || kind === 'wheat') && R() < .35 && !SNOW) tractor(p.x + 10 + R() * (p.w - 20), p.y + 10 + R() * (p.h - 20), vert);
     if ((kind === 'stubble' || kind === 'wheat') && R() < .45 && SEA >= 2) bales(p.x + 8 + R() * (p.w - 24), p.y + 8 + R() * (p.h - 24));
   }
+  // a pond with reeds now and then
+  if (L.ponds && R() < .55) {
+    const x = 40 + R() * 280, y = 40 + R() * (CH - 80), rx = 18 + R() * 22, ry = 12 + R() * 16;
+    if (!busy(x, y, rx) && !reservedBox(WY, x - rx, x + rx, y - ry, y + ry)) {
+      g.fillStyle = SNOW ? '#d6dadb' : P.grass2; g.beginPath(); g.ellipse(x, y, rx + 6, ry + 6, 0, 0, 7); g.fill();
+      g.fillStyle = SNOW ? '#b9c6c9' : P.water; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill();
+      g.strokeStyle = SNOW ? 'rgba(255,255,255,.5)' : P.waterHi; g.lineWidth = 1; g.beginPath(); g.ellipse(x - rx * .2, y - ry * .2, rx * .5, ry * .4, 0, 3.6, 5.6); g.stroke();
+      if (!SNOW) { g.strokeStyle = '#5c6a3a'; g.lineWidth = 1; g.beginPath(); for (let i = 0; i < 26; i++) { const a = R() * 6.28, qx = x + Math.cos(a) * rx, qy = y + Math.sin(a) * ry; g.moveTo(qx, qy); g.lineTo(qx + (R() - .5) * 2, qy - 3 - R() * 2); } g.stroke(); }
+      if (R() < .5) { g.fillStyle = '#e8e4da'; g.fillRect(x + (R() - .5) * rx, y + (R() - .5) * ry, 2, 1.4); }
+    }
+  }
   // hedges and trees along the tracks
-  for (let i = 0; i < 14; i++) { const r = Math.floor(R() * (CH / 100 + 1)), x = R() * 360, y = r * 100 + (R() < .5 ? -8 : 8); if (busy(x, y, 4) || reservedBox(WY, x - 5, x + 5, y - 5, y + 5)) continue; for (let j = 0; j < 2 + R() * 3; j++) treeBlob(g, R, x + j * 7, y + (R() - .5) * 3, 3.5 + R() * 2.5, P, SEA); }
+  for (let i = 0; i < 14; i++) { const r = Math.floor(R() * (CH / RH + 1)), x = R() * 360, y = r * RH + (R() < .5 ? -8 : 8); if (busy(x, y, 4) || reservedBox(WY, x - 5, x + 5, y - 5, y + 5)) continue; for (let j = 0; j < 2 + R() * 3; j++) treeBlob(g, R, x + j * 7, y + (R() - .5) * 3, 3.5 + R() * 2.5, P, SEA); }
 
   function farmyard(p) {
     const items = ['barn', 'silos', 'glass', 'mill', 'barn', 'glass'];
@@ -545,7 +579,10 @@ function farmChunk(k) {
 
   // dirt road
   const path = (fx, off, w, col, dash) => { g.beginPath(); for (let y = -10; y <= CH + 10; y += 8) { const x = fx(y) + off; y === -10 ? g.moveTo(x, y) : g.lineTo(x, y); } g.strokeStyle = col; g.lineWidth = w; if (dash) g.setLineDash(dash); g.stroke(); g.setLineDash([]); };
+  if (L.road) {
   path(roadAt, 0, 13, 'rgba(60,45,30,.25)'); path(roadAt, 0, 11, P.road); path(roadAt, -2.5, 1, P.rut); path(roadAt, 2.5, 1, P.rut);
+  }
+  if (L.canal) {
   // irrigation canal with grassy banks, round pump basins and wooden bridges
   const water = SNOW ? '#b6c3c6' : P.water;
   path(canalAt, 0, 26, SNOW ? '#bfc4c2' : '#66704a'); path(canalAt, 0, 20, '#5d5a52'); path(canalAt, 0, 16, water);
@@ -563,13 +600,16 @@ function farmChunk(k) {
     g.fillStyle = 'rgba(18,15,12,.3)'; g.fillRect(Math.min(px, px + sd * len), y + 6, len, 3); g.fillStyle = '#7a5236'; g.fillRect(Math.min(px, px + sd * len), y + 3, len, 3); g.fillStyle = '#b07e52'; g.fillRect(Math.min(px, px + sd * len), y + 3, len, .9);
     for (let q = 10; q < len; q += 20) { g.fillStyle = '#5a3a22'; g.fillRect(px + sd * q - 1, y + 2, 2, 5); }
   }
-  for (let r = 0; r <= CH / 100; r++) { // bridges where the tracks cross the canal
-    const y = r * 100, x = canalAt(y);
+  for (let r = 0; r <= CH / RH + .01; r++) { // bridges where the tracks cross the canal
+    const y = r * RH, x = canalAt(y);
     g.fillStyle = 'rgba(18,15,12,.35)'; g.fillRect(x - 13, y - 3, 28, 10); g.fillStyle = '#6e5238'; g.fillRect(x - 14, y - 5, 28, 10);
     g.strokeStyle = 'rgba(40,28,16,.5)'; g.lineWidth = .7; g.beginPath(); for (let q = x - 12; q < x + 14; q += 3) { g.moveTo(q, y - 5); g.lineTo(q, y + 5); } g.stroke();
     g.fillStyle = '#3a2a1c'; g.fillRect(x - 14, y - 5, 28, 1.2); g.fillRect(x - 14, y + 3.8, 28, 1.2);
     if (SNOW) { g.fillStyle = 'rgba(240,242,244,.55)'; g.fillRect(x - 13, y - 3, 26, 5); }
   }
+  }
+  if (L.canal2) { path(canal2At, 0, 22, SNOW ? '#bfc4c2' : '#66704a'); path(canal2At, 0, 16, '#5d5a52'); path(canal2At, 0, 12, SNOW ? '#b6c3c6' : P.water); for (let r = 0; r <= CH / RH + .01; r++) { const y = r * RH, x = canal2At(y); g.fillStyle = '#6e5238'; g.fillRect(x - 11, y - 5, 22, 10); g.fillStyle = '#3a2a1c'; g.fillRect(x - 11, y - 5, 22, 1.2); g.fillRect(x - 11, y + 3.8, 22, 1.2); } }
+  if (L.rail) {
   // railway with sleepers, the odd goods train (hay, logs, coal)
   path(railAt, 0, 18, SNOW ? '#b0aca4' : '#6e6252'); path(railAt, 0, 9, '#5e4a3a', [2, 2.6]); path(railAt, -3, 1.3, '#2e2c29'); path(railAt, 3, 1.3, '#2e2c29');
   if (R() < .4) {
@@ -581,6 +621,7 @@ function farmChunk(k) {
       if (!i) { g.fillStyle = '#8a5a36'; g.beginPath(); g.arc(xx, yy - 4, 3.4, 0, 7); g.fill(); steam(xx, yy - 4); }
       else { g.fillStyle = pick(['#c9ac62', '#6a4a32', '#26231f']); g.fillRect(xx - 3.5, yy - 6, 7, 12); }
     }
+  }
   }
   drawAirfields(B, SNOW ? '#c4c0b8' : '#8a7c62', SEA);
   return keepChunk(k, c);
@@ -601,14 +642,17 @@ const MSEAS = [ // winter, spring, summer, autumn
 function* mountainChunk(k) {
   const B = chunkBase(k); B.k = k;
   const { c, g, R, s, Y, WY, steam, pick } = B, SEA = LV.season, P = MSEAS[SEA], SNOW = SEA === 0;
-  const canyonW = wy => steer(180 + 105 * Math.sin(wy / 820 + s) + 30 * Math.sin(wy / 260 + s * 1.7), wy);
-  const railW = wy => steer(180 + 138 * Math.sin(wy / 1050 + s * 2 + 1), wy);
+  const L = LV.lay, CWF = L.canyonW;
+  const canyonW = wy => steer(180 + L.off + 105 * L.amp * Math.sin(wy / (820 * L.wig) + s) + 30 * Math.sin(wy / 260 + s * 1.7), wy);
+  const railW = L.rail ? wy => steer(180 - L.off * .6 + 138 * Math.sin(wy / (1050 * L.wig) + s * 2 + 1), wy) : () => -999;
+  // on lake days the river opens up into wide lakes here and there
+  const lakeW = L.lakes ? wy => 70 * smooth(.55, .8, vnoise(wy / 260, 3.3, s + 9)) : () => 0;
   const sd = s * 13 % 1000;
   function height(x, wy) {
-    const n = .55 * fbm(x / 230 + sd, wy / 230, s, 3) + .45 * (1 - Math.abs(2 * fbm(x / 95 + sd, wy / 95, s + 5, 3) - 1));   // big massifs + ridges
-    const d = Math.abs(x - canyonW(wy)), v = smooth(10, 64, d);                         // steep canyon walls
+    const n = .55 * fbm(x / L.hill + sd, wy / L.hill, s, 3) + .45 * (1 - Math.abs(2 * fbm(x / 95 + sd, wy / 95, s + 5, 3) - 1));   // big massifs + ridges
+    const d = Math.max(0, Math.abs(x - canyonW(wy)) - lakeW(wy)), v = smooth(10 * CWF, 64 * CWF, d);   // steep canyon walls
     let h = .06 + .94 * (.25 * smooth(40, 190, d) + .75 * n * Math.sqrt(v));
-    const t = h * 5, f = t - Math.floor(t); h = (Math.floor(t) + smooth(.55, 1, f)) / 5;   // a few big ledges with steep walls
+    const t = h * L.terraces, f = t - Math.floor(t); h = (Math.floor(t) + smooth(.55, 1, f)) / L.terraces;   // ledges with steep walls
     const fw = fieldWeight(x, wy); if (fw > 0) h = h + (.4 - h) * fw;                     // flat ground for the airfields
     return h;
   }
@@ -623,10 +667,10 @@ function* mountainChunk(k) {
   for (let j = -1; j <= CHH; j++) { if (j % 30 === 0) yield; for (let i = 0; i < CW; i++) {
     const o0 = (j + 1) * RW + i, h = hs[o0], slope = Math.hypot(hs[o0 + 1] - h, hs[o0 + CW + 1] - h) * 60;
     const dx = hd[o0 + 1] - hd[o0], dy = hd[o0 + CW + 1] - hd[o0];
-    const x = i * cw, wy = WY(j * chh), d = Math.abs(x - canyonW(wy));
+    const x = i * cw, wy = WY(j * chh), d = Math.max(0, Math.abs(x - canyonW(wy)) - lakeW(wy));
     const patch = vnoise(x / 34, wy / 34, 22);
     let col, isSnow = false;
-    if (d < 8 && fieldWeight(x, wy) < .5) { // the river; white water where it drops over a step
+    if (d < 8 * CWF && fieldWeight(x, wy) < .5) { // the river (and lakes); white water where it drops over a step
       col = slope > .5 ? [228, 236, 234] : P.water.map(v => v + (patch * 18 - 9));
       if (SNOW && slope <= .5) col = [190, 205, 210];
     } else if (slope > .8) col = mix(P.cliff, P.rock, patch * .6);                          // rock wall
@@ -650,11 +694,11 @@ function* mountainChunk(k) {
   for (let n = 0; n < 1600; n++) { const i = Math.floor(R() * CW), j = Math.floor(R() * CHH), h = hs[(j + 1) * RW + i], sl = Math.hypot(hs[(j + 1) * RW + i + 1] - h, hs[(j + 2) * RW + i] - h) * 60; if (sl > .8) { const x = i * cw, y = j * chh; g.moveTo(x, y); g.lineTo(x + (R() - .5) * 3, y + 3 + R() * 3); } }
   g.stroke();
   const hAt = (x, y) => { const i = Math.max(0, Math.min(CW - 1, Math.round(x / cw))), j = Math.max(0, Math.min(CHH - 1, Math.round(y / chh))); const h = hs[(j + 1) * RW + i]; return { h, sl: Math.hypot(hs[(j + 1) * RW + i + 1] - h, hs[(j + 2) * RW + i] - h) * 60 }; };
-  const nearCanyon = (x, y, d) => Math.abs(x - canyonW(WY(y))) < d;
+  const nearCanyon = (x, y, d) => Math.abs(x - canyonW(WY(y))) < d + lakeW(WY(y));
   yield;
 
   // pine forests on the lower terraces (larches turn orange in autumn, snow on the tips in winter)
-  for (let n = 0; n < 800; n++) {
+  for (let n = 0, nn = 800 * L.forest; n < nn; n++) {
     const x = R() * 360, y = R() * CH, q = hAt(x, y);
     if (q.sl > .6 || q.h > (SNOW ? .5 : P.snow - .12) || q.h < .2 || nearCanyon(x, y, 18) || fieldWeight(x, WY(y)) > 0 || vnoise(x / 40 + 5, WY(y) / 40, s + 3) < .45) continue;
     const r = 3 + R() * 2.4;
@@ -689,6 +733,7 @@ function* mountainChunk(k) {
     if (R() < .7) { g.fillStyle = '#2f2a24'; g.beginPath(); g.arc(x + w - 4, y + 4, 2.2, 0, 7); g.fill(); steam(x + w - 4, y + 4); }
     if (R() < .4) { g.fillStyle = '#8a5a36'; g.fillRect(x - 10, y + h / 2 - 1.5, 10, 3); g.fillStyle = '#5a3a22'; g.beginPath(); g.arc(x - 12, y + h / 2, 4, 0, 7); g.fill(); }
   }
+  if (L.rail) {
   // railway on the ledges; over the canyon it runs on a timber trestle
   const path = (fx, off, w, col, dash) => { g.beginPath(); for (let y = -10; y <= CH + 10; y += 6) { const x = fx(WY(y)) + off; y === -10 ? g.moveTo(x, y) : g.lineTo(x, y); } g.strokeStyle = col; g.lineWidth = w; if (dash) g.setLineDash(dash); g.stroke(); g.setLineDash([]); };
   for (let y = -6; y <= CH + 6; y += 3) { // trestle where the track is over the canyon
@@ -706,6 +751,7 @@ function* mountainChunk(k) {
       if (!i) { g.fillStyle = '#8a5a36'; g.beginPath(); g.arc(xx, yy - 4, 3.4, 0, 7); g.fill(); steam(xx, yy - 4); }
       else { g.fillStyle = SNOW ? '#d8dadb' : '#26231f'; g.beginPath(); g.ellipse(xx, yy - 1, 3.4, 5, 0, 0, 7); g.fill(); }
     }
+  }
   }
   // cable car across the canyon: two lattice towers, the rope and a couple of gondolas
   if (R() < .55) {
@@ -728,7 +774,8 @@ function cityChunk(k) {
   const g = c.getContext('2d'); g.setTransform(S * DPR, 0, 0, S * DPR, 0, 0);
   const R = rng((LV.seed + 7) * 1000 + k * 31 + 5000), y0 = k * CH, s = LV.seed;
   const Y = wy => CH - (wy - y0), WY = y => y0 + CH - y;
-  const canalAt = y => steer(riverX(WY(y), s), WY(y)), railAt = y => steer(roadX(WY(y), s), WY(y));
+  const L = LV.lay; ROW = L.row;
+  const canalAt = L.canal ? y => steer(riverX(WY(y), s), WY(y)) : () => -999, railAt = L.rail ? y => steer(roadX(WY(y), s), WY(y)) : () => -999;
   const free = (x, y, d) => Math.abs(x - canalAt(y)) > d * .5 + 18 && Math.abs(x - railAt(y)) > d * .5 + 14;   // canal and tracks are drawn on top, so lots may reach under them
   const steam = (x, y) => c.em.push({ x, wy: WY(y) });
   const pick = a => a[Math.floor(R() * a.length)];
@@ -854,15 +901,16 @@ function cityChunk(k) {
     for (let i = 0; i < n; i++) { const hx = x + i * w / n, hw = w / n - 1.5; (R() < .7 ? roofRust : roofVerdigris)(hx, y + R() * 3, hw, h - 3 - R() * 3); }
   }
   const lots = [[roofVerdigris, 3], [roofRust, 3], [boiler, 2], [dome, 1.4], [gearworks, 1.4], [coal, 1], [houses, 2]];
+  lots.forEach((l, i) => { l[1] *= L.mix[i]; });   // the day's own mix: more factories, more houses, more coal…
   const lotTot = lots.reduce((a, l) => a + l[1], 0);
   const pickLot = () => { let r = R() * lotTot; for (const [f, wt] of lots) if ((r -= wt) <= 0) return f; return roofRust; };
 
   // ---- city blocks: rows between the cross streets, random widths ----
   const blocks = [];
-  for (let r = 0; r < CH / ROW; r++) {
+  for (let r = 0; r < CH / ROW - .01; r++) {
     const by = r * ROW + ST / 2, bh = ROW - ST;
     for (let x = ST / 2 - R() * 50; x < 360;) {
-      const w = 64 + R() * 70; blocks.push({ x, y: by, w, h: bh }); x += w + ST;
+      const w = (64 + R() * 70) * L.size; blocks.push({ x, y: by, w, h: bh }); x += w + ST;
     }
   }
   for (const b of blocks) {
@@ -875,7 +923,15 @@ function cityChunk(k) {
     for (let i = 0; i < 3; i++) smudge(b.x + R() * b.w, b.y + R() * b.h, 6 + R() * 10, 'rgba(20,16,12,.25)');
     // a giant gear machine fills a whole block now and then
     const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
-    if (R() < .045 && free(cx, cy, b.w / 2)) {
+    // a little park now and then: lawn, gravel paths, trees and a fountain
+    if (L.parks && R() < .16 && free(cx, cy, b.w / 3)) {
+      g.fillStyle = SNOW ? '#d4d7d6' : SP.grass; rrect(g, b.x + 3, b.y + 3, b.w - 6, b.h - 6, 5); g.fill();
+      g.strokeStyle = SNOW ? '#b8b5ae' : '#9a8f7c'; g.lineWidth = 3; g.beginPath(); g.moveTo(b.x + 4, cy); g.lineTo(b.x + b.w - 4, cy); g.moveTo(cx, b.y + 4); g.lineTo(cx, b.y + b.h - 4); g.stroke();
+      for (let t = 0; t < b.w * b.h / 500; t++) { const tx = b.x + 9 + R() * (b.w - 18), ty = b.y + 9 + R() * (b.h - 18); if (Math.abs(tx - cx) > 6 && Math.abs(ty - cy) > 6) treeBlob(g, R, tx, ty, 3.5 + R() * 2.5, SP, SEA); }
+      g.fillStyle = '#8a8275'; g.beginPath(); g.arc(cx, cy, 8, 0, 7); g.fill(); g.fillStyle = SNOW ? '#c6d1d3' : '#4b5355'; g.beginPath(); g.arc(cx, cy, 5.5, 0, 7); g.fill(); g.fillStyle = '#9a7a48'; g.beginPath(); g.arc(cx, cy, 1.8, 0, 7); g.fill();
+      continue;
+    }
+    if (R() < L.gears && free(cx, cy, b.w / 2)) {
       const r = Math.min(b.w, b.h) / 2 - 5;
       g.fillStyle = 'rgba(18,15,12,.4)'; gearPath(g, cx + 4, cy + 4, r, 26, 0); g.fill();
       g.fillStyle = '#8a6a3e'; gearPath(g, cx, cy, r, 26, R()); g.fill(); g.strokeStyle = '#2f2213'; g.lineWidth = 1.2; g.stroke();
@@ -946,6 +1002,7 @@ function cityChunk(k) {
   }
 
   if (SEA === 3 || SEA === 1) for (let i = 0; i < 160; i++) { const x = R() * 360, y = R() * CH; g.fillStyle = SEA === 3 ? pick(['#9a6a30', '#7a4a26', '#b08040']) : 'rgba(226,196,200,.8)'; g.fillRect(x, y, 1.6, 1.2); }
+  if (L.canal) {
   // ---- canal: stone walls, olive water, moored boats, bridges at the cross streets ----
   const canal = (w, col) => { g.beginPath(); for (let y = -10; y <= CH + 10; y += 8) { const x = canalAt(y); y === -10 ? g.moveTo(x, y) : g.lineTo(x, y); } g.strokeStyle = col; g.lineWidth = w; g.stroke(); };
   canal(42, '#7c7468'); canal(36, '#4a443c');
@@ -971,6 +1028,8 @@ function cityChunk(k) {
     g.fillStyle = '#4a443c'; g.fillRect(x - 24, y - 7, 48, 1.6); g.fillRect(x - 24, y + 5.4, 48, 1.6);
   }
 
+  }
+  if (L.rail) {
   // ---- double-track railway on a gravel bed, the odd train with steam ----
   const line = (off, w, col, dash) => { g.beginPath(); for (let y = -10; y <= CH + 10; y += 8) { const x = railAt(y) + off; y === -10 ? g.moveTo(x, y) : g.lineTo(x, y); } g.strokeStyle = col; g.lineWidth = w; if (dash) g.setLineDash(dash); g.stroke(); g.setLineDash([]); };
   line(0, 30, '#5a5249'); line(0, 30, 'rgba(30,26,22,.25)', [1, 3]);
@@ -996,6 +1055,7 @@ function cityChunk(k) {
     }
   }
 
+  }
   // ---- home airfield at the start: runway on a cobbled square, hangar with a verdigris roof ----
   if (k === 0 || k === -1) {
     const ry0 = Y(-140), ry1 = Y(420);
