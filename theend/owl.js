@@ -54,7 +54,7 @@ const S = {
   lidL: spring(0, .45, .5), lidR: spring(0, .45, .5),
   pLx: spring(0, .22, .62), pLy: spring(0, .22, .62), pRx: spring(0, .22, .62), pRy: spring(0, .22, .62),
 };
-let hopY = 0, hopV = 0, shake = 0, armLen = 0, armOn = false;
+let quaking = false, hopY = 0, hopV = 0, shake = 0, armLen = 0, armOn = false;
 
 // ---------- state ----------
 let stage = 'dark', run = 0, darkLoop, hintT;
@@ -141,7 +141,7 @@ function frame(now) {
   valve.setAttribute('transform', `translate(96 104) rotate(${valveAng.toFixed(1)})`);
   bulbSwingV = (bulbSwingV - bulbSwing * .02) * .97; bulbSwing += bulbSwingV;
   bulb.setAttribute('transform', `rotate(${bulbSwing.toFixed(2)} 200 30)`);
-  quake *= .9; svg.style.transform = quake > .3 ? `translate(${((Math.random() - .5) * quake).toFixed(1)}px,${((Math.random() - .5) * quake).toFixed(1)}px)` : '';
+  quake *= .9; if (quake > .3) { svg.style.transform = `translate(${((Math.random() - .5) * quake).toFixed(1)}px,${((Math.random() - .5) * quake).toFixed(1)}px)`; quaking = true; } else if (quaking) { svg.style.transform = ''; quaking = false; }
 
   stepSparks();
   stepGlass();
@@ -168,11 +168,12 @@ addEventListener('pointercancel', () => { held = false; });
 setInterval(() => { if (!held && target && performance.now() - lastMove > 2600) target = null; }, 500);
 
 // ---------- language: German / English (shared with Jonas' other games) ----------
-const DE = {"Hello?": "Hallo?","Hi there…": "Hallöchen…","Is someone there?": "Ist da jemand?","Ouch! That hurt!": "Autsch! Das tat weh!","Phew…": "Puh…","Hang on. The switch…": "Moment. Der Schalter…","Ah. That’s better.": "Ah. Schon besser.","Forgive the state of me. Long war. Longer parties.": "Verzeih meinen Zustand. Langer Krieg. Noch längere Feiern.","Pop. Lucky you – the gas went out the window.": "Plopp. Glück gehabt – das Gas ist durchs Fenster raus.","Pop. That was my last bulb.": "Plopp. Das war meine letzte Birne.","WHOA!": "WOAH!","Thanks for nothing.": "Danke für nichts.","Careful. That’s old glass.": "Vorsicht. Das ist altes Glas.","Don’t you dare.": "Wag es ja nicht.","Hey. Hands off the window.": "He. Finger weg vom Fenster.","It’s holding… barely.": "Hält noch… gerade so.","Stop knocking.": "Hör auf zu klopfen.","That one’s tougher than it looks.": "Die ist zäher, als sie aussieht.","Oh, wonderful. Now there’s a draught.": "Na wunderbar. Jetzt zieht’s.","There goes another one.": "Da geht die nächste.","I’m sending you the bill.": "Die Rechnung schick ich dir.","Who taught you manners?": "Wer hat dir Manieren beigebracht?","Fine. Smash it all. See if I care.": "Schön. Hau alles kaputt. Ist mir doch egal.","Link copied. Send it to a friend.": "Link kopiert. Schick ihn einem Freund.","…oh. Not again.": "…oh. Nicht schon wieder.","Easy on the pressure, friend…": "Langsam mit dem Druck, Freundchen…","Thank you.": "Danke.","It’s already broken. Happy now?": "Die ist schon kaputt. Zufrieden?","Ah, the old clock. Settings.": "Ah, die alte Uhr. Einstellungen.","The flight calendar. Pick a day.": "Der Flugkalender. Such dir einen Tag aus.","Extra protection turned on!": "Extra-Schutz eingeschaltet!","Extra protection off. Brave.": "Extra-Schutz aus. Mutig.","Again?! Seriously?": "Schon wieder?! Im Ernst?","Hey! Watch it.": "He! Pass doch auf.","Mind the eyes. They’re the only originals.": "Vorsicht, die Augen. Die sind noch original.","Steady on.": "Immer langsam.","Twelve campaigns. Thirteen hangovers.": "Zwölf Feldzüge. Dreizehn Kater.","Do you mind? I was brooding.": "Darf ich bitten? Ich hab gerade gegrübelt.","I see you. Both of you. Wait…": "Ich seh dich. Euch beide. Moment…","As an app: Share ⬆︎ → “Add to Home Screen”": "Als App: Teilen ⬆︎ → „Zum Home-Bildschirm“","As an app: browser menu ⋮ → “Install app”": "Als App: Browser-Menü ⋮ → „App installieren“","Back in one piece!": "Heil zurück!","Still flying, then.": "Fliegst also noch.","Nice landing. Mostly.": "Schöne Landung. Größtenteils.", "Hey! Who’s starting my plane?!": "He! Wer startet da mein Flugzeug?!", "Well. At least she still runs.": "Na. Wenigstens läuft sie noch.", "She’s already running, thank you.": "Die läuft schon, danke."};
+const DE = {"Hello?": "Hallo?","Hi there…": "Hallöchen…","Is someone there?": "Ist da jemand?","Ouch! That hurt!": "Autsch! Das tat weh!","Phew…": "Puh…","Hang on. The switch…": "Moment. Der Schalter…","Ah. That’s better.": "Ah. Schon besser.","Forgive the state of me. Long war. Longer parties.": "Verzeih meinen Zustand. Langer Krieg. Noch längere Feiern.","Pop. Lucky you – the gas went out the window.": "Plopp. Glück gehabt – das Gas ist durchs Fenster raus.","Pop. That was my last bulb.": "Plopp. Das war meine letzte Birne.","WHOA!": "WOAH!","Thanks for nothing.": "Danke für nichts.","Careful. That’s old glass.": "Vorsicht. Das ist altes Glas.","Don’t you dare.": "Wag es ja nicht.","Hey. Hands off the window.": "He. Finger weg vom Fenster.","It’s holding… barely.": "Hält noch… gerade so.","Stop knocking.": "Hör auf zu klopfen.","That one’s tougher than it looks.": "Die ist zäher, als sie aussieht.","Oh, wonderful. Now there’s a draught.": "Na wunderbar. Jetzt zieht’s.","There goes another one.": "Da geht die nächste.","I’m sending you the bill.": "Die Rechnung schick ich dir.","Who taught you manners?": "Wer hat dir Manieren beigebracht?","Fine. Smash it all. See if I care.": "Schön. Hau alles kaputt. Ist mir doch egal.","Link copied. Send it to a friend.": "Link kopiert. Schick ihn einem Freund.","…oh. Not again.": "…oh. Nicht schon wieder.","Easy on the pressure, friend…": "Langsam mit dem Druck, Freundchen…","Thank you.": "Danke.","It’s already broken. Happy now?": "Die ist schon kaputt. Zufrieden?","Ah, the old clock. Settings.": "Ah, die alte Uhr. Einstellungen.","The flight calendar. Pick a day.": "Der Flugkalender. Such dir einen Tag aus.","Extra protection turned on!": "Extra-Schutz eingeschaltet!","Extra protection off. Brave.": "Extra-Schutz aus. Mutig.","Again?! Seriously?": "Schon wieder?! Im Ernst?","Hey! Watch it.": "He! Pass doch auf.","Mind the eyes. They’re the only originals.": "Vorsicht, die Augen. Die sind noch original.","Steady on.": "Immer langsam.","Twelve campaigns. Thirteen hangovers.": "Zwölf Feldzüge. Dreizehn Kater.","Do you mind? I was brooding.": "Darf ich bitten? Ich hab gerade gegrübelt.","I see you. Both of you. Wait…": "Ich seh dich. Euch beide. Moment…","As an app: Share ⬆︎ → “Add to Home Screen”": "Als App: Teilen ⬆︎ → „Zum Home-Bildschirm“","As an app: browser menu ⋮ → “Install app”": "Als App: Browser-Menü ⋮ → „App installieren“","Back in one piece!": "Heil zurück!","Still flying, then.": "Fliegst also noch.","Nice landing. Mostly.": "Schöne Landung. Größtenteils.", "Hey! Who’s starting my plane?!": "He! Wer startet da mein Flugzeug?!", "Well. At least she still runs.": "Na. Wenigstens läuft sie noch.", "She’s already running, thank you.": "Die läuft schon, danke.", "The old terminal. Still works.": "Das alte Terminal. Läuft noch."};
 let LANGC = 'de';
 try { const v = localStorage.getItem('irrgarten.lang'); if (v === 'de' || v === 'en') LANGC = v; else if (!(navigator.language || 'de').startsWith('de')) LANGC = 'en'; } catch (_) {}
 const tr = t => (LANGC === 'de' && DE[t]) || t;
 function applyLang() {
+  if (typeof syncPC === 'function') try { syncPC(); } catch (_) {}
   document.documentElement.lang = LANGC;
   const st = document.getElementById('setTitle'); if (st) st.textContent = LANGC === 'de' ? 'EINSTELLUNGEN' : 'SETTINGS';
   const tag = document.getElementById('langTag'); if (tag) tag.textContent = LANGC.toUpperCase();
@@ -440,6 +441,52 @@ function stepEngine(t) {
 }
 function stopEngine() { engineOn = false; engine = 0; arrowEl && arrowEl.remove(); arrowEl = null; puffs.forEach(p => p.el.remove()); puffs = []; propDisc.setAttribute('opacity', 0); propBlades.removeAttribute('transform'); planeOuter.setAttribute('transform', 'translate(-26 -75)'); }
 
+// ---------- old computer: shows the gears from the flights; tap to zoom into the workshop store ----------
+const SHOP = [
+  { id: 'shield', de: 'SCHILD +25%', en: 'SHIELD +25%', price: [20, 40, 70], max: 3 },
+  { id: 'tank', de: 'TANK +25%', en: 'FUEL TANK +25%', price: [20, 40, 70], max: 3 },
+  { id: 'gun', de: 'DOPPELLAUF', en: 'TWIN GUNS', price: [60], max: 1 },
+  { id: 'paint', de: 'GOLDLACK', en: 'GOLD PAINT', price: [100], max: 1 },
+];
+const pcG = $('pcGears');
+function syncPC() { pcG.textContent = '⚙ ' + store.get('theend.gears', 0); $('pcLabel').textContent = LANGC === 'de' ? 'ZAHNRÄDER' : 'GEARS'; }
+setInterval(() => { $('pcCursor').setAttribute('opacity', (Date.now() / 500 | 0) % 2 ? 1 : 0); }, 250);
+function renderShop(msg) {
+  const de = LANGC === 'de', gears = store.get('theend.gears', 0), own = store.get('theend.shop', {});
+  $('shopTitle').textContent = de ? 'WERKSTATT-LADEN' : 'WORKSHOP STORE';
+  $('shopBal').textContent = (de ? 'ZAHNRÄDER: ' : 'GEARS: ') + gears + ' ⚙';
+  const list = $('shopList'); list.replaceChildren();
+  for (const it of SHOP) {
+    const lvl = own[it.id] || 0, done = lvl >= it.max, price = done ? 0 : it.price[lvl];
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'it' + (done ? ' owned' : '');
+    const name = document.createElement('b'); name.textContent = '> ' + (de ? it.de : it.en) + (it.max > 1 ? ` [${lvl}/${it.max}]` : '');
+    const pr = document.createElement('i'); pr.textContent = done ? (de ? 'GEKAUFT' : 'OWNED') : price + ' ⚙';
+    b.append(name, pr);
+    b.onclick = () => {
+      if (done) return;
+      const g = store.get('theend.gears', 0);
+      if (g < price) return renderShop(de ? 'ZU WENIG ZAHNRÄDER. AB IN DEN HIMMEL!' : 'NOT ENOUGH GEARS. GO FLY!');
+      store.set('theend.gears', g - price); own[it.id] = lvl + 1; store.set('theend.shop', own);
+      renderShop((de ? 'GEKAUFT: ' : 'BOUGHT: ') + (de ? it.de : it.en)); syncPC();
+    };
+    list.appendChild(b);
+  }
+  $('shopX').textContent = de ? '[ ZURÜCK ]' : '[ EXIT ]';
+  $('shopMsg').textContent = msg || (de ? 'WÄHLE EIN TEIL.' : 'PICK A PART.');
+}
+function openShop() {
+  const r = $('pc').querySelector('rect[rx="7"]').getBoundingClientRect(), cx = r.x + r.width / 2, cy = r.y + r.height / 2;
+  svg.classList.add('zoom'); svg.style.transformOrigin = `${cx}px ${cy}px`;
+  const sc = Math.max(innerWidth / r.width, innerHeight / r.height) * 1.05;
+  svg.style.transform = `translate(${innerWidth / 2 - cx}px,${innerHeight / 2 - cy}px) scale(${sc.toFixed(2)})`;
+  renderShop(); setTimeout(() => $('shop').classList.add('on'), 450);
+}
+function closeShop() {
+  $('shop').classList.remove('on'); svg.style.transform = '';
+  setTimeout(() => { svg.classList.remove('zoom'); svg.style.transformOrigin = ''; }, 650); syncPC();
+}
+$('shopX').onclick = closeShop;
+
 // ---------- wall clock (real time) and the settings it opens ----------
 {
   const ticks = $('clockTicks');
@@ -493,6 +540,7 @@ svg.addEventListener('pointerdown', ev => {
     if (Math.hypot(pt.x - ENGINE.x, pt.y - ENGINE.y) < 34) { if (engineOn) talk('She’s already running, thank you.'); else shootArrow(pt); return; }
   }
   if (!body.classList.contains('dark') && stage !== 'boom' && ev.target.classList && ev.target.classList.contains('pane')) { hitPane(ev.target._pane); return; }
+  if (!body.classList.contains('dark') && stage !== 'boom' && ev.target.closest('#pc')) { talk('The old terminal. Still works.'); openShop(); return; }
   if (!body.classList.contains('dark') && stage !== 'boom' && ev.target.closest('#clock')) { talk('Ah, the old clock. Settings.'); openSettings(); return; }
   if (!body.classList.contains('dark') && stage !== 'boom' && ev.target.closest('#cal')) { talk('The flight calendar. Pick a day.'); hop(4); openCal(); return; }
   if (!body.classList.contains('dark') && stage !== 'boom' && ev.target.closest('#kidhelm')) {
@@ -531,5 +579,5 @@ if (location.hash === '#lit') {
   stage = 'lit'; lit(true); lever.setAttribute('transform', 'rotate(180 30 428)'); plate.style.display = 'block'; showInstall(true); blindY = blindT = BLIND_UP;
   setTimeout(() => { talk(['Back in one piece!', 'Still flying, then.', 'Nice landing. Mostly.'][Math.floor(Math.random() * 3)]); hop(5); }, 300);
 } else start();
-applyLang();
+applyLang(); syncPC();
 })();

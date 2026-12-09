@@ -23,7 +23,7 @@
 <meta property="og:image:height" content="630">
 <title>The End</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@800&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@800&family=VT323&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box}
@@ -90,6 +90,22 @@ body.dark #install{display:none}
 #setOv .row[hidden]{display:none}
 #setOv .row:focus-visible,#setX:focus-visible{outline:2px solid #7a1d12;outline-offset:2px}
 #panes rect{cursor:pointer}
+
+#shop{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:#06140a;opacity:0;transition:opacity .35s;pointer-events:none}
+#shop.on{opacity:1;pointer-events:auto}
+#shop .scr{position:relative;width:100%;height:100%;padding:max(26px,env(safe-area-inset-top)) 22px max(22px,env(safe-area-inset-bottom));font:22px/1.25 VT323,monospace;color:#6dff8a;text-shadow:0 0 6px rgba(109,255,138,.65);overflow:auto;background:radial-gradient(ellipse at center,#0c2a14 0%,#06140a 70%,#020703 100%)}
+#shop .scr::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(transparent 0 2px,rgba(0,0,0,.28) 2px 4px);box-shadow:inset 0 0 90px rgba(0,0,0,.85)}
+#shop h2{margin:0 0 2px;font:inherit;font-size:30px;letter-spacing:.06em}
+#shop .bal{margin:0 0 14px;font-size:24px}
+#shop .it{display:flex;align-items:baseline;gap:10px;width:100%;min-height:48px;margin:6px 0;padding:6px 10px;background:none;border:1px dashed rgba(109,255,138,.45);color:inherit;font:inherit;text-shadow:inherit;text-align:left;cursor:pointer}
+#shop .it b{font-weight:400;flex:1}
+#shop .it i{font-style:normal;opacity:.85}
+#shop .it.owned{opacity:.45;cursor:default}
+#shop .it:focus-visible,#shopX:focus-visible{outline:2px solid #6dff8a}
+#shop .msg{min-height:30px;margin-top:10px}
+#shopX{margin-top:10px;min-height:44px;padding:4px 14px;background:none;border:1px solid #6dff8a;color:inherit;font:inherit;text-shadow:inherit;cursor:pointer}
+#shop .blink{animation:blink 1s steps(1) infinite}@keyframes blink{50%{opacity:0}}
+#s.zoom{transition:transform .6s cubic-bezier(.5,0,.2,1)}
 </style>
 </head>
 <body class="dark">
@@ -160,6 +176,7 @@ body.dark #install{display:none}
   <!-- big factory window (early 1900s): iron grid of small panes; tap a pane twice and it breaks -->
   <defs>
     <mask id="noWin" maskUnits="userSpaceOnUse" x="-1200" y="-1200" width="2800" height="3000"><rect x="-1200" y="-1200" width="2800" height="3000" fill="#fff"/><path d="M40 540V40Q40 -70 200 -70Q360 -70 360 40V540Z" fill="#000"/></mask>
+    <radialGradient id="crtGlow" cx=".5" cy=".5" r=".6"><stop offset=".55" stop-color="#1d6b33" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient>
     <clipPath id="winClip"><path d="M40 540V40Q40 -70 200 -70Q360 -70 360 40V540Z"/></clipPath>
     <linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22394a"/><stop offset=".55" stop-color="#5f6f74"/><stop offset=".85" stop-color="#c79153"/><stop offset="1" stop-color="#e0a85e"/></linearGradient>
   </defs>
@@ -288,6 +305,32 @@ body.dark #install{display:none}
   <g id="calGrid"></g>
   <path d="M300 226l-14 14h14z" fill="#cdbf9f" stroke="#3a2a1a" stroke-width="1.2"/>
 </g>
+<!-- old-school computer on a wooden stand, under the light switch: shows the gears, tap it for the workshop store -->
+<g id="pc" class="lit" style="cursor:pointer" stroke="#22180f" stroke-width="2" stroke-linejoin="round">
+  <rect x="-6" y="478" width="108" height="146" fill="transparent" stroke="none"/>
+  <!-- stand -->
+  <path d="M8 560L4 622M88 560L92 622M14 596H82" fill="none" stroke="#5a3a1e" stroke-width="5" stroke-linecap="round"/>
+  <path d="M8 560L4 622M88 560L92 622M14 596H82" fill="none" stroke="#7a5230" stroke-width="2" stroke-linecap="round"/>
+  <rect x="-2" y="552" width="100" height="10" rx="2" fill="#7a5230"/>
+  <path d="M4 556h88" stroke="#5a3a1e" stroke-width="1" fill="none"/>
+  <!-- keyboard -->
+  <path d="M14 552l6-8h56l6 8z" fill="#d8ccb0"/>
+  <path d="M24 547h48M22 550h52" stroke="#8a7a5a" stroke-width="1" stroke-dasharray="3 1.5" fill="none"/>
+  <!-- monitor -->
+  <rect x="8" y="484" width="80" height="60" rx="6" fill="#d8ccb0"/>
+  <rect x="8" y="484" width="80" height="60" rx="6" fill="none" stroke="#b8893a" stroke-width="1.2" transform="translate(0 0)"/>
+  <rect x="15" y="490" width="56" height="44" rx="7" fill="#06140a"/>
+  <rect x="15" y="490" width="56" height="44" rx="7" fill="url(#crtGlow)" stroke="none"/>
+  <g stroke="none" font-family="VT323,monospace" fill="#6dff8a">
+    <text id="pcLabel" x="20" y="503" font-size="8.5">GEARS</text>
+    <text id="pcGears" x="20" y="521" font-size="15">0</text>
+    <rect id="pcCursor" x="20" y="525" width="5" height="2" fill="#6dff8a"/>
+  </g>
+  <circle cx="79" cy="500" r="3.4" fill="#b8893a"/><circle cx="79" cy="512" r="3.4" fill="#b8893a"/>
+  <circle cx="79" cy="526" r="2" fill="#ff4a2a" stroke="none"/>
+  <path d="M74 538h10M74 535h10" stroke="#8a7a5a" stroke-width="1" fill="none"/>
+</g>
+
 <!-- old leather flying helmet lying on its side on the floor, over the empty bottle: kids mode (extra protection) -->
 <g id="kidhelm" class="lit">
   <rect x="26" y="592" width="150" height="72" fill="transparent"/>
@@ -490,7 +533,8 @@ body.dark #install{display:none}
 <div class="icons"><button class="row" id="setShare" type="button" aria-label="Share the game"><svg viewBox="0 0 24 24"><circle cx="17.5" cy="5.5" r="2.6"/><circle cx="6.5" cy="12" r="2.6"/><circle cx="17.5" cy="18.5" r="2.6"/><path d="M8.8 10.7l6.4-3.9M8.8 13.3l6.4 3.9"/></svg></button>
 <button class="row" id="setReload" type="button" aria-label="Reload the game"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5M19 4.5V9h-4.5"/></svg></button><button class="row" id="setLang" type="button" aria-label="Sprache / Language"><svg viewBox="0 0 24 24" class="fish"><path d="M3.5 12c2.5-4.5 8-6 12-3.2L20.5 6v12l-5-2.8C11.5 18 6 16.5 3.5 12z" fill="#e2b03c" stroke="#3a2412" stroke-width="1.4"/><circle cx="8" cy="11" r="1.3" fill="#3a2412" stroke="none"/><path d="M11 10.5c1 1 1 2 0 3M13 9.6c1.6 1.6 1.6 3.2 0 4.8" stroke="#a3271a" stroke-width="1.2"/><path d="M5 14.5q2 1 4 0.5" stroke="#3a2412" stroke-width="1"/></svg><i id="langTag">DE</i></button></div>
 </div></div>
+<div id="shop" role="dialog" aria-label="Store"><div class="scr"><h2 id="shopTitle">WORKSHOP STORE</h2><p class="bal" id="shopBal"></p><div id="shopList"></div><p class="msg" id="shopMsg"></p><button id="shopX" type="button">[ EXIT ]</button> <span class="blink">█</span></div></div>
 <a id="plate" href="fly/"><b>THE END</b></a>
-<script src="owl.js?v=20261209-1950"></script>
+<script src="owl.js?v=20261209-2030"></script>
 </body>
 </html>
