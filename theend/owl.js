@@ -450,29 +450,47 @@ const SHOP = [ // read by the flight (fly/game.js) via localStorage 'theend.shop
 const pcG = $('pcGears');
 function syncPC() { pcG.textContent = '⚙ ' + store.get('theend.gears', 0); $('pcLabel').textContent = LANGC === 'de' ? 'ZAHNRÄDER' : 'GEARS'; }
 setInterval(() => { $('pcCursor').setAttribute('opacity', (Date.now() / 500 | 0) % 2 ? 1 : 0); }, 250);
+// icons drawn like the terminal's own line art
+const ICON = {
+  tank: '<svg viewBox="0 0 32 32"><path d="M9 7h11l5 5v15H9z"/><path d="M12 4h6v3h-6zM20 7l5 5h-5z"/><path d="M13 15h8M13 19h8M13 23h5"/></svg>',
+  shield: '<svg viewBox="0 0 32 32"><path d="M16 4l10 4v7c0 7-4.5 11-10 13C10.5 26 6 22 6 15V8z"/><path d="M16 9v14M11 14h10"/></svg>',
+  guns: '<svg viewBox="0 0 32 32"><path d="M4 14h17l3-3h4v10h-4l-3-3H4z"/><path d="M9 18v6h4v-6M24 11V7M28 11V7"/><path d="M2 16h2"/></svg>',
+};
+const EFFECT = { tank: ['−20%', '−35%', '−50%'], shield: ['+30%', '+60%', '×2'], guns: ['»', '⇉', '⇉✦'] };
+let shopCat = 'tank';
 function renderShop(msg) {
   const de = LANGC === 'de', gears = store.get('theend.gears', 0), own = store.get('theend.shop', {});
-  $('shopTitle').textContent = de ? 'WERKSTATT-LADEN' : 'WORKSHOP STORE';
-  $('shopBal').textContent = (de ? 'ZAHNRÄDER: ' : 'GEARS: ') + gears + ' ⚙';
+  $('shopTitle').textContent = de ? 'WERKSTATT' : 'WORKSHOP';
+  $('shopBal').textContent = '⚙ ' + gears;
   const list = $('shopList'); list.replaceChildren();
+  // categories as icons
+  const cats = document.createElement('div'); cats.className = 'cats';
   for (const it of SHOP) {
-    const lvl = own[it.id] || 0, done = lvl >= it.max, price = done ? 0 : it.price[lvl];
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'it' + (done ? ' owned' : '');
-    const name = document.createElement('b'); name.textContent = '> ' + (de ? it.de : it.en) + ` [${lvl}/${it.max}]`;
-    const sub = document.createElement('small'); sub.textContent = de ? it.dDe : it.dEn; name.appendChild(document.createElement('br')); name.appendChild(sub);
-    const pr = document.createElement('i'); pr.textContent = done ? (de ? 'GEKAUFT' : 'OWNED') : price + ' ⚙';
-    b.append(name, pr);
-    b.onclick = () => {
-      if (done) return;
-      const g = store.get('theend.gears', 0);
-      if (g < price) return renderShop(de ? 'ZU WENIG ZAHNRÄDER. AB IN DEN HIMMEL!' : 'NOT ENOUGH GEARS. GO FLY!');
-      store.set('theend.gears', g - price); own[it.id] = lvl + 1; store.set('theend.shop', own);
-      renderShop((de ? 'GEKAUFT: ' : 'BOUGHT: ') + (de ? it.de : it.en)); syncPC();
-    };
-    list.appendChild(b);
+    const c = document.createElement('button'); c.type = 'button'; c.className = 'cat' + (it.id === shopCat ? ' sel' : '');
+    c.setAttribute('aria-label', de ? it.de : it.en); c.innerHTML = ICON[it.id];
+    const pips = document.createElement('span'); pips.className = 'pips'; pips.textContent = '■'.repeat(own[it.id] || 0) + '□'.repeat(it.max - (own[it.id] || 0));
+    c.appendChild(pips); c.onclick = () => { shopCat = it.id; renderShop(); };
+    cats.appendChild(c);
   }
+  list.appendChild(cats);
+  // every option of the chosen category; what you cannot buy right now is dimmed
+  const it = SHOP.find(x => x.id === shopCat), lvl = own[it.id] || 0;
+  const opts = document.createElement('div'); opts.className = 'opts';
+  for (let n = 0; n < it.max; n++) {
+    const owned = n < lvl, next = n === lvl, price = it.price[n], can = next && gears >= price;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'opt' + (owned ? ' owned' : can ? ' can' : ' dim');
+    b.innerHTML = ICON[it.id] + `<span class="lv">${'■'.repeat(n + 1)}</span><span class="fx">${EFFECT[it.id][n]}</span><span class="pr">${owned ? '✓' : price + ' ⚙'}</span>`;
+    b.setAttribute('aria-label', `${de ? it.de : it.en} ${n + 1}: ${owned ? (de ? 'gekauft' : 'owned') : price + (de ? ' Zahnräder' : ' gears')}`);
+    b.onclick = () => {
+      if (!can) return renderShop(owned ? '' : next ? (de ? 'ZU WENIG ⚙. AB IN DEN HIMMEL!' : 'NOT ENOUGH ⚙. GO FLY!') : (de ? 'ERST DIE STUFE DAVOR.' : 'BUY THE LEVEL BEFORE FIRST.'));
+      store.set('theend.gears', gears - price); own[it.id] = n + 1; store.set('theend.shop', own);
+      renderShop('✓ ' + (de ? it.de : it.en) + ' ' + '■'.repeat(n + 1)); syncPC();
+    };
+    opts.appendChild(b);
+  }
+  list.appendChild(opts);
   $('shopX').textContent = de ? '[ ZURÜCK ]' : '[ EXIT ]';
-  $('shopMsg').textContent = msg || (de ? 'WÄHLE EIN TEIL.' : 'PICK A PART.');
+  $('shopMsg').textContent = msg || (de ? it.dDe : it.dEn).toUpperCase();
 }
 function openShop() {
   const r = $('pc').querySelector('rect[rx="7"]').getBoundingClientRect(), cx = r.x + r.width / 2, cy = r.y + r.height / 2;

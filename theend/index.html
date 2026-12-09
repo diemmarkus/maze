@@ -103,6 +103,20 @@ body.dark #install{display:none}
 #shop .it small{font-size:17px;opacity:.7}
 #shop .it.owned{opacity:.45;cursor:default}
 #shop .it:focus-visible,#shopX:focus-visible{outline:2px solid #6dff8a}
+#shop .cats{display:flex;gap:12px;margin:4px 0 16px}
+#shop .cat{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:84px;padding:8px 4px;background:none;border:1px dashed rgba(109,255,138,.45);color:inherit;font:inherit;text-shadow:inherit;cursor:pointer}
+#shop .cat.sel{border-style:solid;background:rgba(109,255,138,.12)}
+#shop svg{width:40px;height:40px;fill:none;stroke:#6dff8a;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;filter:drop-shadow(0 0 3px rgba(109,255,138,.6))}
+#shop .pips{font-size:16px;letter-spacing:2px}
+#shop .opts{display:flex;flex-direction:column;gap:10px}
+#shop .opt{display:grid;grid-template-columns:44px 52px 1fr auto;align-items:center;gap:8px;min-height:56px;padding:6px 12px;background:none;border:1px dashed rgba(109,255,138,.45);color:inherit;font:inherit;text-shadow:inherit;text-align:left;cursor:pointer}
+#shop .opt svg{width:34px;height:34px}
+#shop .opt .fx{font-size:26px}
+#shop .opt .pr{font-size:24px}
+#shop .opt.can{border-style:solid}
+#shop .opt.owned{opacity:.75}
+#shop .opt.dim{opacity:.28;cursor:default}
+#shop .cat:focus-visible,#shop .opt:focus-visible{outline:2px solid #6dff8a}
 #shop .msg{min-height:30px;margin-top:10px}
 #shopX{margin-top:10px;min-height:44px;padding:4px 14px;background:none;border:1px solid #6dff8a;color:inherit;font:inherit;text-shadow:inherit;cursor:pointer}
 #shop .blink{animation:blink 1s steps(1) infinite}@keyframes blink{50%{opacity:0}}
@@ -536,6 +550,6 @@ body.dark #install{display:none}
 </div></div>
 <div id="shop" role="dialog" aria-label="Store"><div class="scr"><h2 id="shopTitle">WORKSHOP STORE</h2><p class="bal" id="shopBal"></p><div id="shopList"></div><p class="msg" id="shopMsg"></p><button id="shopX" type="button">[ EXIT ]</button> <span class="blink">█</span></div></div>
 <a id="plate" href="fly/"><b>THE END</b></a>
-<script src="owl.js?v=20261209-2105"></script>
+<script src="owl.js?v=20261209-2135"></script>
 </body>
 </html>
