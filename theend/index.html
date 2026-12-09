@@ -435,6 +435,13 @@ body.dark #install{display:none}
     <rect x="-11.5" y="-8.5" width="23" height="7" fill="#fff" opacity=".07"/>
   </g>
 </g>
+<!-- afterglow: the line in the picture is luminous paint and keeps shining for a while in the dark -->
+<g id="lineGlow" opacity="0" pointer-events="none" transform="translate(18 371) rotate(-4) translate(-11.5 -8.5) scale(.36 .297)">
+  <path d="M0 40H19C24 40 26 26 33 26C40 26 42 40 47 40H64" fill="none" stroke="#9ED6F2" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" opacity=".35" filter="url(#lineBlur)"/>
+  <path d="M0 40H19C24 40 26 26 33 26C40 26 42 40 47 40H64" fill="none" stroke="#c9f0ff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="36.5" cy="32" r="2.6" fill="#0b1418"/>
+</g>
+<filter id="lineBlur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>
 <g class="lit" id="sw" style="cursor:pointer" transform="translate(19 440) scale(.5) translate(-30 -428)">
   <rect x="-6" y="360" width="76" height="132" fill="transparent"/>
   <!-- egg-white porcelain base -->
@@ -596,6 +603,6 @@ body.dark #install{display:none}
 </div></div>
 <div id="shop" role="dialog" aria-label="Store"><div class="scr"><h2 id="shopTitle">WORKSHOP STORE</h2><p class="bal" id="shopBal"></p><div id="shopList"></div><p class="msg" id="shopMsg"></p><button id="shopX" type="button">[ EXIT ]</button> <span class="blink" id="shopCur" role="button" tabindex="0" aria-label="Command line">█</span><form id="cmdF" hidden autocomplete="off"><span>&gt;</span><input id="cmd" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Command"><span class="blink">█</span></form></div></div>
 <a id="plate" href="fly/"><b>THE END</b></a>
-<script src="owl.js?v=20261209-2245u"></script>
+<script src="owl.js?v=20261209-2320v"></script>
 </body>
 </html>

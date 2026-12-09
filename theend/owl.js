@@ -147,6 +147,10 @@ function frame(now) {
   stepGlass();
   stepEngine(t);
   stepFly(t, dt);
+  // the line in the picture glows on after the light goes out, fading away over a few seconds
+  if (dark !== wasDark) { if (dark && litOnce) glowFrom = t; wasDark = dark; if (!dark) { glowFrom = -99; litOnce = true; } }
+  { const k = dark ? (t - glowFrom) / 8 : 1, o = k < 1 ? (1 - k) ** 1.6 * (.9 + Math.random() * .1) : 0;
+    lineGlow.setAttribute('opacity', o.toFixed(3)); }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
@@ -772,7 +776,8 @@ const idle = ['Hey! Watch it.', 'Mind the eyes. They’re the only originals.', 
 let n = 0;
 // ---------- a fly: every now and then one buzzes through the room; Birdy can't take his eyes off it.
 // Tap it and it drops to the floor (and stays there, on its back, until the light goes out). ----------
-let fly = null, nextFly = null;
+let fly = null, nextFly = null, wasDark = true, litOnce = false, glowFrom = -99;
+const lineGlow = $('lineGlow');
 const deadG = document.createElementNS(NS, 'g'); deadG.setAttribute('class', 'lit'); deadG.setAttribute('pointer-events', 'none');
 svg.insertBefore(deadG, $('owlPos'));
 const FLY_ART = '<g class="w"><ellipse cx="-1" cy="-3" rx="4.2" ry="2" fill="#dbeaf0" fill-opacity=".75" stroke="#3a3a3a" stroke-width=".4" transform="rotate(-20 -1 -3)"/>'
