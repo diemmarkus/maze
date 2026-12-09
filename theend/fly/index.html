@@ -50,6 +50,10 @@ body{font:17px/1.3 'IM Fell English',Georgia,serif;color:#2b1c0e;-webkit-user-se
 .stat small{display:block;font:italic 13px 'IM Fell English',serif}
 #toast{position:fixed;left:50%;top:calc(92px + var(--st));transform:translateX(-50%);padding:6px 14px;background:#efe2c2;border:1.5px solid #4a3522;border-radius:3px;font-style:italic;font-size:17px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap;z-index:4;box-shadow:0 6px 18px rgba(0,0,0,.45)}
 #toast.on{opacity:1}
+.hrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
+.hrow .hl{font:800 18px Cinzel,serif}
+.hrow .btn:disabled{opacity:.45;cursor:default}
+.hg{text-align:center}
 </style>
 </head>
 <body>
@@ -70,13 +74,21 @@ body{font:17px/1.3 'IM Fell English',Georgia,serif;color:#2b1c0e;-webkit-user-se
     <div class="row"><button class="btn" id="againBtn" data-t="again"></button><button class="btn sm ghost" id="menuBtn2" data-t="levels"></button></div>
   </div>
 </div>
+<div class="ov" id="hangar" hidden>
+  <div class="plate"><h1 data-t="hangar"></h1><p id="hangP"></p>
+    <div class="hrow"><span class="hl">⛽ <b id="hFuel">100%</b></span><button class="btn sm" id="hFuelBtn"></button></div>
+    <div class="hrow"><span class="hl">🛡 <b id="hShield">100%</b></span><button class="btn sm" id="hShieldBtn"></button></div>
+    <p class="hg"><span id="hGears">0</span> ⚙ <span data-t="gears"></span></p>
+    <div class="row"><button class="btn" id="hGo" data-t="go"></button></div>
+  </div>
+</div>
 <div class="ov" id="done" hidden>
   <div class="plate"><h1 data-t="done"></h1><p id="doneP"></p>
     <div class="stat"><div><span id="doneG">0</span><small data-t="gears"></small></div><div><span id="doneS">0</span><small data-t="shield"></small></div></div>
     <div class="row"><button class="btn" id="nextBtn" data-t="next"></button><button class="btn sm ghost" id="menuBtn3" data-t="levels"></button></div>
   </div>
 </div>
-<script src="game.js?v=20261209-2040"></script>
+<script src="game.js?v=20261209-2100"></script>
 <script>
 // keep the game fullscreen: the browser drops it on every page change, so ask again on any tap
 document.addEventListener('pointerdown',()=>{const d=document.documentElement;try{if(!document.fullscreenElement&&d.requestFullscreen)d.requestFullscreen({navigationUI:'hide'}).catch(()=>{})}catch(_){}},true);

@@ -202,7 +202,7 @@ function start() {
   let i = 0; clearInterval(darkLoop); talk(darkLines[i++]);
   darkLoop = setInterval(() => talk(darkLines[i++ % darkLines.length]), 2600);
   clearTimeout(hintT); hint.classList.remove('on');
-  hintT = setTimeout(() => stage === 'dark' && hint.classList.add('on'), 6000);
+  hintT = setTimeout(() => stage === 'dark' && hint.classList.add('on'), 180000); // only after 3 minutes in the dark
 }
 
 async function ouch() {

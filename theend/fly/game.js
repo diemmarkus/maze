@@ -9,12 +9,12 @@ const store = { get(k, d) { try { const v = localStorage.getItem(k); return v ==
 
 // ---------- language ----------
 const LANG = {
-  de: { sub: 'Der erste Flug', level: 'Level', go: 'Abheben!', kids: 'Kindermodus', back: '← zurück zu Birdy', paused: 'Pause', resume: 'Weiter', restart: 'Neu starten', levels: 'Levels', gears: 'Zahnräder', shield: 'Schild', again: 'Nochmal', done: 'Gelandet!', next: 'Nächstes Level',
+  de: { hangar: 'Hangar', hangP: 'Schild und Tank bleiben, wie du gelandet bist. Für ein paar Zahnräder wird aufgefüllt.', refuel: n => `Auftanken · ${n} ⚙`, repair: n => `Flicken · ${n} ⚙`, full: 'Voll', poor: 'Zu wenig ⚙', reserve: 'Notreserve aufgefüllt.', sub: 'Der erste Flug', level: 'Level', go: 'Abheben!', kids: 'Kindermodus', back: '← zurück zu Birdy', paused: 'Pause', resume: 'Weiter', restart: 'Neu starten', levels: 'Levels', gears: 'Zahnräder', shield: 'Schild', again: 'Nochmal', done: 'Gelandet!', next: 'Nächstes Level',
     crashed: 'Abgestürzt!', crashedP: 'Der Schild war leer. Birdy klopft sich den Staub vom Helm.', noFuel: 'Kein Benzin!', noFuelP: 'Der Motor hustet und schweigt. Sammle unterwegs Benzinkanister ein.',
     doneP: 'Sauber gelandet. Die Zahnräder kommen in die Werkstatt.', bank: n => `In der Werkstatt: ${n} Zahnräder · Aufrüsten kommt bald`,
     info: n => n <= 3 ? 'Übungsflug: ein voller Tank reicht.' : n <= 4 ? 'Ein Tank reicht nicht mehr – Kanister sammeln!' : 'Wenig Benzin, viele Feinde. Viel Glück, Pilot.',
     kidsOn: 'Kindermodus: 10× Schild und 10× Tank', kidsOff: 'Kindermodus aus', hMove: 'Linker Daumen: fliegen', hShoot: 'Rechts tippen: schießen', fuel: 'Benzin! Fang den Kanister', shieldUp: 'Schild! Flieg drüber zum Reparieren', lowFuel: 'Benzin wird knapp!', lowShield: 'Schild fast leer!', gear: 'Zahnräder sammeln – für die Werkstatt', field: 'Landeplatz in Sicht!' },
-  en: { sub: 'The first flight', level: 'Level', go: 'Take off!', kids: 'Kids mode', back: '← back to Birdy', paused: 'Paused', resume: 'Resume', restart: 'Restart', levels: 'Levels', gears: 'Gears', shield: 'Shield', again: 'Again', done: 'Landed!', next: 'Next level',
+  en: { hangar: 'Hangar', hangP: 'Shield and tank stay as you landed. A few gears fill them up.', refuel: n => `Refuel · ${n} ⚙`, repair: n => `Patch up · ${n} ⚙`, full: 'Full', poor: 'Not enough ⚙', reserve: 'Emergency reserve topped up.', sub: 'The first flight', level: 'Level', go: 'Take off!', kids: 'Kids mode', back: '← back to Birdy', paused: 'Paused', resume: 'Resume', restart: 'Restart', levels: 'Levels', gears: 'Gears', shield: 'Shield', again: 'Again', done: 'Landed!', next: 'Next level',
     crashed: 'Crashed!', crashedP: 'The shield ran out. Birdy dusts off his helmet.', noFuel: 'Out of fuel!', noFuelP: 'The engine coughs and goes quiet. Grab fuel cans on the way.',
     doneP: 'A clean landing. The gears go to the workshop.', bank: n => `In the workshop: ${n} gears · upgrades coming soon`,
     info: n => n <= 3 ? 'Practice flight: one full tank is enough.' : n <= 4 ? 'One tank won’t do any more – grab the cans!' : 'Little fuel, lots of enemies. Good luck, pilot.',
@@ -191,16 +191,40 @@ const BURN = [1, .8, .65, .5][UP.tank];           // longer-lasting tank: the en
 const SHIELD = [1, 1.3, 1.6, 2][UP.shield];        // better shield: more to lose
 function newPlayer() {
   const k = KIDS ? 10 : 1;
-  return { x: 180, y: H - 120, vx: 0, shield: 100 * k * SHIELD, max: 100 * k * SHIELD, fuel: 100 * k, tank: 100 * k, inv: 0, bank: 0, prop: 0, propOn: false, cool: 0, hit: 0 };
+  const ship = store.get('theend.ship', { s: 1, f: 1 }) || { s: 1, f: 1 }, sf = clamp(+ship.s || 0, 0, 1), ff = clamp(+ship.f || 0, 0, 1);
+  return { x: 180, y: H - 120, vx: 0, shield: 100 * k * SHIELD * sf, max: 100 * k * SHIELD, fuel: 100 * k * ff, tank: 100 * k, inv: 0, bank: 0, prop: 0, propOn: false, cool: 0, hit: 0 };
 }
 
+// shield and fuel carry over from flight to flight
+function saveShip() { if (P && P.max && P.tank) store.set('theend.ship', { s: +(P.shield / P.max).toFixed(3), f: +(P.fuel / P.tank).toFixed(3) }); }
+const fuelCost = () => Math.ceil((1 - P.fuel / P.tank) * 6), shieldCost = () => Math.ceil((1 - P.shield / P.max) * 8);
+function hangar() {
+  // never strand the pilot: a free emergency reserve of a quarter
+  let note = '';
+  if (P.fuel < P.tank * .25) { P.fuel = P.tank * .25; note = T.reserve; }
+  if (P.shield < P.max * .25) { P.shield = P.max * .25; note = T.reserve; }
+  const draw = () => {
+    const fc = fuelCost(), sc = shieldCost();
+    $('hFuel').textContent = Math.round(P.fuel / P.tank * 100) + '%'; $('hShield').textContent = Math.round(P.shield / P.max * 100) + '%';
+    $('hFuelBtn').textContent = fc ? (bank >= fc ? T.refuel(fc) : T.poor) : T.full; $('hFuelBtn').disabled = !fc || bank < fc;
+    $('hShieldBtn').textContent = sc ? (bank >= sc ? T.repair(sc) : T.poor) : T.full; $('hShieldBtn').disabled = !sc || bank < sc;
+    $('hGears').textContent = bank; $('hangP').textContent = note || T.hangP;
+  };
+  $('hFuelBtn').onclick = () => { const c = fuelCost(); if (!c || bank < c) return; bank -= c; store.set('theend.gears', bank); P.fuel = P.tank; sfx('fuel'); note = ''; draw(); saveShip(); };
+  $('hShieldBtn').onclick = () => { const c = shieldCost(); if (!c || bank < c) return; bank -= c; store.set('theend.gears', bank); P.shield = P.max; sfx('shield'); note = ''; draw(); saveShip(); };
+  $('hGo').onclick = () => { $('hangar').hidden = true; state = 'intro'; introT = 0; last = performance.now(); };
+  draw(); state = 'hangar'; $('hangar').hidden = false;
+}
 function startLevel(n) {
+  if (P && state !== 'hangar' && state !== 'card') saveShip();
   sel = n; store.set('theend.sel', n);
   $('over').hidden = true; $('done').hidden = true; $('pause').hidden = true; $('pauseBtn').hidden = false;
   LV = makeLevel(n); P = newPlayer(); dist = 0; scroll = 0; time = 0; gearsRun = 0; endT = 0; crashT = 0; warned = {};
   ents = []; pb = []; eb = []; items = []; fx = []; clouds = []; chunks.clear();
   for (let i = 0; i < 4; i++) clouds.push(newCloud(rand(-40, H)));
   state = 'intro'; introT = 0; usedMove = usedShoot = false;
+  $('hangar').hidden = true;
+  if (P.fuel < P.tank - .5 || P.shield < P.max - .5) hangar();
   audio();
 }
 function skipIntro() { if (state === 'intro' && introT < 2.2) introT = 2.2; }
@@ -1015,7 +1039,7 @@ function drawHud() {
 }
 
 // ---------- end of a flight ----------
-function bankGears() { bank += gearsRun; store.set('theend.gears', bank); }
+function bankGears() { bank += gearsRun; store.set('theend.gears', bank); saveShip(); }
 function gameOver() {
   bankGears();
   $('overT').textContent = crashWhy === 'fuel' ? T.noFuel : T.crashed; $('overP').textContent = crashWhy === 'fuel' ? T.noFuelP : T.crashedP;
@@ -1032,7 +1056,7 @@ let prevState = null;
 function pause() { if (state !== 'play' && state !== 'intro') return; prevState = state; state = 'paused'; engineOn(false); $('pause').hidden = false; }
 function resume() { $('pause').hidden = true; state = prevState || 'play'; if (P.propOn) engineOn(true); last = performance.now(); }
 // level picking and kids mode live in Birdy's room (calendar and helmet on the wall)
-function showCard() { engineOn(false); location.href = '../#lit'; }
+function showCard() { engineOn(false); if (state !== 'hangar') saveShip(); location.href = '../#lit'; }
 $('pauseBtn').onclick = pause; $('resBtn').onclick = resume;
 $('restartBtn').onclick = () => startLevel(LV.n);
 $('againBtn').onclick = () => startLevel(LV.n);
