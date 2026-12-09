@@ -185,9 +185,13 @@ let ents = [], pb = [], eb = [], items = [], fx = [], clouds = [], shake = 0, fl
 const BASE = () => H - 60;                       // screen y of world distance "dist"
 const sy = wy => BASE() - (wy - dist);           // world y → screen y
 
+// workshop upgrades bought on Birdy's computer (0–3 each)
+const UP = (() => { const o = store.get('theend.shop', {}) || {}; const c = v => Math.max(0, Math.min(3, v | 0)); return { tank: c(o.tank), shield: c(o.shield), guns: c(o.guns) }; })();
+const BURN = [1, .8, .65, .5][UP.tank];           // longer-lasting tank: the engine burns less
+const SHIELD = [1, 1.3, 1.6, 2][UP.shield];        // better shield: more to lose
 function newPlayer() {
   const k = KIDS ? 10 : 1;
-  return { x: 180, y: H - 120, vx: 0, shield: 100 * k, max: 100 * k, fuel: 100 * k, tank: 100 * k, inv: 0, bank: 0, prop: 0, propOn: false, cool: 0, hit: 0 };
+  return { x: 180, y: H - 120, vx: 0, shield: 100 * k * SHIELD, max: 100 * k * SHIELD, fuel: 100 * k, tank: 100 * k, inv: 0, bank: 0, prop: 0, propOn: false, cool: 0, hit: 0 };
 }
 
 function startLevel(n) {
@@ -203,8 +207,12 @@ function skipIntro() { if (state === 'intro' && introT < 2.2) introT = 2.2; }
 
 function fire() {
   if (state !== 'play' || !P || P.cool > 0) return;
-  P.cool = .085; usedShoot = true;
-  pb.push({ x: P.x, y: P.y - 18 }); sfx('shot');
+  // better guns: 1 = faster, 2 = twin barrels, 3 = twin and heavier rounds
+  P.cool = UP.guns >= 1 ? .065 : .085; usedShoot = true;
+  const dmg = UP.guns >= 3 ? 2 : 1;
+  if (UP.guns >= 2) { pb.push({ x: P.x - 7, y: P.y - 16, dmg }); pb.push({ x: P.x + 7, y: P.y - 16, dmg }); }
+  else pb.push({ x: P.x, y: P.y - 18, dmg });
+  sfx('shot');
   fx.push({ k: 'muzzle', x: P.x, y: P.y - 20, life: .06, max: .06 });
 }
 
@@ -757,7 +765,7 @@ function update(dt) {
     P.x = clamp(P.x + inp.x * sp * dt, 18, W - 18); P.y = clamp(P.y + inp.y * sp * dt, 70 + SAFE, H - 40);
     P.bank += (inp.x - P.bank) * Math.min(1, dt * 8);
     // fuel
-    P.fuel = Math.max(0, P.fuel - LV.burn * dt);
+    P.fuel = Math.max(0, P.fuel - LV.burn * BURN * dt);
     if (P.fuel / P.tank < .22 && !warned.lf) { warned.lf = 1; toast(T.lowFuel); }
     if (P.fuel / P.tank < .12) engineSputter(P.fuel / P.tank / .12); else if (engine) engine.o.frequency.value = 58;
     if (P.fuel <= 0) crash('fuel');
@@ -828,7 +836,7 @@ function update(dt) {
     for (const b of pb) {
       if (b.dead) continue;
       const hit = e.k === 'zep' ? ((b.x - e.x) / 15) ** 2 + ((b.y - ey) / 38) ** 2 < 1 : Math.hypot(b.x - e.x, b.y - ey) < e.r + 2;
-      if (hit && ey > -10) { b.dead = true; e.hp--; e.flash = .07; fx.push({ k: 'spark', x: b.x, y: b.y, vx: rand(-40, 40), vy: rand(-60, 0), life: .2, max: .2 }); if (e.hp <= 0) { kill(e, ey); break; } else sfx('hit'); }
+      if (hit && ey > -10) { b.dead = true; e.hp -= b.dmg || 1; e.flash = .07; fx.push({ k: 'spark', x: b.x, y: b.y, vx: rand(-40, 40), vy: rand(-60, 0), life: .2, max: .2 }); if (e.hp <= 0) { kill(e, ey); break; } else sfx('hit'); }
     }
     // collisions with Birdy (ground turrets are below us, can't be hit)
     if (!e.dead && e.k !== 'turret' && state === 'play') {

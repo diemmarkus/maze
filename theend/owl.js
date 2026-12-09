@@ -442,11 +442,10 @@ function stepEngine(t) {
 function stopEngine() { engineOn = false; engine = 0; arrowEl && arrowEl.remove(); arrowEl = null; puffs.forEach(p => p.el.remove()); puffs = []; propDisc.setAttribute('opacity', 0); propBlades.removeAttribute('transform'); planeOuter.setAttribute('transform', 'translate(-26 -75)'); }
 
 // ---------- old computer: shows the gears from the flights; tap to zoom into the workshop store ----------
-const SHOP = [
-  { id: 'shield', de: 'SCHILD +25%', en: 'SHIELD +25%', price: [20, 40, 70], max: 3 },
-  { id: 'tank', de: 'TANK +25%', en: 'FUEL TANK +25%', price: [20, 40, 70], max: 3 },
-  { id: 'gun', de: 'DOPPELLAUF', en: 'TWIN GUNS', price: [60], max: 1 },
-  { id: 'paint', de: 'GOLDLACK', en: 'GOLD PAINT', price: [100], max: 1 },
+const SHOP = [ // read by the flight (fly/game.js) via localStorage 'theend.shop'
+  { id: 'tank', de: 'LANGLEBIGER TANK', en: 'LONGER-LASTING TANK', dDe: 'Motor verbraucht weniger Benzin', dEn: 'The engine burns less fuel', price: [20, 45, 80], max: 3 },
+  { id: 'shield', de: 'BESSERER SCHILD', en: 'BETTER SHIELD', dDe: 'Hält mehr Treffer aus', dEn: 'Takes more hits', price: [20, 45, 80], max: 3 },
+  { id: 'guns', de: 'BESSERE GESCHÜTZE', en: 'BETTER GUNS', dDe: 'Schneller · doppelt · stärker', dEn: 'Faster · twin · stronger', price: [25, 55, 90], max: 3 },
 ];
 const pcG = $('pcGears');
 function syncPC() { pcG.textContent = '⚙ ' + store.get('theend.gears', 0); $('pcLabel').textContent = LANGC === 'de' ? 'ZAHNRÄDER' : 'GEARS'; }
@@ -459,7 +458,8 @@ function renderShop(msg) {
   for (const it of SHOP) {
     const lvl = own[it.id] || 0, done = lvl >= it.max, price = done ? 0 : it.price[lvl];
     const b = document.createElement('button'); b.type = 'button'; b.className = 'it' + (done ? ' owned' : '');
-    const name = document.createElement('b'); name.textContent = '> ' + (de ? it.de : it.en) + (it.max > 1 ? ` [${lvl}/${it.max}]` : '');
+    const name = document.createElement('b'); name.textContent = '> ' + (de ? it.de : it.en) + ` [${lvl}/${it.max}]`;
+    const sub = document.createElement('small'); sub.textContent = de ? it.dDe : it.dEn; name.appendChild(document.createElement('br')); name.appendChild(sub);
     const pr = document.createElement('i'); pr.textContent = done ? (de ? 'GEKAUFT' : 'OWNED') : price + ' ⚙';
     b.append(name, pr);
     b.onclick = () => {
