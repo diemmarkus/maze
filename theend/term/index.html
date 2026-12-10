@@ -24,6 +24,8 @@ html,body{margin:0;height:100%;background:#020703;overflow:hidden;-webkit-text-s
 <script>
 (() => {
 'use strict';
+// Workshop OS version: raise it with every change to the terminal or its apps (Tetris)
+const OS_VERSION = '2.0';
 const $ = id => document.getElementById(id);
 const store = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (_) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} } };
 let de = true;
@@ -102,7 +104,7 @@ $('f').addEventListener('submit', e => {
   else if (c) o = (de ? 'UNBEKANNTER BEFEHL: ' : 'UNKNOWN COMMAND: ') + c.toUpperCase();
   print('> ' + raw.toUpperCase() + (o ? '\n' + o : ''));
 });
-print(de ? 'WERKSTATT-OS v1.9\n' : 'WORKSHOP OS v1.9\n');
+print((de ? 'WERKSTATT-OS v' : 'WORKSHOP OS v') + OS_VERSION + '\n');
 grab();
 })();
 </script>
