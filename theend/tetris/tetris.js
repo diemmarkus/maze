@@ -94,6 +94,7 @@ function fromBag() { if (!bag.length) { bag = Object.keys(SHAPES); for (let i = 
 function fits(cells, x, y) { return cells.every(([cx, cy]) => { const X = cx + x, Y = cy + y; return X >= 0 && X < W && Y < H && (Y < 0 || !board[Y][X]); }); }
 function rotated(p) { if (p.t === 'O') return p.cells; const n = p.t === 'I' ? 4 : 3; return p.cells.map(([x, y]) => [n - 1 - y, x]); }
 function act(a) {
+  if (anim && a !== 'pause') return;   // rows are being cleared
   if (over) { if (a === 'drop' || a === 'rot') restart(); return; }
   if (a === 'pause') { paused = !paused; draw(); return; }
   if (paused) return;
@@ -106,16 +107,33 @@ function act(a) {
 }
 function settle() {
   for (const [cx, cy] of cur.cells) { const Y = cy + cur.y; if (Y < 0) { gameOver(); return; } board[Y][cx + cur.x] = cur.t; }
-  let cleared = 0;
-  for (let y = H - 1; y >= 0; y--) if (board[y].every(Boolean)) { board.splice(y, 1); board.unshift(Array(W).fill(null)); cleared++; y++; }
-  if (cleared) { score += [0, 100, 300, 500, 800][cleared] * level; lines += cleared; level = 1 + Math.floor(lines / 10); flash = .25; }
+  const full = []; for (let y = 0; y < H; y++) if (board[y].every(Boolean)) full.push(y);
+  if (full.length) {
+    // full rows: the game waits while they go (a short wipe; four at once get the big show), then they drop out
+    const four = full.length >= 4;
+    anim = { rows: full, t: 0, dur: four ? 1.15 : .32, four, sparks: [] };
+    if (four) for (const y of full) for (let x = 0; x < W; x++) for (let k = 0; k < 3; k++) {
+      const a = Math.random() * Math.PI * 2, v = 60 + Math.random() * 260;
+      anim.sparks.push({ x: (x + .5) * cell, y: (y + .5) * cell, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, life: .6 + Math.random() * .5, s: 2 + Math.random() * 3 });
+    }
+    score += [0, 100, 300, 500, 800][full.length] * level; lines += full.length; level = 1 + Math.floor(lines / 10);
+    if (stick) { stick.noDown = true; stick.nextY = 0; }
+    return;
+  }
+  nextPiece();
+}
+function finishClear() {
+  for (const y of anim.rows) { board.splice(y, 1); board.unshift(Array(W).fill(null)); }
+  anim = null; nextPiece();
+}
+function nextPiece() {
   cur = next; next = fromBag(); lock = 0;
   if (stick) { stick.noDown = true; stick.nextY = 0; }   // a new piece: no fast drop until the thumb lets go
   if (!fits(cur.cells, cur.x, cur.y)) gameOver();
 }
-let flash = 0;
+let flash = 0, anim = null, shake = 0;
 function gameOver() { over = true; const hi = store.get('theend.tetrisHi', 0); if (score > hi) store.set('theend.tetrisHi', score); draw(); }
-function restart() { board = Array.from({ length: H }, () => Array(W).fill(null)); bag = []; cur = fromBag(); next = fromBag(); score = 0; lines = 0; level = 1; dropT = 0; over = false; paused = false; lock = 0; draw(); }
+function restart() { board = Array.from({ length: H }, () => Array(W).fill(null)); bag = []; cur = fromBag(); next = fromBag(); score = 0; lines = 0; level = 1; dropT = 0; over = false; paused = false; lock = 0; anim = null; shake = 0; draw(); }
 function block(c, x, y, s, a = 1, ghost = false) {
   c.globalAlpha = a;
   if (ghost) { c.strokeStyle = 'rgba(109,255,138,.5)'; c.setLineDash([3, 3]); c.strokeRect(x + 1.5, y + 1.5, s - 3, s - 3); c.setLineDash([]); c.globalAlpha = 1; return; }
@@ -129,8 +147,44 @@ function draw() {
   const w = W * cell, h = H * cell;
   ctx.clearRect(0, 0, w, h);
   ctx.strokeStyle = '#6dff8a'; ctx.lineWidth = 2; ctx.shadowColor = 'rgba(109,255,138,.8)'; ctx.shadowBlur = 8; ctx.strokeRect(1, 1, w - 2, h - 2); ctx.shadowBlur = 0;
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (board[y][x]) block(ctx, x * cell, y * cell, cell, SHADE[board[y][x]]);
-  if (!over) {
+  ctx.save();
+  if (shake > 0) ctx.translate((Math.random() - .5) * shake * 10, (Math.random() - .5) * shake * 10);
+  const k = anim ? anim.t / anim.dur : 0;
+  for (let y = 0; y < H; y++) {
+    const gone = anim && anim.rows.includes(y);
+    for (let x = 0; x < W; x++) {
+      if (!board[y][x]) continue;
+      if (!gone) { block(ctx, x * cell, y * cell, cell, SHADE[board[y][x]]); continue; }
+      if (!anim.four) {
+        // a single wipe: the row lights up, then the blocks vanish from the middle outwards
+        const fromMid = Math.abs(x - (W - 1) / 2) / (W / 2), cut = k * 1.25 - .15;
+        if (fromMid < cut) continue;
+        block(ctx, x * cell, y * cell, cell, 1);
+        ctx.fillStyle = `rgba(220,255,225,${Math.max(0, .7 - k)})`; ctx.fillRect(x * cell + 1, y * cell + 1, cell - 2, cell - 2);
+      } else {
+        // four rows: they glow white, wobble, shrink into sparks
+        const sc = k < .35 ? 1 + Math.sin(k * 40) * .06 : Math.max(0, 1 - (k - .35) / .25);
+        if (sc <= 0) continue;
+        const cx = (x + .5) * cell, cy = (y + .5) * cell, s2 = cell * sc;
+        block(ctx, cx - s2 / 2, cy - s2 / 2, s2, 1);
+        ctx.fillStyle = `rgba(235,255,240,${.4 + .5 * Math.abs(Math.sin(k * 30))})`; ctx.fillRect(cx - s2 / 2 + 1, cy - s2 / 2 + 1, s2 - 2, s2 - 2);
+      }
+    }
+  }
+  if (anim && anim.four) {
+    ctx.fillStyle = '#c8ffd2'; ctx.shadowColor = 'rgba(109,255,138,1)'; ctx.shadowBlur = 10;
+    for (const p of anim.sparks) if (p.life > 0) { ctx.globalAlpha = Math.min(1, p.life * 2); ctx.fillRect(p.x - p.s / 2, p.y - p.s / 2, p.s, p.s); }
+    ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+    // TETRIS! grows in the middle and fades out
+    const tk = Math.min(1, k / .3), a = k > .75 ? (1 - k) / .25 : 1;
+    ctx.save(); ctx.translate(w / 2, h * .42); ctx.scale(.4 + .7 * (1 - Math.pow(1 - tk, 3)), .4 + .7 * (1 - Math.pow(1 - tk, 3)));
+    ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `${Math.round(cell * 1.55)}px VT323, monospace`;
+    ctx.fillStyle = 'rgba(2,8,4,.75)'; ctx.fillRect(-cell * 4, -cell * .9, cell * 8, cell * 1.8);
+    ctx.fillStyle = '#e6ffe9'; ctx.shadowColor = 'rgba(109,255,138,1)'; ctx.shadowBlur = 18; ctx.fillText('TETRIS!', 0, 0);
+    ctx.restore(); ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+  }
+  ctx.restore();
+  if (!over && !anim) {
     for (const [cx, cy] of cur.cells) if (cy + cur.y >= 0) block(ctx, (cx + cur.x) * cell, (cy + cur.y) * cell, cell, SHADE[cur.t]);
   }
   if (flash > 0) { ctx.fillStyle = `rgba(109,255,138,${flash * .6})`; ctx.fillRect(0, 0, w, h); }
@@ -165,7 +219,14 @@ function loop(now) {
     if (stick.axis === 'y' && !stick.noDown && dy > DZ + 4) { stick.nextY -= dt; if (stick.nextY <= 0) { act('soft'); stick.nextY = .11 - .07 * (dy - DZ) / (R - DZ); } }
     else stick.nextY = 0;
   }
-  if (!over && !paused) {
+  if (anim && !paused) {
+    anim.t += dt; shake = Math.max(0, shake - dt * 2.5);
+    if (anim.four && anim.t < dt * 1.5) { shake = 1; flash = .5; }
+    for (const p of anim.sparks) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 520 * dt; p.vx *= .985; p.life -= dt; }
+    flash = Math.max(0, flash - dt);
+    if (anim.t >= anim.dur) finishClear();
+    draw();
+  } else if (!over && !paused) {
     flash = Math.max(0, flash - dt);
     dropT += dt; const speed = Math.max(.06, .8 * Math.pow(.85, level - 1));
     if (dropT >= speed) { dropT = 0; if (fits(cur.cells, cur.x, cur.y + 1)) cur.y++; else { lock += speed; if (lock > .45) settle(); } }
@@ -184,4 +245,5 @@ function open(isDe) {
 }
 function close() { root.classList.remove('on'); cancelAnimationFrame(raf); if (window.onTetrisClose) window.onTetrisClose(); }
 window.openTetris = open;
+window.__tetris = { get board() { return board; }, setCur(t) { cur = piece(t); }, get anim() { return anim; } };   // for tests
 })();
