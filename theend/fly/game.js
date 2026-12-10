@@ -668,14 +668,15 @@ function* mountainChunk(k) {
   const B = chunkBase(k); B.k = k;
   const { c, g, R, s, Y, WY, steam, pick } = B, SEA = LV.season, P = MSEAS[SEA], SNOW = SEA === 0;
   const L = LV.lay, CWF = L.canyonW;
-  const canyonW = wy => steer(180 + L.off + 105 * L.amp * Math.sin(wy / (820 * L.wig) + s) + 30 * Math.sin(wy / 260 + s * 1.7), wy);
+  const canyonW = wy => steer(180 + L.off + 100 * L.amp * Math.sin(wy / (820 * L.wig) + s) + 34 * Math.sin(wy / 260 + s * 1.7) + 14 * Math.sin(wy / 120 + s * 4.1), wy);
+  const RH = 11 * CWF + 4;   // half width of the river
   const railW = L.rail ? wy => steer(180 - L.off * .6 + 138 * Math.sin(wy / (1050 * L.wig) + s * 2 + 1), wy) : () => -999;
   // on lake days the river opens up into wide lakes here and there
   const lakeW = L.lakes ? wy => 70 * smooth(.55, .8, vnoise(wy / 260, 3.3, s + 9)) : () => 0;
   const sd = s * 13 % 1000;
   function height(x, wy) {
     const n = .55 * fbm(x / L.hill + sd, wy / L.hill, s, 3) + .45 * (1 - Math.abs(2 * fbm(x / 95 + sd, wy / 95, s + 5, 3) - 1));   // big massifs + ridges
-    const d = Math.max(0, Math.abs(x - canyonW(wy)) - lakeW(wy)), v = smooth(10 * CWF, 64 * CWF, d);   // steep canyon walls
+    const d = Math.max(0, Math.abs(x - canyonW(wy)) - lakeW(wy)), v = smooth(RH + 2, RH + 56 * CWF, d);   // steep canyon walls
     let h = .06 + .94 * (.25 * smooth(40, 190, d) + .75 * n * Math.sqrt(v));
     const t = h * L.terraces, f = t - Math.floor(t); h = (Math.floor(t) + smooth(.55, 1, f)) / L.terraces;   // ledges with steep walls
     const fw = fieldWeight(x, wy); if (fw > 0) h = h + (.4 - h) * fw;                     // flat ground for the airfields
@@ -685,7 +686,7 @@ function* mountainChunk(k) {
   const CW = 180, CHH = 200, cw = 360 / CW, chh = CH / CHH;
   // one extra row above and below, so neighbouring tiles blend without a seam
   const RW = CW + 1, hs = new Float32Array(RW * (CHH + 3)), hd = new Float32Array(RW * (CHH + 3));
-  for (let j = -1; j <= CHH + 1; j++) { if (j % 14 === 0) yield; for (let i = 0; i <= CW; i++) { const x = i * cw, wy = WY(j * chh), h = height(x, wy); hs[(j + 1) * RW + i] = h; hd[(j + 1) * RW + i] = h + .05 * (vnoise(x / 9, wy / 9, 31) - .5) + .03 * (vnoise(x / 4, wy / 4, 32) - .5); } }
+  for (let j = -1; j <= CHH + 1; j++) { if (j % 14 === 0) yield; for (let i = 0; i <= CW; i++) { const x = i * cw, wy = WY(j * chh), h = height(x, wy); hs[(j + 1) * RW + i] = h; hd[(j + 1) * RW + i] = h + .022 * (vnoise(x / 9, wy / 9, 31) - .5) + .011 * (vnoise(x / 4, wy / 4, 32) - .5); } }
   const small = document.createElement('canvas'); small.width = CW; small.height = CHH + 2;
   const sg = small.getContext('2d'), img = sg.createImageData(CW, CHH + 2), px = img.data;
   const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
@@ -695,27 +696,84 @@ function* mountainChunk(k) {
     const x = i * cw, wy = WY(j * chh), d = Math.max(0, Math.abs(x - canyonW(wy)) - lakeW(wy));
     const patch = vnoise(x / 34, wy / 34, 22);
     let col, isSnow = false;
-    if (d < 8 * CWF && fieldWeight(x, wy) < .5) { // the river (and lakes); white water where it drops over a step
-      col = slope > .5 ? [228, 236, 234] : P.water.map(v => v + (patch * 18 - 9));
-      if (SNOW && slope <= .5) col = [190, 205, 210];
-    } else if (slope > .8) col = mix(P.cliff, P.rock, patch * .6);                          // rock wall
+    if (d < RH + 4 && fieldWeight(x, wy) < .5) col = SNOW ? [150, 152, 150] : [84, 76, 66];   // wet bank under the water
+    else if (slope > .8) col = mix(P.cliff, P.rock, patch * .6);                          // rock wall
     else if (h > P.snow || (SNOW && patch > .2)) { col = [230, 233, 236]; isSnow = true; }
     else if (h < .28) col = mix(P.grass, P.dirt, patch * .5);
     else col = mix(P.dirt, P.rock, smooth(.25, .75, patch) * .7 + (h - .3) * .5);
     // light from the top left
     // light from the top left; snow uses the smooth shape (less grain), deep ground gets darker
     const sx = hs[o0 + 1] - h, sy2 = hs[o0 + CW + 1] - h;
-    let light = isSnow ? 1.02 - (sx + sy2) * 22 - (dx + dy) * 6 : 1 - (dx + dy) * 34;
-    light *= .78 + .4 * Math.min(1, h + .1);
-    light = Math.max(isSnow ? .66 : .38, Math.min(1.3, light));
+    let light = isSnow ? 1.02 - (sx + sy2) * 16 - (dx + dy) * 4 : 1 - (dx + dy) * 22;
+    light *= .86 + .22 * Math.min(1, h + .1);
+    light = Math.max(isSnow ? .74 : .52, Math.min(1.16, light));
     const o = ((j + 1) * CW + i) * 4;
     px[o] = col[0] * light; px[o + 1] = col[1] * light; px[o + 2] = (col[2] + (isSnow ? 8 : 0)) * light; px[o + 3] = 255;
   } }
   yield;
   sg.putImageData(img, 0, 0);
   g.imageSmoothingEnabled = true; g.drawImage(small, 0, 1, CW, CHH, 0, 0, 360, CH);
+  // ---- chunky rock: lots of lumps, each lit from the top left with a shadow below ----
+  {
+    const hq = (x, y) => { const i = Math.max(0, Math.min(CW - 1, Math.round(x / cw))), j = Math.max(0, Math.min(CHH - 1, Math.round(y / chh))); return hs[(j + 1) * RW + i]; };
+    for (let n = 0; n < 1500; n++) {
+      if (n % 500 === 0) yield;
+      const x = R() * 360, y = R() * CH, wy = WY(y), h = hq(x, y);
+      if (fieldWeight(x, wy) > 0 || Math.abs(x - canyonW(wy)) < RH + lakeW(wy) + 3 || (h < .28 && !SNOW)) continue;
+      const r = 2.2 + R() * 4.5, rot = R() * 3;
+      const onSnow = SNOW || h > P.snow; g.fillStyle = onSnow ? 'rgba(60,70,90,.07)' : 'rgba(22,16,10,.18)'; g.beginPath(); g.ellipse(x + r * .35, y + r * .45, r, r * .75, rot, 0, 7); g.fill();
+      g.fillStyle = SNOW || h > P.snow ? 'rgba(255,255,255,.28)' : 'rgba(255,240,220,.1)'; g.beginPath(); g.ellipse(x - r * .25, y - r * .3, r * .7, r * .5, rot, 0, 7); g.fill();
+    }
+    // the canyon gets darker the deeper you look into it
+    const halfA = y => RH + lakeW(WY(y)), cxA = y => canyonW(WY(y));
+    for (const [grow, a] of [[34, .08], [20, .1], [10, .12]]) { g.beginPath(); for (let y = -12; y <= CH + 12; y += 4) g.lineTo(cxA(y) - halfA(y) - grow, y); for (let y = CH + 12; y >= -12; y -= 4) g.lineTo(cxA(y) + halfA(y) + grow, y); g.closePath(); g.fillStyle = `rgba(16,12,9,${a})`; g.fill(); }
+  }
+  // ---- the river and its lakes: smooth water with stone banks, ripples, rapids; ice with cracks in winter ----
+  {
+    const half = y => RH + lakeW(WY(y)), cx = y => canyonW(WY(y));
+    const band = (grow, fill) => { g.beginPath(); for (let y = -12; y <= CH + 12; y += 4) g.lineTo(cx(y) - half(y) - grow, y); for (let y = CH + 12; y >= -12; y -= 4) g.lineTo(cx(y) + half(y) + grow, y); g.closePath(); g.fillStyle = fill; g.fill(); };
+    const wc = P.water, rgb = (c, k = 1, a = 1) => `rgba(${c[0] * k | 0},${c[1] * k | 0},${c[2] * k | 0},${a})`;
+    band(4, SNOW ? 'rgba(120,118,112,.55)' : 'rgba(46,40,34,.55)');                 // stony bank
+    if (SNOW) {
+      band(0, '#c6d2d6'); band(-3, '#d4dee1');
+      g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = .8;                       // cracks in the ice
+      for (let i = 0; i < 14; i++) { const y = R() * CH, x0 = cx(y) + (R() - .5) * half(y) * 1.4; g.beginPath(); g.moveTo(x0, y); let x = x0, yy = y; for (let q = 0; q < 4; q++) { x += (R() - .5) * 10; yy += 3 + R() * 6; g.lineTo(x, yy); } g.stroke(); }
+      for (let i = 0; i < 6; i++) { const y = R() * CH; g.fillStyle = 'rgba(245,247,248,.7)'; g.beginPath(); g.ellipse(cx(y) + (R() - .5) * half(y), y, 4 + R() * 8, 2 + R() * 3, R(), 0, 7); g.fill(); }
+    } else {
+      band(0, rgb(wc)); band(-Math.max(2, 3 * CWF), rgb(wc, .82));                       // shallows and the deeper middle
+      g.strokeStyle = 'rgba(210,225,222,.28)'; g.lineWidth = 1;                         // ripples
+      for (let y = 3; y < CH; y += 7) { const w = half(y), x = cx(y) + Math.sin(WY(y) * .37) * w * .55; g.beginPath(); g.moveTo(x - 3, y); g.quadraticCurveTo(x, y - 1.6, x + 3, y); g.stroke(); }
+      // rapids: white water across the river here and there
+      for (let y = 0, last = -99; y < CH; y += 3) { const r = vnoise(WY(y) / 110, 7.7, s + 3); if (r > .82 && lakeW(WY(y)) < 4 && y - last > 60) { last = y; const w = half(y), x0 = cx(y);
+          // a waterfall: a white step across the river, a pool of foam below and rising mist
+          g.fillStyle = 'rgba(20,16,12,.35)'; g.fillRect(x0 - w - 3, y - 3, w * 2 + 6, 4);
+          for (let q = 0; q < 3; q++) { g.fillStyle = `rgba(242,248,246,${.85 - q * .22})`; g.fillRect(x0 - w, y + q * 3, w * 2, 3); }
+          g.fillStyle = 'rgba(240,246,244,.5)'; for (let q = 0; q < 14; q++) { g.beginPath(); g.arc(x0 + (R() - .5) * w * 1.8, y + 10 + R() * 8, 1 + R() * 2, 0, 7); g.fill(); }
+          steam(x0, y + 12); steam(x0 + (R() - .5) * w, y + 6); }
+        if (r > .68 && lakeW(WY(y)) < 4) { const w = half(y); g.strokeStyle = `rgba(240,246,244,${(r - .68) * 2.2})`; g.lineWidth = 1.3; g.beginPath(); for (let x = -w + 1; x < w - 1; x += 3) { g.moveTo(cx(y) + x, y + Math.sin(x + y) * 1.2); g.lineTo(cx(y) + x + 2, y - 1); } g.stroke(); } }
+      g.strokeStyle = 'rgba(235,242,240,.35)'; g.lineWidth = 1;                         // foam along the banks
+      for (const sd2 of [-1, 1]) { g.beginPath(); for (let y = -12; y <= CH + 12; y += 4) g.lineTo(cx(y) + sd2 * (half(y) - 1.2), y); g.stroke(); }
+    }
+  }
+  // ---- steel truss bridges spanning the canyon ----
+  for (let tries = 0; tries < 2; tries++) {
+    if (R() > .45) continue;
+    const y = 30 + R() * (CH - 60), wy = WY(y), c0 = canyonW(wy), hw = RH + lakeW(wy) + 30, ang = (R() - .5) * .5;
+    if (fieldWeight(c0, wy) > 0 || lakeW(wy) > 20) continue;
+    g.save(); g.translate(c0, y); g.rotate(ang);
+    g.fillStyle = 'rgba(14,11,8,.35)'; g.fillRect(-hw + 10, 10, hw * 2, 10);                        // shadow far below in the canyon
+    g.fillStyle = '#3a2e22'; g.fillRect(-hw, -5, hw * 2, 10);
+    g.strokeStyle = '#6e5232'; g.lineWidth = 1.6; g.strokeRect(-hw, -5, hw * 2, 10);
+    g.strokeStyle = '#8a6a42'; g.lineWidth = 1; g.beginPath(); for (let x = -hw; x < hw; x += 8) { g.moveTo(x, -5); g.lineTo(x + 8, 5); g.moveTo(x + 8, -5); g.lineTo(x, 5); } g.stroke();
+    g.fillStyle = '#26201a'; for (const e of [-hw, hw - 6]) g.fillRect(e, -8, 6, 16);                // abutments
+    g.restore();
+    // a dusty track leading off both ends
+    g.strokeStyle = SNOW ? 'rgba(200,198,192,.8)' : 'rgba(120,100,76,.75)'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath();
+    for (const sd2 of [-1, 1]) { const ex = c0 + sd2 * hw * Math.cos(ang), ey = y + sd2 * hw * Math.sin(ang); g.moveTo(ex, ey); g.quadraticCurveTo(ex + sd2 * 20, ey + 10, ex + sd2 * 34, ey + 30 * (R() - .5)); }
+    g.stroke();
+  }
   // rock texture strokes on the cliffs
-  g.strokeStyle = 'rgba(30,24,20,.28)'; g.lineWidth = 1; g.beginPath();
+  g.strokeStyle = 'rgba(30,24,20,.13)'; g.lineWidth = 1; g.beginPath();
   for (let n = 0; n < 1600; n++) { const i = Math.floor(R() * CW), j = Math.floor(R() * CHH), h = hs[(j + 1) * RW + i], sl = Math.hypot(hs[(j + 1) * RW + i + 1] - h, hs[(j + 2) * RW + i] - h) * 60; if (sl > .8) { const x = i * cw, y = j * chh; g.moveTo(x, y); g.lineTo(x + (R() - .5) * 3, y + 3 + R() * 3); } }
   g.stroke();
   const hAt = (x, y) => { const i = Math.max(0, Math.min(CW - 1, Math.round(x / cw))), j = Math.max(0, Math.min(CHH - 1, Math.round(y / chh))); const h = hs[(j + 1) * RW + i]; return { h, sl: Math.hypot(hs[(j + 1) * RW + i + 1] - h, hs[(j + 2) * RW + i] - h) * 60 }; };
@@ -745,8 +803,8 @@ function* mountainChunk(k) {
     }
   }
   // mining sheds and workshops with verdigris and rusty roofs, steaming chimneys
-  for (let n = 0; n < 14; n++) {
-    const x = 20 + R() * 320, y = 20 + R() * (CH - 40), q = hAt(x, y), w = 16 + R() * 18, h = 12 + R() * 12;
+  for (let n = 0; n < 34; n++) {
+    const x = 20 + R() * 320, y = 20 + R() * (CH - 40), q = hAt(x, y), w = 16 + R() * 22, h = 12 + R() * 14;
     if (q.sl > .4 || nearCanyon(x, y, 34) || fieldWeight(x, WY(y)) > 0 || Math.abs(x - railW(WY(y))) < 24 || hAt(x + w, y + h).sl > .4) continue;
     g.fillStyle = 'rgba(15,14,12,.38)'; g.fillRect(x + 3, y + 3, w, h);
     const green = R() < .5;
@@ -757,6 +815,10 @@ function* mountainChunk(k) {
     if (SNOW) snowCap(g, R, x, y, w, h);
     if (R() < .7) { g.fillStyle = '#2f2a24'; g.beginPath(); g.arc(x + w - 4, y + 4, 2.2, 0, 7); g.fill(); steam(x + w - 4, y + 4); }
     if (R() < .4) { g.fillStyle = '#8a5a36'; g.fillRect(x - 10, y + h / 2 - 1.5, 10, 3); g.fillStyle = '#5a3a22'; g.beginPath(); g.arc(x - 12, y + h / 2, 4, 0, 7); g.fill(); }
+    // a copper pipe from the works down to the river now and then
+    if (R() < .14) { const rx = canyonW(WY(y + h / 2)), tx = rx + (x < rx ? -1 : 1) * (RH + 1); if (Math.abs(tx - x) < 120) { g.strokeStyle = 'rgba(14,11,8,.35)'; g.lineWidth = 6; g.beginPath(); g.moveTo(x + w / 2 + 2, y + h + 2); g.lineTo(x + w / 2 + 2, y + h + 14); g.lineTo(tx + 2, y + h + 14); g.stroke(); g.strokeStyle = '#8a5a36'; g.lineWidth = 4.5; g.beginPath(); g.moveTo(x + w / 2, y + h); g.lineTo(x + w / 2, y + h + 12); g.lineTo(tx, y + h + 12); g.stroke(); g.strokeStyle = '#c08a5a'; g.lineWidth = 1.2; g.stroke(); for (let q = Math.min(x + w / 2, tx) + 10; q < Math.max(x + w / 2, tx); q += 18) { g.fillStyle = '#5a3a22'; g.fillRect(q, y + h + 9, 2.5, 6); } } }
+    // a lattice crane beside it
+    if (R() < .25) { const bx = x + w + 6, by = y + h * .5, a = R() * 6.28, len = 22 + R() * 16; g.fillStyle = '#2a2018'; g.fillRect(bx - 3, by - 3, 6, 6); g.strokeStyle = 'rgba(14,11,8,.35)'; g.lineWidth = 3; g.beginPath(); g.moveTo(bx + 4, by + 5); g.lineTo(bx + 4 + Math.cos(a) * len, by + 5 + Math.sin(a) * len); g.stroke(); g.save(); g.translate(bx, by); g.rotate(a); g.strokeStyle = '#7a5a2e'; g.lineWidth = 1; g.strokeRect(0, -2, len, 4); g.beginPath(); for (let q = 0; q < len; q += 4) { g.moveTo(q, -2); g.lineTo(q + 4, 2); } g.stroke(); g.fillStyle = '#3a2a1c'; g.fillRect(len - 2, 2, 3, 5); g.restore(); }
   }
   if (L.rail) {
   // railway on the ledges; over the canyon it runs on a timber trestle
