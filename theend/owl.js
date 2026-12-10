@@ -703,6 +703,10 @@ $('cmdF').addEventListener('submit', e => {
       store.set('theend.sel', n); syncWall();
       out = (de ? 'FREIGESCHALTET: 1. ' : 'UNLOCKED: ') + (de ? MONTHS.de[m].toUpperCase() : MONTHS.en[m].toUpperCase() + ' 1ST');
     }
+  } else if (cmd === 'tetris' || cmd === 'teris') {
+    // a game of Tetris on the computer screen
+    out = de ? 'LADE TETRIS…' : 'LOADING TETRIS…';
+    setTimeout(() => window.openTetris && window.openTetris(de), 400);
   } else if (cmd === 'dagobert') {
     // Scrooge's money bin: 9999 gears on top (a secret – not listed in "help")
     const g = store.get('theend.gears', 0) + 9999; store.set('theend.gears', g); syncPC(); renderShop();
