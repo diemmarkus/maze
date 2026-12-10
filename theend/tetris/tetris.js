@@ -1,5 +1,5 @@
 // Tetris on Birdy's computer: type "tetris" on the command line. Green phosphor, like the rest of the screen.
-// Touch: tap = turn, swipe left/right = move, swipe down = drop (or use the buttons). Keys: arrows, space, P, Esc.
+// Touch: tap anywhere = turn, hold and push a thumb like a stick = move / drop faster, flick down = drop. Keys: arrows, space, P, Esc.
 (() => {
 'use strict';
 const W = 10, H = 20;
@@ -14,50 +14,63 @@ const L = () => de
   ? { lines: 'REIHEN', level: 'STUFE', next: 'NÄCHSTER', hi: 'REKORD', over: 'GAME OVER', again: 'TIPPEN = NOCHMAL', paused: 'PAUSE', exit: 'ENDE' }
   : { lines: 'LINES', level: 'LEVEL', next: 'NEXT', hi: 'BEST', over: 'GAME OVER', again: 'TAP = PLAY AGAIN', paused: 'PAUSED', exit: 'EXIT' };
 
-let root, cv, ctx, nx, nctx, board, cur, next, bag = [], score, lines, level, dropT, over, paused, raf, last, cell = 20, lock = 0;
+let joy, knob, stick = null, root, cv, ctx, nx, nctx, board, cur, next, bag = [], score, lines, level, dropT, over, paused, raf, last, cell = 20, lock = 0;
 
 function build() {
   const css = `
 #tet{position:fixed;inset:0;z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:max(14px,env(safe-area-inset-top)) 12px max(14px,env(safe-area-inset-bottom));background:radial-gradient(ellipse at center,#0c2a14 0%,#06140a 70%,#020703 100%);font:20px/1.2 VT323,monospace;color:#6dff8a;text-shadow:0 0 6px rgba(109,255,138,.65);touch-action:none;-webkit-user-select:none;user-select:none}
 #tet.on{display:flex}
 #tet::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(transparent 0 2px,rgba(0,0,0,.28) 2px 4px);box-shadow:inset 0 0 90px rgba(0,0,0,.85)}
-#tet .top{display:flex;align-items:flex-start;gap:14px}
+#tet{justify-content:flex-start}
+#tet .stats{display:flex;align-items:flex-end;justify-content:space-between;gap:6px;margin-top:4px}
+#tet .stats div{display:flex;flex-direction:column;min-width:0}
+#tet .stats b{font-weight:400;font-size:24px;line-height:1}
+#tet .stats small{font-size:15px;opacity:.75}
 #tet canvas{display:block}
-#tet .side{display:flex;flex-direction:column;gap:10px;min-width:84px}
-#tet .side b{display:block;font-weight:400;font-size:26px}
-#tet .side small{font-size:16px;opacity:.75}
-#tet .pad{display:flex;gap:8px}
-#tet .pad button,#tet .x{min-width:56px;min-height:52px;background:none;border:1px dashed rgba(109,255,138,.55);color:inherit;font:inherit;font-size:26px;text-shadow:inherit;cursor:pointer;touch-action:manipulation}
-#tet .pad button:active{background:rgba(109,255,138,.15)}
-#tet .x{position:absolute;top:max(10px,env(safe-area-inset-top));right:12px;min-width:44px;min-height:44px;font-size:20px;z-index:1}`;
+#tet .x{background:none;border:1px dashed rgba(109,255,138,.55);color:inherit;font:inherit;text-shadow:inherit;cursor:pointer;touch-action:manipulation}
+#tet .joy{position:fixed;width:96px;height:96px;margin:-48px 0 0 -48px;border:1px dashed rgba(109,255,138,.45);border-radius:50%;pointer-events:none;display:none}
+#tet .joy i{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:rgba(109,255,138,.18);border:1px solid rgba(109,255,138,.7);box-shadow:0 0 8px rgba(109,255,138,.6)}
+#tet .x{align-self:center;min-width:40px;min-height:40px;font-size:20px}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   root = document.createElement('div'); root.id = 'tet'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Tetris');
-  root.innerHTML = `<button class="x" aria-label="exit">✕</button>
-<div class="top"><canvas id="tetB"></canvas><div class="side">
-<div><small data-k="next"></small><canvas id="tetN" width="80" height="60"></canvas></div>
+  root.innerHTML = `<div class="stats"><div><small data-k="next"></small><canvas id="tetN" width="64" height="40"></canvas></div>
 <div><small>SCORE</small><b id="tetS">0</b></div><div><small data-k="lines"></small><b id="tetL">0</b></div>
-<div><small data-k="level"></small><b id="tetV">1</b></div><div><small data-k="hi"></small><b id="tetH">0</b></div></div></div>
-<div class="pad"><button data-a="left" aria-label="left">◀</button><button data-a="rot" aria-label="turn">⟳</button><button data-a="right" aria-label="right">▶</button><button data-a="soft" aria-label="down">▼</button><button data-a="drop" aria-label="drop">⤓</button></div>`;
+<div><small data-k="level"></small><b id="tetV">1</b></div><div><small data-k="hi"></small><b id="tetH">0</b></div><button class="x" aria-label="exit">✕</button></div>
+<canvas id="tetB"></canvas><div class="joy"><i></i></div>`;
   document.body.appendChild(root);
   cv = root.querySelector('#tetB'); ctx = cv.getContext('2d'); nx = root.querySelector('#tetN'); nctx = nx.getContext('2d');
   root.querySelector('.x').onclick = close;
-  // the buttons repeat while held (except turn and drop)
-  for (const b of root.querySelectorAll('.pad button')) {
-    let rep = null;
-    const go = () => act(b.dataset.a);
-    b.addEventListener('pointerdown', e => { e.preventDefault(); go(); if (b.dataset.a === 'left' || b.dataset.a === 'right' || b.dataset.a === 'soft') rep = setTimeout(function r() { go(); rep = setTimeout(r, 70); }, 220); });
-    for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => { clearTimeout(rep); rep = null; });
-  }
-  // gestures on the board: tap = turn, swipe = move / drop
-  let sx = 0, sy = 0, moved = 0, t0 = 0;
-  cv.addEventListener('pointerdown', e => { e.preventDefault(); sx = e.clientX; sy = e.clientY; moved = 0; t0 = performance.now(); if (over) restart(); });
-  cv.addEventListener('pointermove', e => {
-    if (!e.buttons && e.pointerType === 'mouse') return;
-    const dx = e.clientX - sx, dy = e.clientY - sy;
-    if (Math.abs(dx) > cell * .9) { act(dx > 0 ? 'right' : 'left'); sx = e.clientX; moved = 1; }
-    if (dy > cell * 1.1) { act('soft'); sy = e.clientY; moved = 1; }
+  // our usual controls: a quick tap anywhere turns the piece; a thumb held down and pushed works like the
+  // stick in the flight game: left / right moves (faster the further you push), down drops faster,
+  // a quick flick down drops the piece all the way
+  joy = root.querySelector('.joy'); knob = joy.firstElementChild;
+  const touches = new Map();
+  root.addEventListener('pointerdown', e => {
+    if (e.target.closest('.x')) return;
+    e.preventDefault();
+    if (over) { restart(); return; }
+    touches.set(e.pointerId, { ox: e.clientX, oy: e.clientY, x: e.clientX, y: e.clientY, t0: performance.now(), stick: false });
   });
-  cv.addEventListener('pointerup', e => { const dy = e.clientY - sy; if (!moved && performance.now() - t0 < 300) act('rot'); else if (dy > cell * 3 && performance.now() - t0 < 250) act('drop'); });
+  root.addEventListener('pointermove', e => {
+    const t = touches.get(e.pointerId); if (!t) return;
+    t.x = e.clientX; t.y = e.clientY;
+    if (!t.stick && Math.hypot(t.x - t.ox, t.y - t.oy) > 12) {
+      if (stick) { // a second thumb only taps
+        t.dead = true;
+      } else { t.stick = true; stick = t; stick.nextX = 0; stick.nextY = 0; joy.style.left = t.ox + 'px'; joy.style.top = t.oy + 'px'; joy.style.display = 'block'; }
+    }
+    if (t.stick) {
+      const R = 48, dx = Math.max(-R, Math.min(R, t.x - t.ox)), dy = Math.max(-R, Math.min(R, t.y - t.oy));
+      knob.style.transform = `translate(${dx}px,${dy}px)`;
+    }
+  });
+  const up = e => {
+    const t = touches.get(e.pointerId); if (!t) return; touches.delete(e.pointerId);
+    const dt = performance.now() - t.t0, dy = t.y - t.oy, dx = t.x - t.ox;
+    if (t === stick) { stick = null; joy.style.display = 'none'; knob.style.transform = ''; if (dy > 60 && dt < 260 && dy > Math.abs(dx) * 1.5) act('drop'); }
+    else if (!t.dead && dt < 350 && e.type === 'pointerup') act('rot');
+  };
+  root.addEventListener('pointerup', up); root.addEventListener('pointercancel', up);
   addEventListener('keydown', e => {
     if (!root.classList.contains('on')) return;
     const k = e.key; const m = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'rot', ArrowDown: 'soft', ' ': 'drop', x: 'rot', p: 'pause', P: 'pause' }[k];
@@ -67,12 +80,14 @@ function build() {
   addEventListener('resize', () => root.classList.contains('on') && size());
 }
 function size() {
-  const vw = innerWidth, vh = innerHeight;
-  cell = Math.max(12, Math.floor(Math.min((vw - 140) / W, (vh - 170) / H)));
+  const vw = innerWidth, vh = innerHeight, cs = getComputedStyle(root);
+  const padT = parseFloat(cs.paddingTop) || 14, thumbs = Math.max(130, vh * .17);
+  cell = Math.max(12, Math.floor(Math.min((vw - 24) / W, (vh - padT - 64 - thumbs) / H)));
   const dpr = Math.min(2, devicePixelRatio || 1);
   cv.width = W * cell * dpr; cv.height = H * cell * dpr; cv.style.width = W * cell + 'px'; cv.style.height = H * cell + 'px';
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  nx.width = 80 * dpr; nx.height = 60 * dpr; nx.style.width = '80px'; nx.style.height = '60px'; nctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  root.querySelector('.stats').style.width = W * cell + 'px';
+  nx.width = 64 * dpr; nx.height = 40 * dpr; nx.style.width = '64px'; nx.style.height = '40px'; nctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 function piece(t) { return { t, cells: SHAPES[t].map(c => c.slice()), x: 3, y: t === 'I' ? -1 : 0 }; }
 function fromBag() { if (!bag.length) { bag = Object.keys(SHAPES); for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; } } return piece(bag.pop()); }
@@ -118,8 +133,6 @@ function draw() {
   ctx.strokeStyle = '#6dff8a'; ctx.lineWidth = 2; ctx.shadowColor = 'rgba(109,255,138,.8)'; ctx.shadowBlur = 8; ctx.strokeRect(1, 1, w - 2, h - 2); ctx.shadowBlur = 0;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (board[y][x]) block(ctx, x * cell, y * cell, cell, SHADE[board[y][x]]);
   if (!over) {
-    let gy = cur.y; while (fits(cur.cells, cur.x, gy + 1)) gy++;
-    for (const [cx, cy] of cur.cells) if (cy + gy >= 0) block(ctx, (cx + cur.x) * cell, (cy + gy) * cell, cell, 1, true);
     for (const [cx, cy] of cur.cells) if (cy + cur.y >= 0) block(ctx, (cx + cur.x) * cell, (cy + cur.y) * cell, cell, SHADE[cur.t]);
   }
   if (flash > 0) { ctx.fillStyle = `rgba(109,255,138,${flash * .6})`; ctx.fillRect(0, 0, w, h); }
@@ -132,14 +145,23 @@ function draw() {
     ctx.shadowBlur = 0;
   }
   // side panel
-  nctx.clearRect(0, 0, 80, 60);
-  const s = 15, nc = SHAPES[next.t], mx = Math.max(...nc.map(c => c[0])) + 1, my = Math.max(...nc.map(c => c[1])) + 1;
-  for (const [cx, cy] of nc) block(nctx, 40 - mx * s / 2 + cx * s, 30 - my * s / 2 + cy * s, s, SHADE[next.t]);
+  nctx.clearRect(0, 0, 64, 40);
+  const s = 11, nc = SHAPES[next.t], mx = Math.max(...nc.map(c => c[0])) + 1, my = Math.max(...nc.map(c => c[1])) + 1;
+  for (const [cx, cy] of nc) block(nctx, 32 - mx * s / 2 + cx * s, 20 - my * s / 2 + cy * s, s, SHADE[next.t]);
   root.querySelector('#tetS').textContent = score; root.querySelector('#tetL').textContent = lines; root.querySelector('#tetV').textContent = level;
   root.querySelector('#tetH').textContent = Math.max(score, store.get('theend.tetrisHi', 0));
 }
 function loop(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now;
+  if (stick && !over && !paused) {
+    const R = 48, dx = Math.max(-R, Math.min(R, stick.x - stick.ox)), dy = Math.max(-R, Math.min(R, stick.y - stick.oy)), DZ = 14;
+    if (Math.abs(dx) > DZ && Math.abs(dx) > dy * .8) {
+      stick.nextX -= dt;
+      if (stick.nextX <= 0) { act(dx > 0 ? 'right' : 'left'); stick.nextX = .2 - .14 * (Math.abs(dx) - DZ) / (R - DZ); }
+    } else stick.nextX = 0;
+    if (dy > DZ + 4 && dy > Math.abs(dx) * .8) { stick.nextY -= dt; if (stick.nextY <= 0) { act('soft'); stick.nextY = .11 - .07 * (dy - DZ) / (R - DZ); } }
+    else stick.nextY = 0;
+  }
   if (!over && !paused) {
     flash = Math.max(0, flash - dt);
     dropT += dt; const speed = Math.max(.06, .8 * Math.pow(.85, level - 1));
