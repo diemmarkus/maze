@@ -48,7 +48,7 @@ function build() {
   root.addEventListener('pointerdown', e => {
     if (e.target.closest('.x')) return;
     e.preventDefault();
-    if (over) { restart(); return; }
+    if (over) { if (curtainDone()) restart(); return; }
     touches.set(e.pointerId, { ox: e.clientX, oy: e.clientY, x: e.clientX, y: e.clientY, t0: performance.now(), stick: false });
   });
   root.addEventListener('pointermove', e => {
@@ -95,7 +95,7 @@ function fits(cells, x, y) { return cells.every(([cx, cy]) => { const X = cx + x
 function rotated(p) { if (p.t === 'O') return p.cells; const n = p.t === 'I' ? 4 : 3; return p.cells.map(([x, y]) => [n - 1 - y, x]); }
 function act(a) {
   if (anim && a !== 'pause') return;   // rows are being cleared
-  if (over) { if (a === 'drop' || a === 'rot') restart(); return; }
+  if (over) { if ((a === 'drop' || a === 'rot') && curtainDone()) restart(); return; }
   if (a === 'pause') { paused = !paused; draw(); return; }
   if (paused) return;
   if (a === 'left' && fits(cur.cells, cur.x - 1, cur.y)) { cur.x--; lock = 0; }
@@ -131,9 +131,11 @@ function nextPiece() {
   if (stick) { stick.noDown = true; stick.nextY = 0; }   // a new piece: no fast drop until the thumb lets go
   if (!fits(cur.cells, cur.x, cur.y)) gameOver();
 }
-let flash = 0, anim = null, shake = 0;
-function gameOver() { over = true; const hi = store.get('theend.tetrisHi', 0); if (score > hi) store.set('theend.tetrisHi', score); draw(); }
-function restart() { board = Array.from({ length: H }, () => Array(W).fill(null)); bag = []; cur = fromBag(); next = fromBag(); score = 0; lines = 0; level = 1; dropT = 0; over = false; paused = false; lock = 0; anim = null; shake = 0; draw(); }
+let flash = 0, anim = null, shake = 0, curtain = -1;   // curtain: seconds since game over (-1 = none)
+const CURTAIN = H * .05 + .3;   // one row of bricks every 50 ms, bottom to top, then a short pause
+const curtainDone = () => curtain >= CURTAIN;
+function gameOver() { over = true; curtain = 0; anim = null; stick = null; if (joy) { joy.style.display = 'none'; knob.style.transform = ''; } const hi = store.get('theend.tetrisHi', 0); if (score > hi) store.set('theend.tetrisHi', score); draw(); }
+function restart() { board = Array.from({ length: H }, () => Array(W).fill(null)); bag = []; cur = fromBag(); next = fromBag(); score = 0; lines = 0; level = 1; dropT = 0; over = false; paused = false; lock = 0; anim = null; shake = 0; curtain = -1; draw(); }
 function block(c, x, y, s, a = 1, ghost = false) {
   c.globalAlpha = a;
   if (ghost) { c.strokeStyle = 'rgba(109,255,138,.5)'; c.setLineDash([3, 3]); c.strokeRect(x + 1.5, y + 1.5, s - 3, s - 3); c.setLineDash([]); c.globalAlpha = 1; return; }
@@ -188,8 +190,23 @@ function draw() {
     for (const [cx, cy] of cur.cells) if (cy + cur.y >= 0) block(ctx, (cx + cur.x) * cell, (cy + cur.y) * cell, cell, SHADE[cur.t]);
   }
   if (flash > 0) { ctx.fillStyle = `rgba(109,255,138,${flash * .6})`; ctx.fillRect(0, 0, w, h); }
+  if (over && curtain >= 0) {
+    // the brick curtain: game over pulls a wall of bricks up from the bottom, row by row
+    const n = Math.min(H, Math.floor(curtain / .05) + 1), bw = cell * 2;
+    for (let r = 0; r < n; r++) {
+      const y = (H - 1 - r) * cell, off = r % 2 ? -cell : 0;
+      ctx.fillStyle = '#06140a'; ctx.fillRect(2, y, w - 4, cell);
+      ctx.save(); ctx.beginPath(); ctx.rect(2, y, w - 4, cell); ctx.clip();
+      for (let x = off; x < w; x += bw) {
+        ctx.fillStyle = 'rgba(109,255,138,.22)'; ctx.fillRect(x + 1.5, y + 1.5, bw - 3, cell - 3);
+        ctx.strokeStyle = '#6dff8a'; ctx.lineWidth = 1.2; ctx.shadowColor = 'rgba(109,255,138,.7)'; ctx.shadowBlur = 4; ctx.strokeRect(x + 1.5, y + 1.5, bw - 3, cell - 3); ctx.shadowBlur = 0;
+        ctx.fillStyle = 'rgba(200,255,210,.35)'; ctx.fillRect(x + 4, y + 4, bw * .35, 2);
+      }
+      ctx.restore();
+    }
+  }
   const T = L();
-  if (over || paused) {
+  if ((over && curtainDone()) || paused) {
     ctx.fillStyle = 'rgba(2,8,4,.78)'; ctx.fillRect(0, h * .36, w, h * .24);
     ctx.fillStyle = '#6dff8a'; ctx.textAlign = 'center'; ctx.shadowColor = 'rgba(109,255,138,.9)'; ctx.shadowBlur = 8;
     ctx.font = `${Math.round(cell * 1.5)}px VT323, monospace`; ctx.fillText(over ? T.over : T.paused, w / 2, h * .47);
@@ -232,6 +249,7 @@ function loop(now) {
     if (dropT >= speed) { dropT = 0; if (fits(cur.cells, cur.x, cur.y + 1)) cur.y++; else { lock += speed; if (lock > .45) settle(); } }
     draw();
   }
+  if (over && curtain >= 0 && !curtainDone()) { curtain += dt; draw(); }
   raf = requestAnimationFrame(loop);
 }
 function open(isDe) {
