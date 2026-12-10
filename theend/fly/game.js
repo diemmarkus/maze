@@ -2290,6 +2290,8 @@ function gameOver() {
 }
 function finish() {
   state = 'done'; engineOn(false); bankGears(); $('pauseBtn').hidden = true;
+  // remember how the day was flown (the calendar marks it blue for easy, red for hard; hard stays hard)
+  { const md = store.get('theend.modes', {}) || {}; if (store.get('theend.hard', false) === true) md[LV.n] = 'h'; else if (!md[LV.n]) md[LV.n] = 'e'; store.set('theend.modes', md); }
   if (LV.n === unlocked) { unlocked = Math.min(MAXLV, LV.n + 1); store.set('theend.level', LV.n + 1); }
   else if (LV.n > unlocked) {
     // a day away from the normal run: mark it flown and open just the next day

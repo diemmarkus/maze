@@ -25,7 +25,7 @@ html,body{margin:0;height:100%;background:#020703;overflow:hidden;-webkit-text-s
 (() => {
 'use strict';
 // Workshop OS version: raise it with every change to the terminal or its apps (Tetris)
-const OS_VERSION = '2.4';
+const OS_VERSION = '2.5';
 const $ = id => document.getElementById(id);
 const store = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (_) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} } };
 let de = true;
@@ -76,7 +76,7 @@ $('f').addEventListener('submit', e => {
     o = (de ? 'PLATSCH! +9999 ZAHNRÄDER.\nJETZT: ' : 'SPLASH! +9999 GEARS.\nNOW: ') + g + ' ⚙';
   } else if (c === 'reset') {
     if (['yes', 'ja', 'y', 'j'].includes(arg)) {
-      for (const k of ['theend.level', 'theend.sel', 'theend.gears', 'theend.gearsTotal', 'theend.shop', 'theend.ship', 'theend.medals', 'theend.won', 'theend.open', 'theend.flies']) { try { localStorage.removeItem(k); } catch (_) {} }
+      for (const k of ['theend.level', 'theend.sel', 'theend.gears', 'theend.gearsTotal', 'theend.shop', 'theend.ship', 'theend.medals', 'theend.won', 'theend.open', 'theend.flies', 'theend.modes']) { try { localStorage.removeItem(k); } catch (_) {} }
       o = de ? 'ALLES ZURÜCKGESETZT.\nES GEHT WIEDER AM 1. MÄRZ LOS.' : 'EVERYTHING RESET.\nBACK TO 1 MARCH.';
     } else o = de ? '!! ACHTUNG !! LÖSCHT ALLEN FORTSCHRITT:\nLEVELS, ZAHNRÄDER UND UPGRADES.\nBESTÄTIGEN MIT: RESET JA' : '!! WARNING !! THIS ERASES ALL PROGRESS:\nLEVELS, GEARS AND UPGRADES.\nTO CONFIRM TYPE: RESET YES';
   } else if (c === 'demo') {

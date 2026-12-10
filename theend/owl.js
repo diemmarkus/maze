@@ -304,6 +304,8 @@ const seasonOfMonth = m => m === 11 || m <= 1 ? 0 : m <= 4 ? 1 : m <= 7 ? 2 : 3;
 // "theend.level" is the next day in the normal run of the year; single days opened by the cheat
 // ("level <month>") and finished away from that run live in "theend.open" / "theend.won"
 const isOpen = n => n <= Math.min(MAXLV, store.get('theend.level', 1)) || (store.get('theend.open', []) || []).includes(n);
+const wonHard = n => (store.get('theend.modes', {}) || {})[n] === 'h';   // days flown before this was kept count as easy
+const EASY_INK = '#2c4f86', HARD_INK = '#a3271a';
 const isWon = n => n < store.get('theend.level', 1) || (store.get('theend.won', []) || []).includes(n);
 const progress = () => { const unlocked = Math.min(MAXLV, store.get('theend.level', 1)), want = store.get('theend.sel', unlocked); return { unlocked, sel: isOpen(want) ? Math.max(1, Math.min(MAXLV, want)) : unlocked }; };
 // demo mode: 'theend.demo' holds the real game while it runs (settings like kids mode stay as they are)
@@ -349,7 +351,7 @@ function syncWall() {
     const x = 237 + (i % 7) * 8.5, y = 210 + Math.floor(i / 7) * 10, r = document.createElementNS(NS, 'rect');
     r.setAttribute('x', x); r.setAttribute('y', y); r.setAttribute('width', 6.5); r.setAttribute('height', 7);
     r.setAttribute('fill', isWon(n) ? '#d9c9a6' : '#f4ead2'); r.setAttribute('stroke', n === sel ? '#a3271a' : '#6b543a'); r.setAttribute('stroke-width', n === sel ? 1.4 : .8); g.appendChild(r);
-    if (isWon(n)) { const xx = document.createElementNS(NS, 'path'); xx.setAttribute('d', `M${x + 1} ${y + 1}l4.5 5m0 -5l-4.5 5`); xx.setAttribute('stroke', '#a3271a'); xx.setAttribute('stroke-width', 1.1); g.appendChild(xx); }
+    if (isWon(n)) { const xx = document.createElementNS(NS, 'path'); xx.setAttribute('d', `M${x + 1} ${y + 1}l4.5 5m0 -5l-4.5 5`); xx.setAttribute('stroke', wonHard(n) ? HARD_INK : EASY_INK); xx.setAttribute('stroke-width', 1.1); g.appendChild(xx); }
   }
   kidhelm.classList.toggle('on', store.get('theend.kids', false) === true);
 }
@@ -368,7 +370,7 @@ function drawMonth() {
     const n = levelOf(m, d), b = document.createElement('button'); b.textContent = d;
     b.setAttribute('aria-label', 'Level ' + n);
     if (!isOpen(n)) b.disabled = true;
-    if (isWon(n)) b.classList.add('done');
+    if (isWon(n)) b.classList.add('done', wonHard(n) ? 'hard' : 'easy');
     if (n === sel) b.classList.add('now');
     if (d === MDAYS[m]) { b.classList.add('boss'); b.title = LANGC === 'de' ? 'Boss-Maschine' : 'Boss machine'; }   // the month ends with a boss machine
     if (now.getMonth() === m && now.getDate() === d) b.classList.add('today');
@@ -379,7 +381,8 @@ function drawMonth() {
   // easy / hard switch
   const hard = store.get('theend.hard', false) === true;
   for (const b of $('diff').children) { const d = b.dataset.d === '1'; b.textContent = d ? (LANGC === 'de' ? 'SCHWER' : 'HARD') : (LANGC === 'de' ? 'LEICHT' : 'EASY'); b.setAttribute('aria-checked', d === hard); }
-  $('calFoot').textContent = LANGC === 'de' ? `${done} von ${MDAYS[m]} Tagen geflogen` : `${done} of ${MDAYS[m]} days flown`;
+  $('calFoot').innerHTML = (LANGC === 'de' ? `${done} von ${MDAYS[m]} Tagen geflogen` : `${done} of ${MDAYS[m]} days flown`)
+    + `<span class="lg"><b style="color:${EASY_INK}">✕</b> ${LANGC === 'de' ? 'leicht' : 'easy'} <b style="color:${HARD_INK}">✕</b> ${LANGC === 'de' ? 'schwer' : 'hard'}</span>`;
 }
 for (const b of $('diff').children) b.onclick = () => {
   const hard = b.dataset.d === '1'; if (hard === (store.get('theend.hard', false) === true)) return;

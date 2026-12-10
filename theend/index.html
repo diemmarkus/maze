@@ -86,7 +86,9 @@ body.dark #install{display:none}
 #days button.today{box-shadow:0 0 0 2px #efe2c2,0 0 0 4px #b8893a}
 #days button{position:relative;aspect-ratio:1;border:1.5px solid #6b543a;background:#f7eed8;font:800 15px Cinzel,serif;color:#2b1c0e;cursor:pointer;border-radius:2px;padding:0}
 #days button:disabled{opacity:.3;cursor:default}
-#days button.done:after{content:'';position:absolute;inset:4px;background:linear-gradient(45deg,transparent 45%,#a3271a 45%,#a3271a 55%,transparent 55%),linear-gradient(-45deg,transparent 45%,#a3271a 45%,#a3271a 55%,transparent 55%);opacity:.75}
+#days button.done{--ink:#a3271a}#days button.done.easy{--ink:#2c4f86}
+#days button.done:after{content:'';position:absolute;inset:4px;background:linear-gradient(45deg,transparent 45%,var(--ink) 45%,var(--ink) 55%,transparent 55%),linear-gradient(-45deg,transparent 45%,var(--ink) 45%,var(--ink) 55%,transparent 55%);opacity:.75}
+#calFoot .lg{display:block;margin-top:2px;font-size:.85em;opacity:.85}#calFoot .lg b{font-weight:800}
 #days button.now{border:2.5px solid #a3271a;border-radius:50%;background:#fff6dc}
 #clock{cursor:pointer}
 #setOv{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 14px max(16px,env(safe-area-inset-bottom));background:rgba(8,6,4,.6);z-index:6}
@@ -607,6 +609,6 @@ body.dark #install{display:none}
 </div></div>
 <div id="shop" role="dialog" aria-label="Store"><div class="scr"><h2 id="shopTitle">WORKSHOP STORE</h2><p class="bal" id="shopBal"></p><div id="shopList"></div><p class="msg" id="shopMsg"></p><button id="shopX" type="button">[ EXIT ]</button> <span class="blink" id="shopCur" role="button" tabindex="0" aria-label="Command line">█</span></div></div>
 <a id="plate" href="fly/"><b>THE END</b></a>
-<script src="owl.js?v=20261210-2245"></script>
+<script src="owl.js?v=20261210-2355"></script>
 </body>
 </html>
