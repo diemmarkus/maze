@@ -23,7 +23,7 @@ function build() {
 #tet.win{background:none;padding:0}
 #tet.win::after{display:none}
 #tet.win .stats{display:none}
-#tet.win #tetB{position:fixed}
+#tet.win #tetB{display:none}
 #tet{position:fixed;inset:0;z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:max(14px,env(safe-area-inset-top)) 12px max(14px,env(safe-area-inset-bottom));background:radial-gradient(ellipse at center,#0c2a14 0%,#06140a 70%,#020703 100%);font:20px/1.2 VT323,monospace;color:#6dff8a;text-shadow:0 0 6px rgba(109,255,138,.65);touch-action:none;-webkit-user-select:none;user-select:none}
 #tet.on{display:flex}
 #tet::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(transparent 0 2px,rgba(0,0,0,.28) 2px 4px);box-shadow:inset 0 0 90px rgba(0,0,0,.85)}
@@ -158,7 +158,25 @@ function block(c, x, y, s, a = 1, ghost = false) {
   c.shadowBlur = 0; c.fillStyle = 'rgba(200,255,210,.5)'; c.fillRect(x + 3, y + 3, s * .3, 2);
   c.globalAlpha = 1;
 }
+// on the console the room draws the pieces itself, inside the window (behind the iron bars and everything
+// in front of it): it gets a list of cells [x, y, glow 0..1, brick] and the TETRIS! fade (or -1)
+function drawWin() {
+  const out = [], k = anim ? anim.t / anim.dur : 0;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (!board[y][x]) continue;
+    let glow = 0;
+    if (anim && anim.rows.includes(y)) {
+      if (!anim.four) { if (Math.abs(x - (W - 1) / 2) / (W / 2) < k * 1.25 - .15) continue; glow = Math.max(0, .9 - k); }
+      else { if (k > .6) continue; glow = .5 + .5 * Math.abs(Math.sin(k * 30)); }
+    }
+    out.push([x, y, glow, 0]);
+  }
+  if (!over && !anim) for (const [cx, cy] of cur.cells) if (cy + cur.y >= 0) out.push([cx + cur.x, cy + cur.y, 0, 0]);
+  if (over && curtain >= 0) { const n = Math.min(H, Math.floor(curtain / .05) + 1); for (let r = 0; r < n; r++) for (let x = 0; x < W; x++) out.push([x, H - 1 - r, 0, 1]); }
+  WIN.render(out, anim && anim.four ? k : -1);
+}
 function draw() {
+  if (WIN) return drawWin();
   const w = W * cell, h = H * cell;
   ctx.clearRect(0, 0, w, h);
   ctx.strokeStyle = '#6dff8a'; ctx.lineWidth = 2; ctx.shadowColor = 'rgba(109,255,138,.8)'; ctx.shadowBlur = 8; if (!WIN) ctx.strokeRect(1, 1, w - 2, h - 2); ctx.shadowBlur = 0;
@@ -279,7 +297,7 @@ function open(isDe, opts) {
 }
 function close() {
   root.classList.remove('on'); cancelAnimationFrame(raf);
-  if (WIN) { const done = WIN.onEnd; WIN = null; BASEA = 1; root.classList.remove('win'); if (done) done(); return; }
+  if (WIN) { WIN.render([], -1); const done = WIN.onEnd; WIN = null; BASEA = 1; root.classList.remove('win'); if (done) done(); return; }
   if (window.onTetrisClose) window.onTetrisClose();
 }
 window.openTetris = open;

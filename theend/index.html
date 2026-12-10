@@ -279,6 +279,8 @@ body.dark #install{display:none}
     </g>
     <path d="M40 400L360 170V226L40 456Z" fill="#fff" opacity=".05" pointer-events="none"/>
     <g id="panes"></g>
+    <!-- the console's Tetris: one pane = one cell, behind the iron bars -->
+    <g id="tetG" pointer-events="none"></g>
   </g>
   <path id="mullions" stroke="#2a2018" stroke-width="3.5" fill="none" pointer-events="none"/>
   <path d="M40 540V40Q40 -70 200 -70Q360 -70 360 40V540Z" stroke="#1e1610" stroke-width="8" fill="none"/>
@@ -630,7 +632,7 @@ body.dark #install{display:none}
 </div></div>
 <div id="shop" role="dialog" aria-label="Store"><div class="scr"><h2 id="shopTitle">WORKSHOP STORE</h2><p class="bal" id="shopBal"></p><div id="shopList"></div><p class="msg" id="shopMsg"></p><button id="shopX" type="button">[ EXIT ]</button> <span class="blink" id="shopCur" role="button" tabindex="0" aria-label="Command line">█</span></div></div>
 <a id="plate" href="fly/"><b>THE END</b></a>
-<script src="tetris/tetris.js?v=20261211-0030"></script>
-<script src="owl.js?v=20261211-0020"></script>
+<script src="tetris/tetris.js?v=20261211-0040"></script>
+<script src="owl.js?v=20261211-0040"></script>
 </body>
 </html>
