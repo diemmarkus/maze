@@ -225,11 +225,13 @@ function makeLevel(n) {
     if (R() < .55) ev.push({ d: d + gap * .5, t: R() < .5 ? 'gearRow' : 'gearArc', x: 50 + R() * 260, cnt: 4 + Math.floor(R() * 3) });
   }
   ev.sort((a, b) => a.d - b.d);
+  const bossDay = isBossDay(n);
+  if (bossDay) for (let j = ev.length - 1; j >= 0; j--) if (ev[j].d >= L * .42) ev.splice(j, 1);
   // ornithopters start shooting in level 2, but only a few of them, more each level
   const fireChance = n === 1 ? 0 : Math.min(.7, .1 + .045 * Math.max(0, ne - 2));
   // everything gets sturdier and hits harder as the year goes on – the workshop upgrades are needed
   const hpx = (1 + .09 * Math.max(0, ne - 2)) * (HARD ? 1.25 : 1), dmgx = (1 + .07 * Math.max(0, ne - 2)) * (HARD ? 1.25 : 1);
-  return { n, e, R, speed, L, burn, ev, i: 0, shootLv: n >= 2, fireChance, hpx, dmgx, gyroRate: Math.max(.9, 1.8 - .07 * Math.max(0, ne - 2)), turretRate: n <= 2 ? 3.4 : Math.max(1.2, 3.4 - Math.max(0, ne - 2) * .14), seed: n * 101, ne, hard: HARD, bg: bgOf(n), season: seasonOf(n), lay: makeLayout(n) };
+  return { n, e, R, speed, L: bossDay ? 1e9 : L, burn, ev, i: 0, shootLv: n >= 2, fireChance, hpx, dmgx, gyroRate: Math.max(.9, 1.8 - .07 * Math.max(0, ne - 2)), turretRate: n <= 2 ? 3.4 : Math.max(1.2, 3.4 - Math.max(0, ne - 2) * .14), seed: n * 101, ne, hard: HARD, boss: bossDay ? levelDate(n).p : null, bossAt: L * .46, bossDone: false, bg: bgOf(n), season: seasonOf(n), lay: makeLayout(n) };
 }
 
 // ---------- world ----------
@@ -284,7 +286,7 @@ function startLevel(n) {
   sel = n; store.set('theend.sel', n);
   $('over').hidden = true; $('done').hidden = true; $('pause').hidden = true; $('pauseBtn').hidden = false;
   LV = makeLevel(n); P = newPlayer(); dist = 0; scroll = 0; time = 0; gearsRun = 0; endT = 0; crashT = 0; warned = {};
-  ents = []; pb = []; eb = []; items = []; fx = []; clouds = []; weather = []; chunks.clear(); jobs.clear();
+  ents = []; pb = []; eb = []; items = []; fx = []; clouds = []; weather = []; chunks.clear(); jobs.clear(); boss = null; bossBanner = 0;
   for (let i = 0; i < 4; i++) clouds.push(newCloud(rand(-40, H)));
   state = 'intro'; introT = 0; usedMove = usedShoot = false;
 
@@ -1364,6 +1366,330 @@ function crash(why) {
   $('pauseBtn').hidden = true; sfx('hit'); if (why === 'fuel') engineOn(false);
 }
 
+// ---------- boss machines: the last day of every month ends with one of twelve machines ----------
+// The level's waves stop about halfway, then the month's machine arrives. It has a health bar, smokes
+// more and more as it gets hurt, and only when it goes down does the landing field come up.
+const BOSS_NAMES = {
+  de: ['Der Uhrwerk-Käfer', 'Die Dampf-Qualle', 'Die Libellen-Königin', 'Das Zahnrad-Fort', 'Der Kessel-Krake', 'Der Zwillings-Träger', 'Die Eisen-Eule', 'Der Himmels-Express', 'Die Donner-Orgel', 'Der Frost-Brecher', 'Der Uhrwerk-Drache', 'Die Große Maschine'],
+  en: ['The Clockwork Beetle', 'The Steam Jellyfish', 'The Dragonfly Queen', 'The Cog Fortress', 'The Boiler Kraken', 'The Twin Carrier', 'The Iron Owl', 'The Sky Express', 'The Thunder Organ', 'The Frost Crusher', 'The Clockwork Dragon', 'The Great Engine'],
+};
+const isBossDay = n => { const { m, d } = levelDate(n); return d === MDAYS[m]; };
+let boss = null, bossBanner = 0, bossBannerName = '';
+
+// --- drawing helpers for the big machines ---
+function lg(x0, y0, x1, y1, cols) { const g = ctx.createLinearGradient(x0, y0, x1, y1); cols.forEach((c, i) => g.addColorStop(i / (cols.length - 1), c)); return g; }
+function rg(x, y, r0, r1, cols) { const g = ctx.createRadialGradient(x, y, r0, x, y, r1); cols.forEach((c, i) => g.addColorStop(i / (cols.length - 1), c)); return g; }
+const BRASS = ['#e2b866', '#a77a33', '#5e3f16'], COPPER = ['#d49a68', '#9a5f36', '#4e2c16'], IRON = ['#9a968e', '#5e5b56', '#2e2c29'];
+function bgear(x, y, r, n, rot, cols = BRASS) {
+  ctx.beginPath(); for (let i = 0; i < n * 2; i++) { const a = rot + i / (n * 2) * 6.283, q = i % 2 ? r * .8 : r, w = .5 / n * 3.1; ctx.lineTo(x + Math.cos(a - w) * q, y + Math.sin(a - w) * q); ctx.lineTo(x + Math.cos(a + w) * q, y + Math.sin(a + w) * q); }
+  ctx.closePath(); ctx.fillStyle = rg(x - r * .3, y - r * .3, r * .1, r, cols); ctx.fill(); ctx.strokeStyle = '#24180c'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.fillStyle = '#2a2016'; ctx.beginPath(); ctx.arc(x, y, r * .55, 0, 7); ctx.fill();
+  ctx.strokeStyle = cols[1]; ctx.lineWidth = Math.max(1.5, r * .13); ctx.beginPath(); for (let a = rot; a < rot + 6.28; a += 1.047) { ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * r * .58, y + Math.sin(a) * r * .58); } ctx.stroke();
+  ctx.fillStyle = cols[0]; ctx.beginPath(); ctx.arc(x, y, Math.max(1.5, r * .18), 0, 7); ctx.fill();
+}
+function lens(x, y, r, col = '#ff5a2a', pulse = 1) {
+  ctx.fillStyle = `rgba(255,90,40,${.22 * pulse})`; ctx.beginPath(); ctx.arc(x, y, r * 2.2, 0, 7); ctx.fill();
+  ctx.fillStyle = '#20160e'; ctx.beginPath(); ctx.arc(x, y, r + 1.6, 0, 7); ctx.fill();
+  ctx.fillStyle = rg(x - r * .3, y - r * .3, 0, r, ['#ffe0a0', col, '#5a1408']); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+}
+function rivets(pts) { for (const [x, y] of pts) { ctx.fillStyle = '#3a2810'; ctx.beginPath(); ctx.arc(x + .4, y + .4, 1.4, 0, 7); ctx.fill(); ctx.fillStyle = '#f0d08a'; ctx.beginPath(); ctx.arc(x - .2, y - .2, .9, 0, 7); ctx.fill(); } }
+function propBlur(x, y, r, a) { ctx.fillStyle = 'rgba(230,224,210,.3)'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(40,32,20,.6)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(x - Math.cos(a) * r, y - Math.sin(a) * r); ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); ctx.stroke(); }
+function hull(path, cols, x0, y0, x1, y1) { path(); ctx.fillStyle = lg(x0, y0, x1, y1, cols); ctx.fill(); ctx.strokeStyle = '#1e150c'; ctx.lineWidth = 1.4; ctx.stroke(); }
+
+// --- shooting helpers ---
+const toP = (x, y) => Math.atan2(P.y - y, P.x - x);
+function bshot(x, y, a, v, big) { eb.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, big }); }
+function fan(x, y, n, spread, v, a = toP(x, y), big) { for (let j = 0; j < n; j++) bshot(x, y, a + (n === 1 ? 0 : (j / (n - 1) - .5) * spread), v, big); }
+function ring(x, y, n, v, rot = 0, big) { for (let j = 0; j < n; j++) bshot(x, y, rot + j / n * 6.283, v, big); }
+function rocket(x, y, a, v) { eb.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, big: true, home: 2.4, rocket: true }); }
+
+// Each machine: hp factor, where it hovers, hit circles, smoke points, how it moves and attacks, how it looks.
+// All numbers grow with i (0 = March … 11 = February) so every month's machine is harder than the last.
+const BOSSES = [
+  { // 0 March – the Clockwork Beetle: a brass beetle with a turning gear on its back; aimed fans, now and then a ring
+    hp: 1, hits: B => [[B.x, B.y, 44], [B.x, B.y + 38, 22]], smoke: [[-20, -10], [20, -10], [0, 20]],
+    move(B) { B.x = 180 + Math.sin(B.t * .7) * 90; },
+    attack(B, ev) { if (ev('fan', 1.7)) fan(B.x, B.y + 48, 3, .5, 150); if (ev('ring', 5)) ring(B.x, B.y, 8, 110, B.t); },
+    draw(B) {
+      const { x, y, t } = B;
+      ctx.strokeStyle = '#2a1e10'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+      for (let s = -1; s <= 1; s += 2) for (let l = 0; l < 3; l++) { const a = Math.sin(t * 8 + l * 2 + (s > 0 ? 1 : 0)) * .25, bx = x + s * 30, by = y - 16 + l * 18; ctx.beginPath(); ctx.moveTo(bx, by); const kx = bx + s * 22, ky = by - 6 + a * 20; ctx.lineTo(kx, ky); ctx.lineTo(kx + s * 12, ky + 14); ctx.stroke(); }
+      hull(() => { ctx.beginPath(); ctx.ellipse(x, y + 40, 20, 16, 0, 0, 7); }, IRON, x - 20, y + 24, x + 20, y + 56);
+      for (const s of [-1, 1]) { ctx.strokeStyle = '#3a2a16'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x + s * 8, y + 52); ctx.quadraticCurveTo(x + s * 18, y + 64, x + s * 6 + Math.sin(t * 5) * s * 3, y + 70); ctx.stroke(); }
+      hull(() => { ctx.beginPath(); ctx.ellipse(x, y, 40, 48, 0, 0, 7); }, BRASS, x - 40, y, x + 40, y);
+      ctx.strokeStyle = '#3a2810'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y - 48); ctx.lineTo(x, y + 48); ctx.stroke();
+      bgear(x, y - 6, 22, 12, t * 1.5, COPPER);
+      lens(x - 9, y + 44, 3.5); lens(x + 9, y + 44, 3.5);
+      rivets([[x - 30, y - 20], [x + 30, y - 20], [x - 34, y + 10], [x + 34, y + 10], [x - 24, y + 34], [x + 24, y + 34]]);
+    },
+  },
+  { // 1 April – the Steam Jellyfish: a riveted dome with wriggling pipe tentacles; turning rings, dripping tentacles
+    ty: 175, hp: 1.1, hits: B => [[B.x, B.y, 50]], smoke: [[-25, -15], [25, -10], [0, -30]],
+    move(B) { B.x = 180 + Math.sin(B.t * .5) * 70; B.y = B.ty + Math.sin(B.t * 1.3) * 14; },
+    attack(B, ev) { if (ev('ring', 2.3)) ring(B.x, B.y, 12, 105, B.t * .7); if (ev('drip', .55)) { const j = Math.floor(Math.random() * 6), a = (j / 5 - .5) * 2.2 + Math.PI / 2; bshot(B.x + Math.cos(a) * 70, B.y + Math.sin(a) * 70, Math.PI / 2, 120); } },
+    draw(B) {
+      const { x, y, t } = B;
+      for (let j = 0; j < 6; j++) { const a0 = (j / 5 - .5) * 2.2 + Math.PI / 2; ctx.strokeStyle = '#4e2c16'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.beginPath(); let px = x + Math.cos(a0) * 40, py = y + Math.sin(a0) * 40; ctx.moveTo(px, py); for (let s = 1; s <= 5; s++) { const a = a0 + Math.sin(t * 3 + j + s * .8) * .25; px += Math.cos(a) * 8; py += Math.sin(a) * 8; ctx.lineTo(px, py); } ctx.stroke(); ctx.strokeStyle = '#c08a5a'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#9a5f36'; ctx.beginPath(); ctx.arc(px, py, 4, 0, 7); ctx.fill(); }
+      ctx.fillStyle = rg(x - 15, y - 15, 5, 52, ['#d8cfbf', '#8f877a', '#3e3a34']); ctx.beginPath(); ctx.arc(x, y, 48, 0, 7); ctx.fill(); ctx.strokeStyle = '#1e150c'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.strokeStyle = 'rgba(40,30,20,.5)'; ctx.lineWidth = 1.2; for (let a = 0; a < 6.28; a += .52) { ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * 14, y + Math.sin(a) * 14); ctx.lineTo(x + Math.cos(a) * 48, y + Math.sin(a) * 48); ctx.stroke(); }
+      ctx.strokeStyle = '#a77a33'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 34, 0, 7); ctx.stroke();
+      bgear(x, y, 14, 10, -t * 2, COPPER);
+      for (let a = 0; a < 6.28; a += .785) lens(x + Math.cos(a + t * .4) * 34, y + Math.sin(a + t * .4) * 34, 2.4, '#ffb04a', .6);
+    },
+  },
+  { // 2 May – the Dragonfly Queen: a long clockwork dragonfly with four huge wings; sends out ornithopters, aimed bursts, dives
+    hp: 1.2, hits: B => [[B.x, B.y - 30, 16], [B.x, B.y, 18], [B.x, B.y + 28, 14], [B.x, B.y + 50, 10]], smoke: [[0, -20], [0, 10], [0, 40]],
+    move(B) { const dive = Math.max(0, Math.sin(B.t * .45)) ** 6; B.x = 180 + Math.sin(B.t * .9) * 100; B.y = B.ty + dive * 170; },
+    attack(B, ev) { if (ev('burst', 1.3)) fan(B.x, B.y + 40, 2, .14, 175); if (ev('kids', 5.5)) { for (const s of [-1, 1]) ents.push(fighter(B.x + s * 50, B.y, 1)); } },
+    draw(B) {
+      const { x, y, t } = B, f = Math.sin(t * 30);
+      for (const [wy, len] of [[-22, 84], [-4, 72]]) for (const s of [-1, 1]) { ctx.save(); ctx.translate(x, y + wy); ctx.scale(s, 1); ctx.rotate(f * .12 - .06); ctx.fillStyle = 'rgba(210,205,190,.5)'; ctx.strokeStyle = '#3a3026'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(6, -4); ctx.quadraticCurveTo(len * .6, -18, len, -3); ctx.quadraticCurveTo(len * .6, 10, 6, 4); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.beginPath(); for (let q = .2; q < 1; q += .2) { ctx.moveTo(len * q, -12 * Math.sin(q * 3.1) - 1); ctx.lineTo(len * q + 4, 8 * Math.sin(q * 3.1)); } ctx.moveTo(8, 0); ctx.lineTo(len - 2, -2); ctx.stroke(); ctx.restore(); }
+      for (let s = 0; s < 6; s++) { const sy = y + 8 + s * 9; hull(() => { ctx.beginPath(); ctx.ellipse(x + Math.sin(t * 2 + s * .5) * s * .6, sy, 8 - s * .6, 5.5, 0, 0, 7); }, s % 2 ? IRON : BRASS, x - 8, sy, x + 8, sy); }
+      hull(() => { ctx.beginPath(); ctx.ellipse(x, y - 12, 15, 22, 0, 0, 7); }, BRASS, x - 15, y, x + 15, y);
+      bgear(x, y - 10, 9, 9, t * 3, COPPER);
+      ctx.fillStyle = '#3a2a16'; ctx.beginPath(); ctx.arc(x, y - 36, 12, 0, 7); ctx.fill();
+      lens(x - 6, y - 38, 5, '#ff5a2a'); lens(x + 6, y - 38, 5, '#ff5a2a');
+    },
+  },
+  { // 3 June – the Cog Fortress: a giant turning gear with four guns on its rim; spirals of shots
+    ty: 190, hp: 1.3, hits: B => [[B.x, B.y, 62]], smoke: [[-30, -30], [30, -20], [-20, 30], [25, 30]],
+    move(B) { B.x = 180 + Math.sin(B.t * .35) * 50; B.rot = (B.rot || 0) + .016 * (1 + B.i * .05); },
+    attack(B, ev) { if (ev('spiral', .2)) for (let j = 0; j < 4; j++) { const a = B.rot + j * 1.5708; bshot(B.x + Math.cos(a) * 58, B.y + Math.sin(a) * 58, a, 115); } if (ev('aim', 2.6)) fan(B.x, B.y, 5, .7, 140); },
+    draw(B) {
+      const { x, y } = B, r = B.rot || 0;
+      bgear(x, y, 64, 24, r, IRON);
+      ctx.fillStyle = lg(x - 40, y - 40, x + 40, y + 40, BRASS); ctx.beginPath(); ctx.arc(x, y, 34, 0, 7); ctx.fill(); ctx.strokeStyle = '#1e150c'; ctx.stroke();
+      for (let j = 0; j < 4; j++) { const a = r + j * 1.5708, gx = x + Math.cos(a) * 52, gy = y + Math.sin(a) * 52; ctx.save(); ctx.translate(gx, gy); ctx.rotate(a); ctx.fillStyle = '#2e2a26'; ctx.fillRect(0, -3.5, 16, 7); ctx.fillStyle = '#a77a33'; ctx.fillRect(12, -4.5, 4, 9); ctx.restore(); ctx.fillStyle = lg(gx - 9, gy - 9, gx + 9, gy + 9, COPPER); ctx.beginPath(); ctx.arc(gx, gy, 9, 0, 7); ctx.fill(); ctx.strokeStyle = '#1e150c'; ctx.stroke(); }
+      bgear(x, y, 18, 12, -r * 2, COPPER); lens(x, y, 6, '#ff5a2a', .8 + .2 * Math.sin(B.t * 6));
+      rivets(Array.from({ length: 12 }, (_, j) => [x + Math.cos(j * .5236) * 30, y + Math.sin(j * .5236) * 30]));
+    },
+  },
+  { // 4 July – the Boiler Kraken: a round boiler with eight swinging claw arms; sweeping fans from the claws
+    ty: 185, hp: 1.45, hits: B => [[B.x, B.y, 44]].concat(B.claws || []), smoke: [[-20, -20], [20, -20], [0, 25]],
+    move(B) { B.x = 180 + Math.sin(B.t * .6) * 80; B.y = B.ty + Math.sin(B.t * .9) * 18; },
+    attack(B, ev) { if (ev('claw', .9)) { const c = (B.claws || [])[Math.floor(Math.random() * (B.claws || []).length)]; if (c) fan(c[0], c[1], 3, .35, 150); } if (ev('sweep', 4)) { for (let j = 0; j < 9; j++) setTimeout(() => boss === B && bshot(B.x, B.y + 40, Math.PI / 2 + (j / 8 - .5) * 1.8, 150), j * 70); } },
+    draw(B) {
+      const { x, y, t } = B; B.claws = [];
+      for (let j = 0; j < 8; j++) { const a0 = j / 8 * 6.283 + .2; let px = x + Math.cos(a0) * 38, py = y + Math.sin(a0) * 38; const segs = []; for (let s = 0; s < 5; s++) { const a = a0 + Math.sin(t * 2.2 + j * .9 + s * .6) * .45; px += Math.cos(a) * 11; py += Math.sin(a) * 11; segs.push([px, py]); }
+        ctx.strokeStyle = '#2a1e12'; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x + Math.cos(a0) * 38, y + Math.sin(a0) * 38); for (const [qx, qy] of segs) ctx.lineTo(qx, qy); ctx.stroke(); ctx.strokeStyle = '#8a5a36'; ctx.lineWidth = 3; ctx.stroke();
+        const [cx, cy] = segs[4]; B.claws.push([cx, cy, 8]); ctx.fillStyle = lg(cx - 6, cy - 6, cx + 6, cy + 6, IRON); ctx.beginPath(); ctx.arc(cx, cy, 6, 0, 7); ctx.fill(); ctx.strokeStyle = '#1e150c'; ctx.lineWidth = 1; ctx.stroke(); }
+      ctx.fillStyle = rg(x - 14, y - 14, 4, 46, COPPER); ctx.beginPath(); ctx.arc(x, y, 42, 0, 7); ctx.fill(); ctx.strokeStyle = '#1e150c'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.strokeStyle = '#5e3f16'; ctx.lineWidth = 3; for (const r of [30, 18]) { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke(); }
+      rivets(Array.from({ length: 14 }, (_, j) => [x + Math.cos(j * .449) * 37, y + Math.sin(j * .449) * 37]));
+      ctx.fillStyle = '#20160e'; ctx.beginPath(); ctx.arc(x, y - 4, 10, 0, 7); ctx.fill(); lens(x - 9, y + 12, 5); lens(x + 9, y + 12, 5);
+    },
+  },
+  { // 5 August – the Twin Carrier: two airships joined by a bridge; broadsides from both, copters launched
+    ty: 200, hp: 1.6, hits: B => [[B.x - 52, B.y - 20, 24], [B.x - 52, B.y + 20, 24], [B.x + 52, B.y - 20, 24], [B.x + 52, B.y + 20, 24], [B.x, B.y, 18]], smoke: [[-52, -10], [52, -10], [-52, 25], [52, 25]],
+    move(B) { B.x = 180 + Math.sin(B.t * .45) * 45; },
+    attack(B, ev) { if (ev('broad', 1.5)) { const s = (B.side = -(B.side || 1)); for (let j = 0; j < 5; j++) bshot(B.x + s * 52, B.y - 30 + j * 15, Math.PI / 2 + s * .5, 130); } if (ev('aim', 2.2)) { fan(B.x - 52, B.y + 52, 2, .2, 165); fan(B.x + 52, B.y + 52, 2, .2, 165); } if (ev('copter', 6.5)) for (const s of [-1, 1]) ents.push({ k: 'gyro', x: B.x + s * 52, y: B.y + 40, vx: s * 70, vy: 30, hp: 2, r: 10, rot: 0, fire: 1, gears: 2 }); },
+    draw(B) {
+      const { x, y, t } = B;
+      ctx.fillStyle = lg(x - 40, y - 8, x + 40, y + 8, IRON); ctx.fillRect(x - 40, y - 10, 80, 20); ctx.strokeStyle = '#1e150c'; ctx.strokeRect(x - 40, y - 10, 80, 20);
+      ctx.strokeStyle = 'rgba(30,22,14,.6)'; ctx.beginPath(); for (let q = x - 36; q < x + 40; q += 8) { ctx.moveTo(q, y - 10); ctx.lineTo(q + 8, y + 10); } ctx.stroke();
+      for (const s of [-1, 1]) { const cx = x + s * 52;
+        propBlur(cx, y - 52, 12, t * 30 * s);
+        hull(() => { ctx.beginPath(); ctx.ellipse(cx, y, 26, 54, 0, 0, 7); }, ['#5e5850', '#b7ad9c', '#4a443c'], cx - 26, y, cx + 26, y);
+        ctx.strokeStyle = '#a77a33'; ctx.lineWidth = 2.5; ctx.beginPath(); for (const q of [-34, -12, 12, 34]) { const w = 26 * Math.sqrt(1 - (q / 54) ** 2); ctx.moveTo(cx - w, y + q); ctx.quadraticCurveTo(cx, y + q + 4, cx + w, y + q); } ctx.stroke();
+        ctx.fillStyle = '#3a2a1c'; rr(cx - 7, y - 16, 14, 34, 3); ctx.fill(); for (let q = 0; q < 4; q++) lens(cx, y - 10 + q * 8, 2, '#ffb04a', .4);
+        for (const f of [-1, 1]) { ctx.fillStyle = '#4a443c'; ctx.beginPath(); ctx.moveTo(cx + f * 6, y + 42); ctx.lineTo(cx + f * 22, y + 62); ctx.lineTo(cx + f * 5, y + 58); ctx.closePath(); ctx.fill(); }
+      }
+      bgear(x, y, 9, 9, t * 2, COPPER);
+    },
+  },
+  { // 6 September – the Iron Owl: spread iron wings, two great lenses; double bolts, sweeping eye beams, swoops
+    ty: 185, hp: 1.75, hits: B => [[B.x, B.y, 36], [B.x - 60, B.y - 6, 22], [B.x + 60, B.y - 6, 22]], smoke: [[-50, -5], [50, -5], [0, 20]],
+    move(B) { const sw = Math.max(0, Math.sin(B.t * .4 - 1)) ** 8; B.x = 180 + Math.sin(B.t * .8) * 70; B.y = B.ty + sw * 200; },
+    attack(B, ev) {
+      if (ev('eyes', 1.1)) { for (const s of [-1, 1]) fan(B.x + s * 12, B.y - 6, 1, 0, 185); }
+      B.beam = (B.beam || 0) - B.dt; if (ev('beamOn', 5.5)) B.beam = 1.4;
+      if (B.beam > 0 && ev('beam', .06)) { const a = Math.PI / 2 + Math.sin(B.t * 2.6) * .9; for (const s of [-1, 1]) bshot(B.x + s * 12, B.y - 6, a, 230); }
+    },
+    draw(B) {
+      const { x, y, t } = B, flap = Math.sin(t * 3) * .06;
+      for (const s of [-1, 1]) { ctx.save(); ctx.translate(x + s * 22, y - 8); ctx.scale(s, 1); ctx.rotate(flap);
+        for (let f = 0; f < 6; f++) { ctx.fillStyle = lg(0, 0, 80, 0, f % 2 ? IRON : ['#7a746a', '#4e4a44', '#2e2c29']); ctx.beginPath(); ctx.moveTo(0, -10 + f * 4); ctx.lineTo(78 - f * 6, -4 + f * 7); ctx.lineTo(70 - f * 8, 4 + f * 7); ctx.lineTo(0, 4 + f * 4); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#1e150c'; ctx.lineWidth = 1; ctx.stroke(); }
+        ctx.restore(); }
+      hull(() => { ctx.beginPath(); ctx.ellipse(x, y + 4, 30, 40, 0, 0, 7); }, IRON, x - 30, y, x + 30, y);
+      ctx.strokeStyle = 'rgba(200,190,170,.35)'; ctx.lineWidth = 1; for (let q = 0; q < 5; q++) { ctx.beginPath(); ctx.arc(x, y + 14 + q * 5, 14 - q, .3, 2.84); ctx.stroke(); }
+      for (const s of [-1, 1]) { ctx.fillStyle = '#5e5b56'; ctx.beginPath(); ctx.moveTo(x + s * 10, y - 26); ctx.lineTo(x + s * 26, y - 46); ctx.lineTo(x + s * 22, y - 22); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+      for (const s of [-1, 1]) { ctx.fillStyle = lg(x + s * 12 - 13, y - 19, x + s * 12 + 13, y + 7, BRASS); ctx.beginPath(); ctx.arc(x + s * 12, y - 6, 13, 0, 7); ctx.fill(); ctx.stroke(); lens(x + s * 12, y - 6, 8, B.beam > 0 ? '#ffe08a' : '#ff5a2a', 1 + (B.beam > 0 ? 1 : 0)); }
+      ctx.fillStyle = '#a77a33'; ctx.beginPath(); ctx.moveTo(x - 4, y + 6); ctx.lineTo(x + 4, y + 6); ctx.lineTo(x, y + 16); ctx.closePath(); ctx.fill();
+    },
+  },
+  { // 7 October – the Sky Express: a flying locomotive pulling gun wagons along a snaking track in the air
+    hp: 1.9, hits: B => (B.cars || []).map(c => [c[0], c[1], 20]), smoke: [[0, 0]],
+    move(B) { B.trail = B.trail || []; B.x = 180 + Math.sin(B.t * .9) * 110; B.y = B.ty + Math.sin(B.t * 1.8) * 30; B.trail.unshift([B.x, B.y]); if (B.trail.length > 200) B.trail.pop(); },
+    attack(B, ev) { if (ev('loco', 1.6)) fan(B.x, B.y + 24, 5, .9, 150, Math.PI / 2); for (let j = 1; j < (B.cars || []).length; j++) if (ev('car' + j, 2.2 + j * .3)) { const c = B.cars[j]; fan(c[0], c[1], 1, 0, 160); } },
+    draw(B) {
+      const tr = B.trail || [[B.x, B.y]]; B.cars = [];
+      for (let j = 4; j >= 0; j--) { const p = tr[Math.min(tr.length - 1, j * 16)], q = tr[Math.min(tr.length - 1, j * 16 + 3)]; const a = Math.atan2(p[1] - q[1], p[0] - q[0]) - Math.PI / 2; B.cars[j] = [p[0], p[1]];
+        ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(a);
+        if (j === 0) { hull(() => { rr(-15, -26, 30, 52, 6); }, IRON, -15, 0, 15, 0); ctx.fillStyle = lg(-11, 0, 11, 0, COPPER); rr(-11, -6, 22, 30, 10); ctx.fill(); ctx.strokeStyle = '#1e150c'; ctx.stroke(); ctx.fillStyle = '#1e1a16'; ctx.beginPath(); ctx.arc(0, 16, 5, 0, 7); ctx.fill(); ctx.fillStyle = '#a77a33'; ctx.fillRect(-15, 22, 30, 5); lens(-8, 26, 2.6, '#ffd07a'); lens(8, 26, 2.6, '#ffd07a'); propBlur(0, -30, 14, B.t * 30); }
+        else { hull(() => { rr(-14, -18, 28, 36, 4); }, j % 2 ? ['#6e4a32', '#5a3a26', '#2e1c12'] : IRON, -14, 0, 14, 0); ctx.fillStyle = '#2e2a26'; ctx.beginPath(); ctx.arc(0, 0, 8, 0, 7); ctx.fill(); ctx.fillStyle = '#a77a33'; ctx.beginPath(); ctx.arc(0, 0, 4, 0, 7); ctx.fill(); rivets([[-10, -14], [10, -14], [-10, 14], [10, 14]]); }
+        ctx.restore();
+        if (j === 0 && Math.random() < .5) fx.push({ k: 'smoke', x: p[0], y: p[1] + 14, vx: rand(-10, 10), vy: rand(40, 70), r: rand(3, 5), life: 1, max: 1, dark: true });
+      }
+    },
+  },
+  { // 8 November – the Thunder Organ: a hull carrying a row of brass pipes that thunder out volleys in waves
+    ty: 200, hp: 2.05, hits: B => [[B.x, B.y + 10, 46], [B.x - 70, B.y, 24], [B.x + 70, B.y, 24]], smoke: [[-60, -10], [60, -10], [0, 20]],
+    move(B) { B.x = 180 + Math.sin(B.t * .5) * 40; },
+    attack(B, ev) {
+      if (ev('wave', 3)) for (let j = 0; j < 9; j++) setTimeout(() => { if (boss !== B) return; const px = B.x - 80 + j * 20; fan(px, B.y + 34, 2, .25, 140, Math.PI / 2); }, j * 120);
+      if (ev('chord', 4.4)) setTimeout(() => boss === B && ring(B.x, B.y, 16, 100, B.t, true), 300);
+      if (ev('aim', 1.4)) fan(B.x, B.y + 30, 3, .3, 170);
+    },
+    draw(B) {
+      const { x, y, t } = B;
+      hull(() => { rr(x - 96, y - 6, 192, 40, 10); }, ['#6e4a32', '#4a3022', '#22160e'], x, y - 6, x, y + 34);
+      for (let j = 0; j < 9; j++) { const px = x - 80 + j * 20, len = 46 + Math.abs(4 - j) * -6 + 24, beat = Math.max(0, Math.sin(t * 6 - j * .5)) * 3; ctx.fillStyle = lg(px - 7, 0, px + 7, 0, BRASS); rr(px - 7, y - len + 6 - beat, 14, len, 4); ctx.fill(); ctx.strokeStyle = '#1e150c'; ctx.lineWidth = 1; ctx.stroke(); ctx.fillStyle = '#20160e'; ctx.beginPath(); ctx.ellipse(px, y - len + 10 - beat, 5, 2.2, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#20160e'; ctx.fillRect(px - 4, y + 12, 8, 6); }
+      rivets(Array.from({ length: 10 }, (_, j) => [x - 90 + j * 20, y + 28]));
+      bgear(x - 70, y + 14, 12, 10, t * 2, COPPER); bgear(x + 70, y + 14, 12, 10, -t * 2, COPPER);
+      lens(x, y + 16, 7, '#ff5a2a', .8 + .2 * Math.sin(t * 8));
+    },
+  },
+  { // 9 December – the Frost Crusher: an ice-breaker hull with a turning drill; homing rockets, shards of ice
+    ty: 180, hp: 2.2, hits: B => [[B.x, B.y, 48], [B.x, B.y + 52, 18]], smoke: [[-30, -20], [30, -20], [0, 10]],
+    move(B) { B.x = 180 + Math.sin(B.t * .55) * 85; B.y = B.ty + Math.sin(B.t * .8) * 15; },
+    attack(B, ev) { if (ev('rk', 3)) for (const s of [-1, 1]) rocket(B.x + s * 40, B.y - 10, Math.PI / 2 + s * .6, 95); if (ev('shard', 1.25)) fan(B.x, B.y + 60, 7, 1.2, 135, Math.PI / 2); },
+    draw(B) {
+      const { x, y, t } = B;
+      hull(() => { ctx.beginPath(); ctx.moveTo(x - 46, y - 50); ctx.lineTo(x + 46, y - 50); ctx.lineTo(x + 50, y + 20); ctx.lineTo(x + 20, y + 44); ctx.lineTo(x - 20, y + 44); ctx.lineTo(x - 50, y + 20); ctx.closePath(); }, ['#c8d2d6', '#6e7a80', '#2e3438'], x - 50, y, x + 50, y);
+      ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1; ctx.beginPath(); for (let q = -40; q <= 40; q += 10) { ctx.moveTo(x + q, y - 48); ctx.lineTo(x + q * .9, y + 18); } ctx.stroke();
+      ctx.save(); ctx.translate(x, y + 54); ctx.rotate(t * 12); for (let j = 0; j < 4; j++) { ctx.rotate(1.5708); ctx.fillStyle = j % 2 ? '#9aa6ac' : '#5e686e'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(16, -5); ctx.lineTo(16, 5); ctx.closePath(); ctx.fill(); } ctx.restore();
+      ctx.fillStyle = lg(x - 12, y + 40, x + 12, y + 60, IRON); ctx.beginPath(); ctx.moveTo(x - 12, y + 42); ctx.lineTo(x + 12, y + 42); ctx.lineTo(x, y + 72); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#1e150c'; ctx.stroke();
+      for (const s of [-1, 1]) { ctx.fillStyle = '#2e3438'; rr(x + s * 40 - 6, y - 30, 12, 26, 4); ctx.fill(); ctx.fillStyle = '#c0301e'; ctx.fillRect(x + s * 40 - 3, y - 32, 6, 5); }
+      bgear(x, y - 18, 15, 12, t * 2, IRON);
+      for (const s of [-1, 1]) lens(x + s * 18, y + 18, 4, '#7ad0ff');
+    },
+  },
+  { // 10 January – the Clockwork Dragon: a serpent of brass segments with clockwork wings; fire breath, tail spikes
+    hp: 2.4, hits: B => (B.segs || []).slice(0, 7).map((s, j) => [s[0], s[1], j ? 15 : 20]), smoke: [[0, 0]],
+    move(B) { B.trail = B.trail || []; B.x = 180 + Math.sin(B.t * .8) * 115 + Math.sin(B.t * 2.1) * 20; B.y = B.ty + Math.sin(B.t * 1.1) * 45; B.trail.unshift([B.x, B.y]); if (B.trail.length > 220) B.trail.pop(); },
+    attack(B, ev) {
+      B.breath = (B.breath || 0) - B.dt; if (ev('breathOn', 4)) B.breath = 1.2;
+      if (B.breath > 0 && ev('fire', .07)) bshot(B.x, B.y + 18, toP(B.x, B.y) + (Math.random() - .5) * .6, 170 + Math.random() * 40);
+      if (ev('tail', 2.4)) { const s = (B.segs || [])[9]; if (s) ring(s[0], s[1], 10, 110, B.t); }
+    },
+    draw(B) {
+      const tr = B.trail || [[B.x, B.y]], { t } = B; B.segs = [];
+      for (let j = 10; j >= 0; j--) { const p = tr[Math.min(tr.length - 1, j * 9)], q = tr[Math.min(tr.length - 1, j * 9 + 3)], a = Math.atan2(p[1] - q[1], p[0] - q[0]) - Math.PI / 2; B.segs[j] = p;
+        ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(a);
+        if (j === 2) for (const s of [-1, 1]) { ctx.save(); ctx.scale(s, 1); ctx.rotate(Math.sin(t * 5) * .15); ctx.fillStyle = 'rgba(160,140,110,.55)'; ctx.strokeStyle = '#3a2a16'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(8, -4); ctx.lineTo(62, -24); ctx.lineTo(54, -4); ctx.lineTo(60, 10); ctx.lineTo(8, 8); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(60, -22); ctx.moveTo(10, 2); ctx.lineTo(54, -2); ctx.stroke(); ctx.restore(); }
+        const r = j ? 15 - j * .8 : 19;
+        if (j === 0) { hull(() => { ctx.beginPath(); ctx.moveTo(-16, -14); ctx.lineTo(16, -14); ctx.lineTo(12, 18); ctx.lineTo(0, 30); ctx.lineTo(-12, 18); ctx.closePath(); }, BRASS, -16, 0, 16, 0); for (const s of [-1, 1]) { ctx.fillStyle = '#5e3f16'; ctx.beginPath(); ctx.moveTo(s * 10, -12); ctx.lineTo(s * 20, -30); ctx.lineTo(s * 14, -10); ctx.fill(); } lens(-7, 6, 3.5, B.breath > 0 ? '#ffe08a' : '#ff5a2a'); lens(7, 6, 3.5, B.breath > 0 ? '#ffe08a' : '#ff5a2a'); }
+        else { hull(() => { ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); }, j % 2 ? BRASS : COPPER, -r, -r, r, r); ctx.fillStyle = '#3a2a16'; ctx.beginPath(); ctx.moveTo(-4, -r); ctx.lineTo(0, -r - 7); ctx.lineTo(4, -r); ctx.fill(); bgear(0, 0, r * .5, 8, t * 3 * (j % 2 ? 1 : -1), IRON); }
+        ctx.restore(); }
+    },
+  },
+  { // 11 February – the Great Engine: a vast round flying works with six cannons, a turning ring and a burning core; three phases
+    ty: 205, hp: 2.7, hits: B => [[B.x, B.y, 84]], smoke: [[-50, -40], [50, -40], [-60, 30], [60, 30], [0, 0]],
+    move(B) { B.x = 180 + Math.sin(B.t * .3) * 30; B.rot = (B.rot || 0) + .01; },
+    attack(B, ev) {
+      const f = B.hp / B.max;
+      if (ev('guns', f > .6 ? 1.8 : 1.3)) for (let j = 0; j < 6; j++) { const a = B.rot + j * 1.047, gx = B.x + Math.cos(a) * 76, gy = B.y + Math.sin(a) * 76; if (gy > B.y - 10) fan(gx, gy, 1, 0, 160); }
+      if (f < .6 && ev('spin', .16)) { const a = B.t * 2.2; bshot(B.x, B.y, a, 120); bshot(B.x, B.y, a + Math.PI, 120); }
+      if (f < .6 && ev('rk', 4.2)) for (const s of [-1, 1]) rocket(B.x + s * 70, B.y + 20, Math.PI / 2 + s * .7, 100);
+      if (f < .3 && ev('mins', 6)) for (const s of [-1, 1]) ents.push(fighter(B.x + s * 60, B.y + 40, 1));
+      if (f < .3 && ev('nova', 3.6)) ring(B.x, B.y, 20, 105, B.t, true);
+    },
+    draw(B) {
+      const { x, y, t } = B, r = B.rot || 0, f = B.hp / B.max;
+      for (let j = 0; j < 4; j++) propBlur(x + Math.cos(j * 1.5708 + .785) * 92, y + Math.sin(j * 1.5708 + .785) * 92, 16, t * 25 + j);
+      bgear(x, y, 88, 30, -r * .5, IRON);
+      ctx.fillStyle = rg(x - 30, y - 30, 10, 76, ['#b7ad9c', '#6e665a', '#2e2a24']); ctx.beginPath(); ctx.arc(x, y, 70, 0, 7); ctx.fill(); ctx.strokeStyle = '#1e150c'; ctx.lineWidth = 1.5; ctx.stroke();
+      for (let j = 0; j < 6; j++) { const a = r + j * 1.047, gx = x + Math.cos(a) * 76, gy = y + Math.sin(a) * 76; ctx.save(); ctx.translate(gx, gy); ctx.rotate(Math.atan2(P.y - gy, P.x - gx)); ctx.fillStyle = '#2e2a26'; ctx.fillRect(0, -4, 18, 8); ctx.fillStyle = '#a77a33'; ctx.fillRect(14, -5, 4, 10); ctx.restore(); ctx.fillStyle = lg(gx - 10, gy - 10, gx + 10, gy + 10, BRASS); ctx.beginPath(); ctx.arc(gx, gy, 10, 0, 7); ctx.fill(); ctx.strokeStyle = '#1e150c'; ctx.lineWidth = 1; ctx.stroke(); }
+      for (let j = 0; j < 8; j++) { const a = -r * 2 + j * .785; ctx.fillStyle = j % 2 ? '#7a5a36' : '#5e4630'; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * 30, y + Math.sin(a) * 30); ctx.arc(x, y, 54, a, a + .6); ctx.closePath(); ctx.fill(); }
+      rivets(Array.from({ length: 16 }, (_, j) => [x + Math.cos(j * .3927) * 62, y + Math.sin(j * .3927) * 62]));
+      bgear(x, y, 30, 16, r * 3, BRASS);
+      const pulse = .8 + .2 * Math.sin(t * (f < .3 ? 14 : 6));
+      lens(x, y, 14, f < .3 ? '#ffe08a' : '#ff5a2a', pulse * (f < .6 ? 1.6 : 1));
+    },
+  },
+];
+
+function spawnBoss() {
+  const i = LV.boss, D = BOSSES[i], max = Math.round((70 + 26 * i) * D.hp * (LV.hard ? 1.3 : 1));
+  boss = { i, D, x: 180, y: -130, ty: SAFE + (D.ty || 160), t: 0, hp: max, max, flash: 0, cd: {}, dying: 0, entered: false, aid: 0 };
+  bossBanner = 3.2; bossBannerName = BOSS_NAMES[LG === 'de' ? 'de' : 'en'][i] || ''; sfx('crash');
+}
+function updateBoss(dt) {
+  const B = boss; if (!B) return;
+  B.t += dt; B.dt = dt; B.flash = Math.max(0, B.flash - dt);
+  // fly in from the top, then do its own moves
+  if (!B.entered) { B.y += (B.ty - B.y) * Math.min(1, dt * 1.4); B.x += (180 - B.x) * Math.min(1, dt * 2); if (B.ty - B.y < 6) { B.entered = true; B.t = 0; } }
+  else if (!B.dying) B.D.move(B, dt);
+  const hits = B.D.hits(B);
+  if (B.dying) {
+    // breaking apart: a chain of explosions, then one big blast and a rain of gears
+    B.dying += dt; B.y += dt * 12;
+    if (Math.random() < dt * 9) { const h = hits[Math.floor(Math.random() * hits.length)]; boom(h[0] + rand(-h[2], h[2]) * .7, h[1] + rand(-h[2], h[2]) * .7, .9 + Math.random() * .6); }
+    if (B.dying > 2.6) { boom(B.x, B.y, 3.2); shake = 14; dropGears(B.x, B.y, 24 + 4 * B.i, false); items.push({ k: 'shield', x: B.x - 30, wy: dist + BASE() - B.y, bob: 0 }); items.push({ k: 'can', x: B.x + 30, wy: dist + BASE() - B.y, bob: 0 }); endBoss(); }
+    return;
+  }
+  if (!B.entered || state !== 'play') return;
+  // attacks, faster and tougher with every month (and when badly hurt)
+  const rage = 1 + B.i * .045 + (1 - B.hp / B.max) * .35;
+  const ev = (key, every) => { const cd = B.cd; if (cd[key] === undefined) cd[key] = every * (.4 + Math.random() * .6); cd[key] -= dt * rage; if (cd[key] <= 0) { cd[key] += every; return true; } return false; };
+  B.D.attack(B, ev);
+  // shots from Birdy
+  for (const b of pb) { if (b.dead) continue; for (const h of hits) if (Math.hypot(b.x - h[0], b.y - h[1]) < h[2]) { b.dead = true; B.hp -= b.dmg || 1; B.flash = .06; fx.push({ k: 'spark', x: b.x, y: b.y, vx: rand(-50, 50), vy: rand(-70, 0), life: .22, max: .22 }); sfx('hit'); break; } }
+  // ramming the machine hurts
+  if (P.inv <= 0) for (const h of hits) if (Math.hypot(P.x - h[0], P.y - h[1]) < h[2] + 8) { hurt(30 * LV.dmgx); P.y = Math.min(H - 40, P.y + 24); break; }
+  // the more it's hurt the more it smokes: grey wisps, then thick black smoke, sparks and small fires
+  const f = B.hp / B.max, dmg = 1 - f;
+  for (const [ox, oy] of B.D.smoke) {
+    const sx = (B.segs || B.cars) ? (B.segs || B.cars)[Math.min((B.segs || B.cars).length - 1, Math.floor(Math.random() * 6))] : null;
+    const px = sx ? sx[0] : B.x + ox, py = sx ? sx[1] : B.y + oy;
+    if (Math.random() < dt * (dmg * dmg * 60 + dmg * 10)) fx.push({ k: 'smoke', x: px + rand(-8, 8), y: py + rand(-8, 8), vx: rand(-10, 10), vy: rand(30, 60), r: rand(3, 6) + dmg * 7, life: rand(1, 1.8), max: 1.8, dark: f < .65 });
+    if (f < .45 && Math.random() < dt * (1 - f) * 10) fx.push({ k: 'spark', x: px + rand(-6, 6), y: py + rand(-6, 6), vx: rand(-60, 60), vy: rand(-60, 30), life: .3, max: .3 });
+    if (f < .25 && Math.random() < dt * 6) fx.push({ k: 'flash', x: px + rand(-6, 6), y: py + rand(-6, 6), r: rand(4, 8), life: .15, max: .15 });
+  }
+  // the long fight needs supplies: a fuel can and now and then a shield kit drift down
+  B.aid += dt; if (B.aid > 13) { B.aid = 0; const sh = Math.random() < .45; items.push({ k: sh ? 'shield' : 'can', x: rand(50, 310), wy: dist + BASE() + 30, bob: 0 }); }
+  if (B.hp <= 0) { B.hp = 0; B.dying = .001; sfx('crash'); shake = 8; for (const b of eb) b.dead = true; }
+}
+function endBoss() {
+  boss = null; LV.bossDone = true;
+  // now the landing field comes up: place it just beyond the top of the screen and redraw the ground there
+  LV.L = dist + BASE() + 120;
+  const kTop = Math.floor((dist + BASE() + 40) / CH);
+  for (const k of [...chunks.keys()]) if (k > kTop) chunks.delete(k);
+  for (const k of [...jobs.keys()]) if (k >= kTop) jobs.delete(k);
+  chunks.delete(kTop);
+}
+function drawBoss() {
+  const B = boss; if (!B) return;
+  ctx.save();
+  if (B.dying) { ctx.globalAlpha = Math.max(0, 1 - B.dying / 2.8); ctx.translate(Math.sin(B.dying * 40) * 3, 0); }
+  // shadow on the ground
+  ctx.save(); ctx.globalAlpha *= .22; ctx.fillStyle = '#0f0d0a'; const hs = B.D.hits(B); for (const h of hs) { ctx.beginPath(); ctx.arc(h[0] + 30, h[1] + 40, h[2] * .9, 0, 7); ctx.fill(); } ctx.restore();
+  B.D.draw(B);
+  if (B.flash > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,240,210,.35)'; for (const h of hs) { ctx.beginPath(); ctx.arc(h[0], h[1], h[2], 0, 7); ctx.fill(); } ctx.globalCompositeOperation = 'source-over'; }
+  ctx.restore();
+}
+function drawBossHud(top) {
+  const B = boss;
+  if (B) {
+    const f = B.hp / B.max, y = top + 34;
+    plate(20, y, 320, 26);
+    crt(26, y + 5, 308, 16);
+    if (f > 0) { const g = ctx.createLinearGradient(0, y + 6, 0, y + 20); g.addColorStop(0, '#ffb070'); g.addColorStop(1, '#b0301e'); ctx.fillStyle = g; rr(28, y + 7, 304 * f, 12, 3); ctx.fill(); }
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; for (let q = 28 + 30.4; q < 332; q += 30.4) ctx.fillRect(q, y + 7, 1, 12);
+    crtText((BOSS_NAMES[LG === 'de' ? 'de' : 'en'][B.i] || '').toUpperCase(), 180, y + 13.5, 14, 'center');
+  }
+  if (bossBanner > 0) {
+    // the arrival: a warning plate in the middle of the screen
+    const a = Math.min(1, bossBanner * 2, (3.2 - bossBanner) * 4);
+    ctx.save(); ctx.globalAlpha = a;
+    plate(30, H * .36, 300, 70); crt(40, H * .36 + 9, 280, 52);
+    crtText(LG === 'de' ? '!! ACHTUNG !!' : '!! WARNING !!', 180, H * .36 + 24, 20, 'center', true);
+    crtText(bossBannerName.toUpperCase(), 180, H * .36 + 46, 22, 'center');
+    ctx.restore();
+  }
+}
+
 // ---------- update ----------
 function update(dt) {
   time += dt;
@@ -1406,6 +1732,8 @@ function update(dt) {
     if (P.fuel <= 0) crash('fuel');
     // spawning
     while (LV.i < LV.ev.length && LV.ev[LV.i].d <= dist) spawn(LV.ev[LV.i++]);
+    // the month's machine arrives once the last wave has mostly cleared (or after 6 s at most)
+    if (LV.boss != null && !boss && !LV.bossDone && dist >= LV.bossAt && (!ents.some(e => !e.ground && e.y < H * .5) || dist >= LV.bossAt + LV.speed * 6)) spawnBoss();
     if (dist >= LV.L) { state = 'outro'; endT = 0; toast(T.field); }
     if (LV.n === 1 && hintT >= 0) hintT += dt;
   } else if (state === 'outro') {
@@ -1443,7 +1771,14 @@ function update(dt) {
   for (const b of pb) b.y -= 470 * dt;
   pb = pb.filter(b => b.y > -10 && !b.dead);
   // enemy bullets
-  for (const b of eb) { b.x += b.vx * dt; b.y += b.vy * dt; }
+  for (const b of eb) {
+    if (b.home > 0) { // rockets steer towards Birdy for a while
+      b.home -= dt; const sp = Math.hypot(b.vx, b.vy), cur = Math.atan2(b.vy, b.vx); let d = toP(b.x, b.y) - cur; d = Math.atan2(Math.sin(d), Math.cos(d));
+      const na = cur + clamp(d, -2 * dt, 2 * dt); b.vx = Math.cos(na) * sp; b.vy = Math.sin(na) * sp;
+      if (Math.random() < dt * 30) fx.push({ k: 'smoke', x: b.x, y: b.y, vx: rand(-6, 6), vy: rand(-6, 6), r: rand(1.5, 2.5), life: .6, max: .6 });
+    }
+    b.x += b.vx * dt; b.y += b.vy * dt;
+  }
   eb = eb.filter(b => b.y < H + 10 && b.y > -20 && b.x > -10 && b.x < W + 10 && !b.dead);
 
   // enemies
@@ -1519,6 +1854,7 @@ function update(dt) {
     }
   }
   ents = ents.filter(e => !e.dead);
+  updateBoss(dt); bossBanner = Math.max(0, bossBanner - dt);
   // enemy bullets hit Birdy
   if (state === 'play') for (const b of eb) { if (Math.hypot(b.x - P.x, b.y - P.y) < (b.big ? 10 : 8)) { b.dead = true; hurt((b.big ? 16 : 10) * LV.dmgx); } }
 
@@ -1587,6 +1923,7 @@ function render() {
     else if (e.k === 'gyro') drawGyro(e);
     else if (e.k === 'zep') drawZep(e);
   }
+  drawBoss();
   for (const c of clouds) drawCloud(c, false);
   for (const w of weather) {
     if (LV.season === 0) { ctx.fillStyle = 'rgba(250,251,252,.9)'; ctx.beginPath(); ctx.arc(w.x, w.y, w.r, 0, 7); ctx.fill(); }
@@ -1597,7 +1934,8 @@ function render() {
   const halo = (x, y, r) => { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(.55, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); };
   for (const b of pb) { halo(b.x, b.y, 8); ctx.fillStyle = '#111'; rr(b.x - 1.3, b.y - 4.6, 2.6, 8.4, 1.3); ctx.fill(); }
   // enemy shots
-  for (const b of eb) { if (b.big) { halo(b.x, b.y, 12); ctx.fillStyle = '#1a1816'; ctx.beginPath(); ctx.arc(b.x, b.y, 4.5, 0, 7); ctx.fill(); ctx.fillStyle = '#ff9a3a'; ctx.beginPath(); ctx.arc(b.x + Math.sin(time * 30) * .8, b.y - 4.5, 1.4, 0, 7); ctx.fill(); continue; } halo(b.x, b.y, 8.5); ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(b.vy, b.vx) - Math.PI / 2); ctx.fillStyle = '#111'; rr(-2, -4, 4, 8, 2); ctx.fill(); ctx.restore(); }
+  for (const b of eb) { if (b.rocket) { ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(b.vy, b.vx) - Math.PI / 2); halo(0, 0, 10); ctx.fillStyle = '#1a1816'; rr(-2.6, -6, 5.2, 12, 2.6); ctx.fill(); ctx.fillStyle = '#ff9a3a'; ctx.beginPath(); ctx.moveTo(-2, -6); ctx.lineTo(0, -10 - Math.random() * 3); ctx.lineTo(2, -6); ctx.fill(); ctx.restore(); continue; }
+    if (b.big) { halo(b.x, b.y, 12); ctx.fillStyle = '#1a1816'; ctx.beginPath(); ctx.arc(b.x, b.y, 4.5, 0, 7); ctx.fill(); ctx.fillStyle = '#ff9a3a'; ctx.beginPath(); ctx.arc(b.x + Math.sin(time * 30) * .8, b.y - 4.5, 1.4, 0, 7); ctx.fill(); continue; } halo(b.x, b.y, 8.5); ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(b.vy, b.vx) - Math.PI / 2); ctx.fillStyle = '#111'; rr(-2, -4, 4, 8, 2); ctx.fill(); ctx.restore(); }
 
   // Birdy & the plane
   drawPlayer();
@@ -1718,6 +2056,7 @@ function drawHud() {
   ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(bx, by, br, 0, 7); ctx.fill(); ctx.strokeStyle = '#2b1c0e'; ctx.lineWidth = 1.3; ctx.stroke();
   ctx.fillStyle = '#2b1c0e'; ctx.fillRect(bx - 4, by - 5, 2.8, 10); ctx.fillRect(bx + 1.2, by - 5, 2.8, 10);
   pauseHit = { x: bx, y: by, r: br + 10 };
+  drawBossHud(top);
   ctx.textBaseline = 'alphabetic';
   // joystick ring
   if (joy.id !== null) {
@@ -1782,5 +2121,5 @@ layout();
 { const q = +new URLSearchParams(location.search).get('level'); if (isOpen(q)) sel = q; }
 if (!isOpen(sel)) sel = unlocked; startLevel(sel);
 requestAnimationFrame(frame);
-window.__theend = { get state() { return state; }, get P() { return P; }, get LV() { return LV; }, get dist() { return dist; }, startLevel, set dist(v) { dist = v; }, ents: () => ents, items: () => items };
+window.__theend = { get boss() { return boss; }, get state() { return state; }, get P() { return P; }, get LV() { return LV; }, get dist() { return dist; }, startLevel, set dist(v) { dist = v; }, ents: () => ents, items: () => items };
 })();

@@ -370,6 +370,7 @@ function drawMonth() {
     if (!isOpen(n)) b.disabled = true;
     if (isWon(n)) b.classList.add('done');
     if (n === sel) b.classList.add('now');
+    if (d === MDAYS[m]) { b.classList.add('boss'); b.title = LANGC === 'de' ? 'Boss-Maschine' : 'Boss machine'; }   // the month ends with a boss machine
     if (now.getMonth() === m && now.getDate() === d) b.classList.add('today');
     b.onclick = () => { store.set('theend.sel', n); location.href = 'fly/?level=' + n; };
     days.appendChild(b);

@@ -81,6 +81,8 @@ body.dark #install{display:none}
 #calFoot{margin:6px 14px 0;font:italic 14px 'IM Fell English',Georgia,serif;color:#5a4330;text-align:center;min-height:18px}
 #days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:6px 12px 4px}
 #days i{aspect-ratio:1}
+#days button.boss:before{content:'⚙';position:absolute;right:2px;top:-1px;font:14px/1 serif;color:#7a1d12}
+#days button.boss{background:#ead8b4}
 #days button.today{box-shadow:0 0 0 2px #efe2c2,0 0 0 4px #b8893a}
 #days button{position:relative;aspect-ratio:1;border:1.5px solid #6b543a;background:#f7eed8;font:800 15px Cinzel,serif;color:#2b1c0e;cursor:pointer;border-radius:2px;padding:0}
 #days button:disabled{opacity:.3;cursor:default}
@@ -608,6 +610,6 @@ body.dark #install{display:none}
 </div></div>
 <div id="shop" role="dialog" aria-label="Store"><div class="scr"><h2 id="shopTitle">WORKSHOP STORE</h2><p class="bal" id="shopBal"></p><div id="shopList"></div><p class="msg" id="shopMsg"></p><button id="shopX" type="button">[ EXIT ]</button> <span class="blink" id="shopCur" role="button" tabindex="0" aria-label="Command line">█</span><form id="cmdF" hidden autocomplete="off"><span>&gt;</span><input id="cmd" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Command"><span class="blink">█</span></form></div></div>
 <a id="plate" href="fly/"><b>THE END</b></a>
-<script src="owl.js?v=20261210-0700"></script>
+<script src="owl.js?v=20261210-2100"></script>
 </body>
 </html>
