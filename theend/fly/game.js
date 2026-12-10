@@ -226,12 +226,13 @@ function makeLevel(n) {
   }
   ev.sort((a, b) => a.d - b.d);
   const bossDay = isBossDay(n);
-  if (bossDay) for (let j = ev.length - 1; j >= 0; j--) if (ev[j].d >= L * .42) ev.splice(j, 1);
+  // boss days: no waves and no cans on the way – the machine arrives right after take-off and flies with Birdy
+  if (bossDay) for (let j = ev.length - 1; j >= 0; j--) if (!/^gear/.test(ev[j].t) || ev[j].d > 900) ev.splice(j, 1);
   // ornithopters start shooting in level 2, but only a few of them, more each level
   const fireChance = n === 1 ? 0 : Math.min(.7, .1 + .045 * Math.max(0, ne - 2));
   // everything gets sturdier and hits harder as the year goes on – the workshop upgrades are needed
   const hpx = (1 + .09 * Math.max(0, ne - 2)) * (HARD ? 1.25 : 1), dmgx = (1 + .07 * Math.max(0, ne - 2)) * (HARD ? 1.25 : 1);
-  return { n, e, R, speed, L: bossDay ? 1e9 : L, burn, ev, i: 0, shootLv: n >= 2, fireChance, hpx, dmgx, gyroRate: Math.max(.9, 1.8 - .07 * Math.max(0, ne - 2)), turretRate: n <= 2 ? 3.4 : Math.max(1.2, 3.4 - Math.max(0, ne - 2) * .14), seed: n * 101, ne, hard: HARD, boss: bossDay ? levelDate(n).p : null, bossAt: L * .46, bossDone: false, bg: bgOf(n), season: seasonOf(n), lay: makeLayout(n) };
+  return { n, e, R, speed, L: bossDay ? 1e9 : L, burn, ev, i: 0, shootLv: n >= 2, fireChance, hpx, dmgx, gyroRate: Math.max(.9, 1.8 - .07 * Math.max(0, ne - 2)), turretRate: n <= 2 ? 3.4 : Math.max(1.2, 3.4 - Math.max(0, ne - 2) * .14), seed: n * 101, ne, hard: HARD, boss: bossDay ? levelDate(n).p : null, bossAt: 260, bossDone: false, bg: bgOf(n), season: seasonOf(n), lay: makeLayout(n) };
 }
 
 // ---------- world ----------
@@ -1373,6 +1374,13 @@ const BOSS_NAMES = {
   de: ['Der Uhrwerk-Käfer', 'Die Dampf-Qualle', 'Die Libellen-Königin', 'Das Zahnrad-Fort', 'Der Kessel-Krake', 'Der Zwillings-Träger', 'Die Eisen-Eule', 'Der Himmels-Express', 'Die Donner-Orgel', 'Der Frost-Brecher', 'Der Uhrwerk-Drache', 'Die Große Maschine'],
   en: ['The Clockwork Beetle', 'The Steam Jellyfish', 'The Dragonfly Queen', 'The Cog Fortress', 'The Boiler Kraken', 'The Twin Carrier', 'The Iron Owl', 'The Sky Express', 'The Thunder Organ', 'The Frost Crusher', 'The Clockwork Dragon', 'The Great Engine'],
 };
+// a point (and heading) a given distance back along a recorded path
+function along(tr, d) {
+  let i = 0, acc = 0;
+  while (i < tr.length - 1) { const s2 = Math.hypot(tr[i + 1][0] - tr[i][0], tr[i + 1][1] - tr[i][1]); if (acc + s2 >= d) { const u = s2 ? (d - acc) / s2 : 0; const x = tr[i][0] + (tr[i + 1][0] - tr[i][0]) * u, y = tr[i][1] + (tr[i + 1][1] - tr[i][1]) * u; return [x, y, Math.atan2(tr[i][1] - tr[i + 1][1], tr[i][0] - tr[i + 1][0]) - Math.PI / 2]; } acc += s2; i++; }
+  const l = tr[tr.length - 1], k = tr[Math.max(0, tr.length - 2)]; return [l[0], l[1], Math.atan2(k[1] - l[1], k[0] - l[0]) - Math.PI / 2 || 0];
+}
+function pushTrail(B) { const t0 = B.trail[0]; if (!t0 || Math.hypot(t0[0] - B.x, t0[1] - B.y) >= 2) { B.trail.unshift([B.x, B.y]); if (B.trail.length > 320) B.trail.pop(); } }
 const isBossDay = n => { const { m, d } = levelDate(n); return d === MDAYS[m]; };
 let boss = null, bossBanner = 0, bossBannerName = '';
 
@@ -1519,11 +1527,11 @@ const BOSSES = [
   },
   { // 7 October – the Sky Express: a flying locomotive pulling gun wagons along a snaking track in the air
     hp: 1.9, hits: B => (B.cars || []).map(c => [c[0], c[1], 20]), smoke: [[0, 0]],
-    move(B) { B.trail = B.trail || []; B.x = 180 + Math.sin(B.t * .9) * 110; B.y = B.ty + Math.sin(B.t * 1.8) * 30; B.trail.unshift([B.x, B.y]); if (B.trail.length > 200) B.trail.pop(); },
+    move(B) { B.trail = B.trail || []; B.x = 180 + Math.sin(B.t * .9) * 110; B.y = B.ty + Math.sin(B.t * 1.8) * 30; pushTrail(B); },
     attack(B, ev) { if (ev('loco', 1.6)) fan(B.x, B.y + 24, 5, .9, 150, Math.PI / 2); for (let j = 1; j < (B.cars || []).length; j++) if (ev('car' + j, 2.2 + j * .3)) { const c = B.cars[j]; fan(c[0], c[1], 1, 0, 160); } },
     draw(B) {
       const tr = B.trail || [[B.x, B.y]]; B.cars = [];
-      for (let j = 4; j >= 0; j--) { const p = tr[Math.min(tr.length - 1, j * 16)], q = tr[Math.min(tr.length - 1, j * 16 + 3)]; const a = Math.atan2(p[1] - q[1], p[0] - q[0]) - Math.PI / 2; B.cars[j] = [p[0], p[1]];
+      for (let j = 4; j >= 0; j--) { const p = j ? along(tr, j * 44) : [B.x, B.y, along(tr, 4)[2]], a = p[2]; B.cars[j] = [p[0], p[1]];
         ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(a);
         if (j === 0) { hull(() => { rr(-15, -26, 30, 52, 6); }, IRON, -15, 0, 15, 0); ctx.fillStyle = lg(-11, 0, 11, 0, COPPER); rr(-11, -6, 22, 30, 10); ctx.fill(); ctx.strokeStyle = '#1e150c'; ctx.stroke(); ctx.fillStyle = '#1e1a16'; ctx.beginPath(); ctx.arc(0, 16, 5, 0, 7); ctx.fill(); ctx.fillStyle = '#a77a33'; ctx.fillRect(-15, 22, 30, 5); lens(-8, 26, 2.6, '#ffd07a'); lens(8, 26, 2.6, '#ffd07a'); propBlur(0, -30, 14, B.t * 30); }
         else { hull(() => { rr(-14, -18, 28, 36, 4); }, j % 2 ? ['#6e4a32', '#5a3a26', '#2e1c12'] : IRON, -14, 0, 14, 0); ctx.fillStyle = '#2e2a26'; ctx.beginPath(); ctx.arc(0, 0, 8, 0, 7); ctx.fill(); ctx.fillStyle = '#a77a33'; ctx.beginPath(); ctx.arc(0, 0, 4, 0, 7); ctx.fill(); rivets([[-10, -14], [10, -14], [-10, 14], [10, 14]]); }
@@ -1566,7 +1574,7 @@ const BOSSES = [
   },
   { // 10 January – the Clockwork Dragon: a serpent of brass segments with clockwork wings; fire breath, tail spikes
     hp: 2.4, hits: B => (B.segs || []).slice(0, 7).map((s, j) => [s[0], s[1], j ? 15 : 20]), smoke: [[0, 0]],
-    move(B) { B.trail = B.trail || []; B.x = 180 + Math.sin(B.t * .8) * 115 + Math.sin(B.t * 2.1) * 20; B.y = B.ty + Math.sin(B.t * 1.1) * 45; B.trail.unshift([B.x, B.y]); if (B.trail.length > 220) B.trail.pop(); },
+    move(B) { B.trail = B.trail || []; B.x = 180 + Math.sin(B.t * .8) * 115 + Math.sin(B.t * 2.1) * 20; B.y = B.ty + Math.sin(B.t * 1.1) * 45; pushTrail(B); },
     attack(B, ev) {
       B.breath = (B.breath || 0) - B.dt; if (ev('breathOn', 4)) B.breath = 1.2;
       if (B.breath > 0 && ev('fire', .07)) bshot(B.x, B.y + 18, toP(B.x, B.y) + (Math.random() - .5) * .6, 170 + Math.random() * 40);
@@ -1574,7 +1582,7 @@ const BOSSES = [
     },
     draw(B) {
       const tr = B.trail || [[B.x, B.y]], { t } = B; B.segs = [];
-      for (let j = 10; j >= 0; j--) { const p = tr[Math.min(tr.length - 1, j * 9)], q = tr[Math.min(tr.length - 1, j * 9 + 3)], a = Math.atan2(p[1] - q[1], p[0] - q[0]) - Math.PI / 2; B.segs[j] = p;
+      for (let j = 10; j >= 0; j--) { const p = j ? along(tr, j * 21) : [B.x, B.y, along(tr, 4)[2]], a = p[2]; B.segs[j] = p;
         ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(a);
         if (j === 2) for (const s of [-1, 1]) { ctx.save(); ctx.scale(s, 1); ctx.rotate(Math.sin(t * 5) * .15); ctx.fillStyle = 'rgba(160,140,110,.55)'; ctx.strokeStyle = '#3a2a16'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(8, -4); ctx.lineTo(62, -24); ctx.lineTo(54, -4); ctx.lineTo(60, 10); ctx.lineTo(8, 8); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(60, -22); ctx.moveTo(10, 2); ctx.lineTo(54, -2); ctx.stroke(); ctx.restore(); }
         const r = j ? 15 - j * .8 : 19;
@@ -1612,13 +1620,14 @@ const BOSSES = [
 function spawnBoss() {
   const i = LV.boss, D = BOSSES[i], max = Math.round((70 + 26 * i) * D.hp * (LV.hard ? 1.3 : 1));
   boss = { i, D, x: 180, y: -130, ty: SAFE + (D.ty || 160), t: 0, hp: max, max, flash: 0, cd: {}, dying: 0, entered: false, aid: 0 };
+  if (i === 7 || i === 10) boss.trail = Array.from({ length: 230 }, (_, j) => [180, -130 - j * 1.7]);
   bossBanner = 3.2; bossBannerName = BOSS_NAMES[LG === 'de' ? 'de' : 'en'][i] || ''; sfx('crash');
 }
 function updateBoss(dt) {
   const B = boss; if (!B) return;
   B.t += dt; B.dt = dt; B.flash = Math.max(0, B.flash - dt);
   // fly in from the top, then do its own moves
-  if (!B.entered) { B.y += (B.ty - B.y) * Math.min(1, dt * 1.4); B.x += (180 - B.x) * Math.min(1, dt * 2); if (B.ty - B.y < 6) { B.entered = true; B.t = 0; } }
+  if (!B.entered) { const oy = B.y; B.y += (B.ty - B.y) * Math.min(1, dt * 1.4); B.x += (180 - B.x) * Math.min(1, dt * 2); if (B.trail) for (const q of B.trail) q[1] += B.y - oy; if (B.ty - B.y < 6) { B.entered = true; B.t = 0; } }   // long machines slide in as one piece
   else if (!B.dying) B.D.move(B, dt);
   const hits = B.D.hits(B);
   if (B.dying) {
@@ -1651,13 +1660,7 @@ function updateBoss(dt) {
   if (B.hp <= 0) { B.hp = 0; B.dying = .001; sfx('crash'); shake = 8; for (const b of eb) b.dead = true; }
 }
 function endBoss() {
-  boss = null; LV.bossDone = true;
-  // now the landing field comes up: place it just beyond the top of the screen and redraw the ground there
-  LV.L = dist + BASE() + 120;
-  const kTop = Math.floor((dist + BASE() + 40) / CH);
-  for (const k of [...chunks.keys()]) if (k > kTop) chunks.delete(k);
-  for (const k of [...jobs.keys()]) if (k >= kTop) jobs.delete(k);
-  chunks.delete(kTop);
+  boss = null; LV.bossDone = true; LV.victoryAt = time + 3;   // a few seconds to catch the gears, then the victory loop
 }
 function drawBoss() {
   const B = boss; if (!B) return;
@@ -1733,9 +1736,17 @@ function update(dt) {
     // spawning
     while (LV.i < LV.ev.length && LV.ev[LV.i].d <= dist) spawn(LV.ev[LV.i++]);
     // the month's machine arrives once the last wave has mostly cleared (or after 6 s at most)
-    if (LV.boss != null && !boss && !LV.bossDone && dist >= LV.bossAt && (!ents.some(e => !e.ground && e.y < H * .5) || dist >= LV.bossAt + LV.speed * 6)) spawnBoss();
+    if (LV.boss != null && !boss && !LV.bossDone && dist >= LV.bossAt) spawnBoss();
+    if (LV.bossDone && time >= LV.victoryAt) { state = 'victory'; P.vT = 0; P.vy0 = P.y; for (const b of eb) b.dead = true; }
     if (dist >= LV.L) { state = 'outro'; endT = 0; toast(T.field); }
     if (LV.n === 1 && hintT >= 0) hintT += dt;
+  } else if (state === 'victory') {
+    // a loop: up, over onto its back, down and round again – then full throttle off the top of the screen
+    P.vT += dt; P.bank *= .9;
+    const lt = 1.9, a = Math.min(1, P.vT / lt) * 6.283;
+    if (P.vT < lt) P.y = P.vy0 - Math.sin(a) * 70 + (1 - Math.cos(a)) * 8;
+    else P.y -= (160 + (P.vT - lt) * 520) * dt;
+    if (P.y < -80) finish();
   } else if (state === 'outro') {
     endT += dt;
     P.bank *= .9;
@@ -1863,7 +1874,7 @@ function update(dt) {
     if (it.vx !== undefined) { it.x += it.vx * dt; it.wy -= it.vy * dt; it.vx *= Math.pow(.05, dt); it.vy *= Math.pow(.05, dt); }
     it.wy += (it.dropped ? scroll * .0 : 0);
     const y = sy(it.wy), dx = P.x - it.x, dy = P.y - y, d = Math.hypot(dx, dy);
-    if (state === 'play' || state === 'outro') {
+    if (state === 'play' || state === 'outro' || state === 'victory') {
       if (d < 46 && it.k === 'gear') { it.x += dx / d * 220 * dt; it.wy -= dy / d * 220 * dt; }  // small magnet
       if (d < (it.k === 'gear' ? 14 : 18)) {
         it.dead = true;
@@ -1958,14 +1969,19 @@ function drawPlayer() {
   if (!P || P.down) return;
   const intro = state === 'intro', crashing = state === 'crash';
   const sc = crashing ? Math.max(.35, 1 - crashT * .25) : state === 'outro' ? 1 - Math.min(.12, Math.max(0, endT - 1) * .05) : 1;
-  const alt = crashing ? Math.max(2, 14 * (1 - crashT / 2.4)) : intro ? 2 + Math.max(0, introT - 2.2) * 10 : state === 'outro' ? Math.max(2, 14 - Math.max(0, endT - 2) * 6) : 14;
+  const alt = crashing ? Math.max(2, 14 * (1 - crashT / 2.4)) : intro ? 2 + Math.max(0, introT - 2.2) * 10 : state === 'outro' ? Math.max(2, 14 - Math.max(0, endT - 2) * 6) : state === 'victory' ? 14 + 34 * (1 - Math.cos(Math.min(1, P.vT / 1.9) * 6.283)) / 2 + Math.max(0, P.vT - 1.9) * 40 : 14;
   // shadow on the ground: further away the higher we fly
   ctx.save(); ctx.translate(P.x + alt * .9, P.y + alt * 1.1); ctx.rotate(P.spin || 0); ctx.scale(sc, sc);
   ctx.fillStyle = 'rgba(15,13,10,.26)'; rr(-19, -6, 38, 8, 3); ctx.fill(); ctx.fillRect(-4, -13, 8, 30); rr(-8, 12, 16, 4, 2); ctx.fill();
   ctx.restore();
   if (P.glow > 0) { ctx.strokeStyle = `rgba(240,232,210,${P.glow * 1.4})`; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(P.x, P.y, 26 - P.glow * 10, 0, 7); ctx.stroke(); }
   const blink = P.inv > 0 && state === 'play' && Math.floor(P.inv * 16) % 2 === 0;
-  if (!blink) drawPlane(P.x, P.y, { sc, bank: P.bank, ang: (P.spin || 0) + (state === 'play' && P.lf ? (Math.sin(time * 11) * .1 + Math.sin(time * 3.7) * .08) * P.lf : 0), propOn: P.propOn, prop: P.prop, pilot: !intro || introT > 1.5, scarf: time * 9, flash: P.hit > 0 ? P.hit * 3 : 0 });
+  if (state === 'victory') {
+    const a = Math.min(1, P.vT / 1.9) * 6.283, lift = .45 * (1 - Math.cos(a)) / 2, flip = Math.cos(a);
+    ctx.save(); ctx.translate(P.x, P.y); ctx.scale(1 + lift, (1 + lift) * (Math.abs(flip) < .08 ? .08 * Math.sign(flip || 1) : flip));
+    drawPlane(0, 0, { sc: 1, bank: 0, ang: 0, propOn: true, prop: P.prop, pilot: true, scarf: time * 9 });
+    ctx.restore();
+  } else if (!blink) drawPlane(P.x, P.y, { sc, bank: P.bank, ang: (P.spin || 0) + (state === 'play' && P.lf ? (Math.sin(time * 11) * .1 + Math.sin(time * 3.7) * .08) * P.lf : 0), propOn: P.propOn, prop: P.prop, pilot: !intro || introT > 1.5, scarf: time * 9, flash: P.hit > 0 ? P.hit * 3 : 0 });
   // intro: Birdy hops from the hangar into the cockpit
   if (intro && introT <= 1.5) {
     const hops = [[P.x + 66, P.y + 24], [P.x + 44, P.y + 14], [P.x + 22, P.y + 8], [P.x, P.y + 5]];
