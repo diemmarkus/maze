@@ -44,6 +44,9 @@ body.dark .lidf{fill:#060506}
 body.dark #say{background:none;border:0;box-shadow:none;color:#cfc6b4}
 #hint{position:fixed;left:0;right:0;bottom:max(24px,env(safe-area-inset-bottom));text-align:center;color:#5d564c;font-style:italic;opacity:0;transition:opacity .6s;pointer-events:none}
 #hint.on{opacity:1}
+#backHead{position:fixed;left:50%;bottom:-4px;width:min(78vw,420px);transform:translate(-50%,105%);transition:transform .6s ease-out;z-index:15;pointer-events:none}
+#backHead.on{transform:translate(-50%,0)}
+#backHead svg{display:block;width:100%;height:auto}
 #plate{position:fixed;left:50%;bottom:max(30px,calc(env(safe-area-inset-bottom) + 18px));transform:translateX(-50%);padding:12px 36px 7px;display:none;white-space:nowrap;text-decoration:none;cursor:pointer;color:#4a2f08;border-radius:16px;border:2px solid #4a300c;background:radial-gradient(circle at 12px 12px,#fbe9a8 0 2px,#7a5416 2.5px 4px,transparent 4.5px),radial-gradient(circle at calc(100% - 12px) 12px,#fbe9a8 0 2px,#7a5416 2.5px 4px,transparent 4.5px),radial-gradient(circle at 12px calc(100% - 12px),#fbe9a8 0 2px,#7a5416 2.5px 4px,transparent 4.5px),radial-gradient(circle at calc(100% - 12px) calc(100% - 12px),#fbe9a8 0 2px,#7a5416 2.5px 4px,transparent 4.5px),linear-gradient(165deg,#fbe39a 0%,#e2b54e 30%,#b8862a 55%,#e9c15e 75%,#9c6c1c 100%);box-shadow:inset 0 0 0 4px #f2cf72,inset 0 0 0 6px #8a5f18,inset 0 2px 0 7px #f8e09a,0 10px 24px rgba(0,0,0,.55),0 0 18px rgba(255,200,90,.25)}
 #plate b{display:block;font:800 32px/1 Cinzel,serif;letter-spacing:.16em;color:#5a3a0a;text-shadow:0 1px 0 #fff1bf,0 -1px 0 #7a5416}
 #plate small{font-size:15px;font-style:italic}
@@ -624,6 +627,8 @@ body.dark #install{display:none}
 </svg>
 <div id="say" role="status" aria-live="polite"></div>
 <div id="hint">tap the eyes</div>
+<!-- the back of Birdy's head, bottom front, while he plays Tetris on the console -->
+<div id="backHead"><svg viewBox="0 0 400 210" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><path d="M24 214C30 140 78 96 128 82L96 34 118 44 104 4 138 40 146 22 162 70C186 64 214 64 238 70L254 22 262 40 296 4 282 44 304 34 272 82C322 96 370 140 376 214Z" fill="#120c08" stroke="#000" stroke-width="5" stroke-linejoin="round"/><path d="M150 120q14 10 28 2M222 122q14 8 28-2M120 160q18 12 34 2M246 162q18 10 34-2M186 150q14 10 28 0M80 196q14-8 24 2M296 198q12-10 24-2" fill="none" stroke="#2a1d14" stroke-width="3" stroke-linecap="round"/></svg></div>
 <button id="install" type="button" aria-label="Als App installieren" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg></button>
 <div id="calOv" hidden><div class="sheet"><div class="rings"><i></i><i></i><i></i><i></i></div><div class="head"><button id="calPrev" aria-label="previous month">‹</button><span id="calMon">JANUAR</span><button id="calNext" aria-label="next month">›</button><small id="calSub"></small><button id="calX" aria-label="close">×</button></div><div id="wk"></div><div id="days"></div><p id="calFoot"></p><div id="diff" role="radiogroup"><button data-d="0" role="radio"></button><button data-d="1" role="radio"></button></div></div></div>
 <div id="setOv" hidden role="dialog" aria-label="Settings"><div class="card"><div class="head"><span id="setTitle">SETTINGS</span><button id="setX" aria-label="close">×</button></div>
@@ -633,6 +638,6 @@ body.dark #install{display:none}
 <div id="shop" role="dialog" aria-label="Store"><div class="scr"><h2 id="shopTitle">WORKSHOP STORE</h2><p class="bal" id="shopBal"></p><div id="shopList"></div><p class="msg" id="shopMsg"></p><button id="shopX" type="button">[ EXIT ]</button> <span class="blink" id="shopCur" role="button" tabindex="0" aria-label="Command line">█</span></div></div>
 <a id="plate" href="fly/"><b>THE END</b></a>
 <script src="tetris/tetris.js?v=20261211-0050"></script>
-<script src="owl.js?v=20261211-0100"></script>
+<script src="owl.js?v=20261211-0110"></script>
 </body>
 </html>

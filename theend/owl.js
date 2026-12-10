@@ -820,6 +820,8 @@ function playConsole() {
   const cable = $('nesCable');
   say.classList.remove('on');
   owlPos.style.transition = 'opacity .5s'; owlPos.style.opacity = 0; owlPos.style.pointerEvents = 'none';
+  setTimeout(() => $('backHead').classList.add('on'), 450);
+  for (const el of [plate, $('install')]) { el.style.transition = 'opacity .4s'; el.style.opacity = 0; el.style.pointerEvents = 'none'; }   // …and there he is: sitting in front of the window, playing
   $('nesLed').setAttribute('fill', '#ff3a22');
   cable.style.transition = 'stroke-dashoffset .9s ease-in'; cable.style.strokeDashoffset = 0;
   // safety net: if the game is gone but the room is still waiting, bring everything back
@@ -831,6 +833,8 @@ function backFromConsole() {
   if (!consoleOn || consoleEnding) return; consoleEnding = true;
   const cable = $('nesCable'); renderTet([], -1);
   {
+    $('backHead').classList.remove('on');
+    setTimeout(() => { for (const el of [plate, $('install')]) { el.style.opacity = ''; el.style.pointerEvents = ''; } }, 600);
     cable.style.transition = 'stroke-dashoffset .7s ease-out'; cable.style.strokeDashoffset = 100;
     $('nesLed').setAttribute('fill', '#4a1a12');
     setTimeout(() => { owlPos.style.opacity = 1; owlPos.style.pointerEvents = ''; consoleOn = false; consoleEnding = false; }, 500);
@@ -887,6 +891,16 @@ document.addEventListener('pointerdown', ev => {
   try { if (!document.fullscreenElement && d.requestFullscreen) d.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('portrait')).catch(() => {}); } catch (_) {}
 }, true);
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+// an app left open in the background keeps running its old code: when it comes back to the front, look
+// whether a newer version is online (the cache name in sw.js changes with every update) and reload into it
+let builtAs = null;
+const onlineVersion = () => fetch('sw.js?check=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => (t.match(/the-end-v\d+/) || [null])[0]).catch(() => null);
+onlineVersion().then(v => { builtAs = v; });
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState !== 'visible' || !builtAs || consoleOn) return;
+  const v = await onlineVersion();
+  if (v && v !== builtAs) location.replace(location.pathname + (stage === 'lit' || body.classList.contains('lit') ? '#lit' : ''));
+});
 let installEv = null; const installBtn = $('install');
 const standalone = matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 const iOS = /iP(hone|ad|od)/.test(navigator.userAgent);
