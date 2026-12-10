@@ -1406,7 +1406,8 @@ function hull(path, cols, x0, y0, x1, y1) { path(); ctx.fillStyle = lg(x0, y0, x
 
 // --- shooting helpers ---
 const toP = (x, y) => Math.atan2(P.y - y, P.x - x);
-function bshot(x, y, a, v, big) { eb.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, big }); }
+// boss shots fly faster, more so every month
+function bshot(x, y, a, v, big) { v *= boss ? 1.18 + boss.i * .025 : 1; eb.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, big }); }
 function fan(x, y, n, spread, v, a = toP(x, y), big) { for (let j = 0; j < n; j++) bshot(x, y, a + (n === 1 ? 0 : (j / (n - 1) - .5) * spread), v, big); }
 function ring(x, y, n, v, rot = 0, big) { for (let j = 0; j < n; j++) bshot(x, y, rot + j / n * 6.283, v, big); }
 function rocket(x, y, a, v) { eb.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, big: true, home: 2.4, rocket: true }); }
@@ -1416,8 +1417,13 @@ function rocket(x, y, a, v) { eb.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(
 const BOSSES = [
   { // 0 March – the Clockwork Beetle: a brass beetle with a turning gear on its back; aimed fans, now and then a ring
     hp: 1, hits: B => [[B.x, B.y, 44], [B.x, B.y + 38, 22]], smoke: [[-20, -10], [20, -10], [0, 20]],
-    move(B) { B.x = 180 + Math.sin(B.t * .7) * 90; },
-    attack(B, ev) { if (ev('fan', 1.7)) fan(B.x, B.y + 48, 3, .5, 150); if (ev('ring', 5)) ring(B.x, B.y, 8, 110, B.t); },
+    move(B, dt) {
+      // every few seconds it lowers its head and charges down at Birdy, then scuttles back up
+      B.ch = (B.ch || 0) + dt; const c = B.ch % 6.5;
+      if (c < 4.6) { B.x += (180 + Math.sin(B.t * 1.1) * 100 - B.x) * Math.min(1, dt * 3); B.y += (B.ty - B.y) * Math.min(1, dt * 3); B.tx = P.x; }
+      else if (c < 5.4) { B.x += (B.tx - B.x) * Math.min(1, dt * 4); B.y += (H * .62 - B.y) * Math.min(1, dt * 3.2); }
+    },
+    attack(B, ev) { if (ev('fan', 1.5)) fan(B.x, B.y + 48, 5, .8, 155); if (ev('ring', 3.2)) ring(B.x, B.y, 12, 115, B.t); if (ev('mand', .9)) for (const s of [-1, 1]) fan(B.x + s * 10, B.y + 52, 1, 0, 190); },
     draw(B) {
       const { x, y, t } = B;
       ctx.strokeStyle = '#2a1e10'; ctx.lineWidth = 3; ctx.lineCap = 'round';
@@ -1617,8 +1623,107 @@ const BOSSES = [
   },
 ];
 
+// --- moving fine parts for the machines: meshing gear trains, pistons, gauges, chains, valves, lights ---
+// a chain of gears that mesh: each turns the opposite way, smaller ones faster
+function gearTrain(list, t, speed = 1.4, cols = BRASS) {
+  let dir = 1, r0 = list[0][2];
+  for (const [x, y, r] of list) { bgear(x, y, r, Math.max(7, Math.round(r * 1.1)), dir * t * speed * r0 / r + (dir < 0 ? .2 : 0), cols); dir = -dir; }
+}
+// a piston: a cylinder with a rod that slides in and out
+function piston(x, y, a, len, t, ph = 0) {
+  const e = (Math.sin(t * 7 + ph) * .5 + .5) * len * .45;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+  ctx.fillStyle = lg(0, -3, 0, 3, IRON); rr(0, -3.2, len * .55, 6.4, 2); ctx.fill(); ctx.strokeStyle = '#1e150c'; ctx.lineWidth = .8; ctx.stroke();
+  ctx.fillStyle = '#c9c2b4'; ctx.fillRect(len * .5, -1.3, len * .3 + e, 2.6);
+  ctx.fillStyle = lg(0, -3, 0, 3, BRASS); rr(len * .78 + e, -3, 6, 6, 1.5); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+// a little pressure gauge with a twitching needle
+function gaugeDial(x, y, r, t, ph = 0) {
+  ctx.fillStyle = lg(x - r, y - r, x + r, y + r, BRASS); ctx.beginPath(); ctx.arc(x, y, r + 1.5, 0, 7); ctx.fill();
+  ctx.fillStyle = '#efe6d0'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#2a1e12'; ctx.lineWidth = .6; ctx.beginPath(); for (let i = 0; i < 7; i++) { const a = 2.4 + i * .75; ctx.moveTo(x + Math.cos(a) * r * .7, y + Math.sin(a) * r * .7); ctx.lineTo(x + Math.cos(a) * r * .92, y + Math.sin(a) * r * .92); } ctx.stroke();
+  const a = 2.4 + 4.5 * (.55 + .3 * Math.sin(t * 1.7 + ph) + .06 * Math.sin(t * 23 + ph));
+  ctx.strokeStyle = '#b0301e'; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * r * .85, y + Math.sin(a) * r * .85); ctx.stroke();
+  ctx.fillStyle = '#2a1e12'; ctx.beginPath(); ctx.arc(x, y, 1, 0, 7); ctx.fill();
+}
+// a chain running between two sprockets
+function chain(x1, y1, x2, y2, t) {
+  ctx.strokeStyle = '#2a2622'; ctx.lineWidth = 2.6; ctx.setLineDash([2.2, 1.6]); ctx.lineDashOffset = -t * 30;
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0;
+  bgear(x1, y1, 4, 8, t * 6, IRON); bgear(x2, y2, 4, 8, t * 6, IRON);
+}
+// a turning valve wheel
+function valve(x, y, r, t) { ctx.strokeStyle = '#7a1d12'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); for (let a = t * 2; a < t * 2 + 6.28; a += 1.57) { ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } ctx.stroke(); }
+// lights that run round in a chase
+function chase(pts, t, col = '#ffd27a') { pts.forEach(([x, y], i) => { const on = Math.floor(t * 8) % pts.length === i; ctx.fillStyle = on ? col : '#3a2a1a'; ctx.beginPath(); ctx.arc(x, y, on ? 2.2 : 1.5, 0, 7); ctx.fill(); if (on) { ctx.fillStyle = 'rgba(255,210,120,.35)'; ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fill(); } }); }
+// a flicker of exhaust flame
+function flame(x, y, a, s = 1) { ctx.save(); ctx.translate(x, y); ctx.rotate(a); const l = (8 + Math.random() * 6) * s; ctx.fillStyle = 'rgba(255,140,40,.8)'; ctx.beginPath(); ctx.moveTo(-3 * s, 0); ctx.lineTo(0, l); ctx.lineTo(3 * s, 0); ctx.fill(); ctx.fillStyle = 'rgba(255,230,160,.9)'; ctx.beginPath(); ctx.moveTo(-1.4 * s, 0); ctx.lineTo(0, l * .55); ctx.lineTo(1.4 * s, 0); ctx.fill(); ctx.restore(); }
+
+// the fine moving parts, one set per machine (drawn on top of its body); vents puff steam
+const BOSS_EXTRA = [
+  { vents: [[-14, -46], [14, -46]], draw(B) { const { x, y, t } = B; // beetle: gear trains beside the big back gear, leg pistons, feelers with gauges
+      gearTrain([[x - 22, y + 18, 8], [x - 30, y + 6, 5], [x - 33, y - 4, 4]], t); gearTrain([[x + 22, y + 18, 8], [x + 30, y + 6, 5], [x + 33, y - 4, 4]], -t);
+      for (const s of [-1, 1]) for (let l = 0; l < 3; l++) piston(x + s * 26, y - 16 + l * 18, s > 0 ? 0 : Math.PI, 18, t, l + (s > 0 ? 1 : 0));
+      for (const s of [-1, 1]) { ctx.strokeStyle = '#3a2a16'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x + s * 6, y + 54); ctx.quadraticCurveTo(x + s * 20, y + 80, x + s * 26 + Math.sin(t * 3) * 3, y + 86); ctx.stroke(); gaugeDial(x + s * 26 + Math.sin(t * 3) * 3, y + 88, 3.6, t, s); }
+      chase([[x - 18, y - 36], [x - 8, y - 40], [x + 8, y - 40], [x + 18, y - 36]], t); } },
+  { vents: [[0, -44], [-30, -30], [30, -30]], draw(B) { const { x, y, t } = B; // jellyfish: gears orbiting the dome, valve wheels on every tentacle, gauges
+      for (let j = 0; j < 6; j++) { const a = t * .6 + j * 1.047; bgear(x + Math.cos(a) * 44, y + Math.sin(a) * 44, 6, 8, -t * 4, IRON); }
+      for (let j = 0; j < 6; j++) { const a = (j / 5 - .5) * 2.2 + Math.PI / 2; valve(x + Math.cos(a) * 40, y + Math.sin(a) * 40, 3.6, t + j); }
+      gaugeDial(x - 14, y - 22, 4.5, t, 1); gaugeDial(x + 14, y - 22, 4.5, t, 2); gearTrain([[x, y - 30, 5], [x + 8, y - 34, 3.5], [x - 8, y - 34, 3.5]], t * 2); } },
+  { vents: [[0, 50]], draw(B) { const { x, y, t } = B; // dragonfly queen: a gear in every body segment, wing-hinge pistons, tail rotor
+      for (let s = 0; s < 6; s++) bgear(x + Math.sin(t * 2 + s * .5) * s * .6, y + 8 + s * 9, 3.6, 7, t * (s % 2 ? 5 : -5), COPPER);
+      for (const s of [-1, 1]) { piston(x + s * 8, y - 22, s > 0 ? -.3 : Math.PI + .3, 16, t * 4, s); piston(x + s * 8, y - 4, s > 0 ? .3 : Math.PI - .3, 14, t * 4, s + 2); }
+      propBlur(x, y + 62, 8, t * 40); gaugeDial(x, y - 22, 3.8, t); chase([[x - 4, y - 46], [x + 4, y - 46]], t, '#ff7a4a'); } },
+  { vents: [[-20, -20], [20, 20]], draw(B) { const { x, y, t } = B, r = B.rot || 0; // cog fortress: gear trains from the core out to the rim, chains between guns, recoil pistons
+      for (let j = 0; j < 4; j++) { const a = r + j * 1.5708 + .785; gearTrain([[x + Math.cos(a) * 24, y + Math.sin(a) * 24, 7], [x + Math.cos(a) * 36, y + Math.sin(a) * 36, 5]], t * 2, 1.4, IRON); }
+      for (let j = 0; j < 4; j++) { const a1 = r + j * 1.5708, a2 = a1 + 1.5708; chain(x + Math.cos(a1) * 44, y + Math.sin(a1) * 44, x + Math.cos(a2) * 44, y + Math.sin(a2) * 44, t); }
+      for (let j = 0; j < 4; j++) { const a = r + j * 1.5708; gaugeDial(x + Math.cos(a + .4) * 30, y + Math.sin(a + .4) * 30, 3.5, t, j); }
+      chase(Array.from({ length: 12 }, (_, j) => [x + Math.cos(j * .5236 - r) * 62, y + Math.sin(j * .5236 - r) * 62]), t); } },
+  { vents: [[-18, -30], [18, -30], [0, -40]], draw(B) { const { x, y, t } = B; // boiler kraken: pistons driving every arm, a gear ring round the boiler, valves
+      for (let j = 0; j < 8; j++) { const a = j / 8 * 6.283 + .2; piston(x + Math.cos(a) * 26, y + Math.sin(a) * 26, a, 18, t, j); }
+      for (let j = 0; j < 10; j++) { const a = -t * .8 + j * .628; bgear(x + Math.cos(a) * 46, y + Math.sin(a) * 46, 4, 7, t * 5, BRASS); }
+      valve(x - 16, y - 18, 4.5, t); valve(x + 16, y - 18, 4.5, -t); gaugeDial(x, y - 20, 5, t); } },
+  { vents: [[-52, -48], [52, -48]], draw(B) { const { x, y, t } = B; // twin carrier: a chain conveyor across the bridge, side propellers, gear trains, running lights
+      chain(x - 36, y - 6, x + 36, y - 6, t); chain(x + 36, y + 6, x - 36, y + 6, t);
+      for (const s of [-1, 1]) { propBlur(x + s * 82, y - 10, 9, t * 34 * s); propBlur(x + s * 82, y + 22, 9, -t * 34 * s); ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + s * 74, y - 10); ctx.lineTo(x + s * 82, y - 10); ctx.moveTo(x + s * 74, y + 22); ctx.lineTo(x + s * 82, y + 22); ctx.stroke();
+        gearTrain([[x + s * 52, y + 26, 6], [x + s * 52 + s * 9, y + 32, 4]], t * s); chase([[x + s * 52, y - 44], [x + s * 52 - 8, y - 30], [x + s * 52 + 8, y - 30]], t + s); } } },
+  { vents: [[-30, -30], [30, -30]], draw(B) { const { x, y, t } = B; // iron owl: a gear train in the open chest, wing-hinge gears, iris shutters, feather pistons
+      ctx.fillStyle = '#1e1810'; ctx.beginPath(); ctx.ellipse(x, y + 22, 13, 15, 0, 0, 7); ctx.fill();
+      gearTrain([[x, y + 22, 8], [x - 9, y + 30, 5], [x + 9, y + 30, 5], [x, y + 11, 4]], t * 1.5);
+      for (const s of [-1, 1]) { bgear(x + s * 24, y - 8, 7, 10, t * 3 * s, BRASS); piston(x + s * 30, y + 4, s > 0 ? .5 : Math.PI - .5, 22, t, s); }
+      for (const s of [-1, 1]) { const ex = x + s * 12, ey = y - 6; ctx.strokeStyle = 'rgba(30,20,10,.85)'; ctx.lineWidth = 1.2; for (let k = 0; k < 6; k++) { const a = k * 1.047 + t * (B.beam > 0 ? 6 : 1); ctx.beginPath(); ctx.moveTo(ex + Math.cos(a) * 8, ey + Math.sin(a) * 8); ctx.lineTo(ex + Math.cos(a + 1.6) * 3.5, ey + Math.sin(a + 1.6) * 3.5); ctx.stroke(); } } } },
+  { vents: [], draw(B) { const t = B.t; // sky express: driving rods on the locomotive, turning gears and glowing coal in the wagons
+      const c = B.cars || []; if (!c[0]) return;
+      for (let j = 0; j < c.length; j++) { const [px, py] = c[j]; if (j === 0) { for (const s of [-1, 1]) { const a = t * 9; ctx.strokeStyle = '#c9c2b4'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(px + s * 16, py - 8 + Math.cos(a) * 4); ctx.lineTo(px + s * 16, py + 10 + Math.cos(a) * 4); ctx.stroke(); bgear(px + s * 17, py - 10, 4, 8, a * s, IRON); bgear(px + s * 17, py + 12, 4, 8, a * s, IRON); } }
+        else { bgear(px, py, 5, 8, t * 4 * (j % 2 ? 1 : -1), BRASS); if (j === 1) { ctx.fillStyle = `rgba(255,${120 + Math.random() * 60 | 0},40,.8)`; for (let q = 0; q < 4; q++) { ctx.beginPath(); ctx.arc(px - 6 + q * 4, py + 10, 1.4, 0, 7); ctx.fill(); } } } }
+      const [hx, hy] = c[0]; if (Math.random() < .6) fx.push({ k: 'steam', x: hx + rand(-3, 3), y: hy - 4, vx: rand(-10, 10), vy: rand(30, 50), r: 2.5, life: .9, max: .9, rise: true }); } },
+  { vents: [[-80, -60], [-40, -66], [0, -70], [40, -66], [80, -60]], draw(B) { const { x, y, t } = B; // thunder organ: keys going up and down, a pumping bellows, gear trains, valve wheels
+      for (let k = 0; k < 16; k++) { const down = Math.sin(t * 9 + k * 1.7) > .6; ctx.fillStyle = k % 3 === 1 ? '#22160e' : '#efe6d0'; ctx.fillRect(x - 64 + k * 8, y + 22 + (down ? 1.5 : 0), 6, 9 - (down ? 1.5 : 0)); }
+      const bl = 1 + .25 * Math.sin(t * 4); ctx.fillStyle = '#6e4a32'; ctx.save(); ctx.translate(x, y + 42); ctx.scale(1, bl); for (let q = 0; q < 4; q++) { ctx.fillStyle = q % 2 ? '#5a3a26' : '#7a5236'; ctx.fillRect(-18, q * 3, 36, 3); } ctx.restore();
+      gearTrain([[x - 86, y + 22, 7], [x - 92, y + 10, 4.5]], t); gearTrain([[x + 86, y + 22, 7], [x + 92, y + 10, 4.5]], -t);
+      for (let j = 0; j < 9; j += 2) valve(x - 80 + j * 20, y - 2, 3.4, t + j); gaugeDial(x - 30, y + 10, 4.2, t, 1); gaugeDial(x + 30, y + 10, 4.2, t, 2); } },
+  { vents: [[-30, -48], [30, -48]], draw(B) { const { x, y, t } = B; // frost crusher: running treads, a turning radar dish, gear train, blinking rocket racks
+      for (const s of [-1, 1]) { ctx.fillStyle = '#2e3438'; rr(x + s * 50 - (s > 0 ? 0 : 10), y - 44, 10, 60, 3); ctx.fill(); ctx.strokeStyle = '#8a969c'; ctx.lineWidth = 1; ctx.setLineDash([2, 3]); ctx.lineDashOffset = -t * 40; ctx.beginPath(); ctx.moveTo(x + s * 55, y - 42); ctx.lineTo(x + s * 55, y + 14); ctx.stroke(); ctx.setLineDash([]); }
+      ctx.save(); ctx.translate(x, y - 34); ctx.rotate(t * 2); ctx.fillStyle = '#c8d2d6'; ctx.beginPath(); ctx.ellipse(0, 0, 10, 4, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#2e3438'; ctx.stroke(); ctx.fillStyle = '#c0301e'; ctx.fillRect(8, -1, 3, 2); ctx.restore();
+      gearTrain([[x - 16, y + 4, 6], [x - 25, y + 8, 4]], t * 2, 1.4, IRON); gearTrain([[x + 16, y + 4, 6], [x + 25, y + 8, 4]], -t * 2, 1.4, IRON);
+      for (const s of [-1, 1]) chase([[x + s * 36, y - 30], [x + s * 40, y - 30], [x + s * 44, y - 30]], t + s, '#ff5a3a');
+      for (const s of [-1, 1]) flame(x + s * 24, y - 50, Math.PI, .8); } },
+  { vents: [], draw(B) { const t = B.t, sg = B.segs || []; if (!sg[0]) return; // clockwork dragon: piston ribs on every segment, a spinning jaw gear, smoking nostrils
+      for (let j = 1; j < sg.length; j++) { const [px, py, a] = sg[j]; ctx.save(); ctx.translate(px, py); ctx.rotate(a || 0); for (const s of [-1, 1]) piston(s * 6, 0, s > 0 ? 0 : Math.PI, 12, t * 1.3, j * .7 + s); ctx.restore(); }
+      const [hx, hy, ha] = sg[0]; ctx.save(); ctx.translate(hx, hy); ctx.rotate(ha || 0); bgear(0, 20, 5, 9, t * 8, IRON); for (const s of [-1, 1]) gaugeDial(s * 11, -6, 3, t, s); ctx.restore();
+      if (Math.random() < .5) fx.push({ k: 'smoke', x: hx + rand(-4, 4), y: hy + 24, vx: rand(-10, 10), vy: rand(20, 40), r: 2.5, life: .7, max: .7, dark: true });
+      if (B.breath > 0) flame(hx, hy + 26, Math.atan2(P.y - hy, P.x - hx) - Math.PI / 2, 1.6); } },
+  { vents: [[-60, -60], [60, -60], [-75, 10], [75, 10]], draw(B) { const { x, y, t } = B, r = B.rot || 0; // great engine: counter-turning gear rings, pistons round the core, chains, chasing lights, gauges
+      for (let j = 0; j < 8; j++) { const a = -r * 2 + j * .785 + .39; piston(x + Math.cos(a) * 32, y + Math.sin(a) * 32, a, 20, t, j); }
+      for (let j = 0; j < 6; j++) { const a = r + j * 1.047 + .52; gearTrain([[x + Math.cos(a) * 60, y + Math.sin(a) * 60, 6], [x + Math.cos(a) * 68, y + Math.sin(a) * 68, 4]], t * 2, 1.4, IRON); }
+      for (let j = 0; j < 6; j++) { const a1 = r + j * 1.047, a2 = a1 + 1.047; chain(x + Math.cos(a1) * 76, y + Math.sin(a1) * 76, x + Math.cos(a2) * 76, y + Math.sin(a2) * 76, t); }
+      chase(Array.from({ length: 16 }, (_, j) => [x + Math.cos(j * .3927 + r * 2) * 46, y + Math.sin(j * .3927 + r * 2) * 46]), t, B.hp / B.max < .3 ? '#ff5a3a' : '#ffd27a');
+      for (let j = 0; j < 3; j++) gaugeDial(x + Math.cos(j * 2.09 - 1.57) * 22, y + Math.sin(j * 2.09 - 1.57) * 22, 4, t, j); } },
+];
+
 function spawnBoss() {
-  const i = LV.boss, D = BOSSES[i], max = Math.round((70 + 26 * i) * D.hp * (LV.hard ? 1.3 : 1));
+  const i = LV.boss, D = BOSSES[i], max = Math.round((170 + 48 * i) * (1 + (D.hp - 1) * .6) * (LV.hard ? 1.3 : 1));
   boss = { i, D, x: 180, y: -130, ty: SAFE + (D.ty || 160), t: 0, hp: max, max, flash: 0, cd: {}, dying: 0, entered: false, aid: 0 };
   if (i === 7 || i === 10) boss.trail = Array.from({ length: 230 }, (_, j) => [180, -130 - j * 1.7]);
   bossBanner = 3.2; bossBannerName = BOSS_NAMES[LG === 'de' ? 'de' : 'en'][i] || ''; sfx('crash');
@@ -1639,13 +1744,15 @@ function updateBoss(dt) {
   }
   if (!B.entered || state !== 'play') return;
   // attacks, faster and tougher with every month (and when badly hurt)
-  const rage = 1 + B.i * .045 + (1 - B.hp / B.max) * .35;
+  const rage = 1.6 + B.i * .06 + (1 - B.hp / B.max) * .6;
   const ev = (key, every) => { const cd = B.cd; if (cd[key] === undefined) cd[key] = every * (.4 + Math.random() * .6); cd[key] -= dt * rage; if (cd[key] <= 0) { cd[key] += every; return true; } return false; };
   B.D.attack(B, ev);
+  // on top of its own attacks every machine fires quick aimed bursts of three
+  if (ev('burst3', Math.max(1.4, 3 - B.i * .12))) for (let q = 0; q < 3; q++) setTimeout(() => { if (boss === B && !B.dying && state === 'play') fan(B.x, B.y + 30, 1, 0, 175); }, q * 110);
   // shots from Birdy
   for (const b of pb) { if (b.dead) continue; for (const h of hits) if (Math.hypot(b.x - h[0], b.y - h[1]) < h[2]) { b.dead = true; B.hp -= b.dmg || 1; B.flash = .06; fx.push({ k: 'spark', x: b.x, y: b.y, vx: rand(-50, 50), vy: rand(-70, 0), life: .22, max: .22 }); sfx('hit'); break; } }
   // ramming the machine hurts
-  if (P.inv <= 0) for (const h of hits) if (Math.hypot(P.x - h[0], P.y - h[1]) < h[2] + 8) { hurt(30 * LV.dmgx); P.y = Math.min(H - 40, P.y + 24); break; }
+  if (P.inv <= 0) for (const h of hits) if (Math.hypot(P.x - h[0], P.y - h[1]) < h[2] + 8) { hurt(42 * LV.dmgx); P.y = Math.min(H - 40, P.y + 30); break; }
   // the more it's hurt the more it smokes: grey wisps, then thick black smoke, sparks and small fires
   const f = B.hp / B.max, dmg = 1 - f;
   for (const [ox, oy] of B.D.smoke) {
@@ -1655,6 +1762,7 @@ function updateBoss(dt) {
     if (f < .45 && Math.random() < dt * (1 - f) * 10) fx.push({ k: 'spark', x: px + rand(-6, 6), y: py + rand(-6, 6), vx: rand(-60, 60), vy: rand(-60, 30), life: .3, max: .3 });
     if (f < .25 && Math.random() < dt * 6) fx.push({ k: 'flash', x: px + rand(-6, 6), y: py + rand(-6, 6), r: rand(4, 8), life: .15, max: .15 });
   }
+  for (const [vx, vy] of BOSS_EXTRA[B.i].vents) if (Math.random() < dt * 2.2) fx.push({ k: 'steam', x: B.x + vx, y: B.y + vy, vx: rand(-8, 8), vy: rand(-30, -10), r: rand(2, 3.5), life: 1, max: 1, rise: true });
   // the long fight needs supplies: a fuel can and now and then a shield kit drift down
   B.aid += dt; if (B.aid > 13) { B.aid = 0; const sh = Math.random() < .45; items.push({ k: sh ? 'shield' : 'can', x: rand(50, 310), wy: dist + BASE() + 30, bob: 0 }); }
   if (B.hp <= 0) { B.hp = 0; B.dying = .001; sfx('crash'); shake = 8; for (const b of eb) b.dead = true; }
@@ -1669,6 +1777,7 @@ function drawBoss() {
   // shadow on the ground
   ctx.save(); ctx.globalAlpha *= .22; ctx.fillStyle = '#0f0d0a'; const hs = B.D.hits(B); for (const h of hs) { ctx.beginPath(); ctx.arc(h[0] + 30, h[1] + 40, h[2] * .9, 0, 7); ctx.fill(); } ctx.restore();
   B.D.draw(B);
+  BOSS_EXTRA[B.i].draw(B);
   if (B.flash > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,240,210,.35)'; for (const h of hs) { ctx.beginPath(); ctx.arc(h[0], h[1], h[2], 0, 7); ctx.fill(); } ctx.globalCompositeOperation = 'source-over'; }
   ctx.restore();
 }
@@ -1742,11 +1851,17 @@ function update(dt) {
     if (LV.n === 1 && hintT >= 0) hintT += dt;
   } else if (state === 'victory') {
     // a loop: up, over onto its back, down and round again – then full throttle off the top of the screen
-    P.vT += dt; P.bank *= .9;
-    const lt = 1.9, a = Math.min(1, P.vT / lt) * 6.283;
-    if (P.vT < lt) P.y = P.vy0 - Math.sin(a) * 70 + (1 - Math.cos(a)) * 8;
-    else P.y -= (160 + (P.vT - lt) * 520) * dt;
-    if (P.y < -80) finish();
+    // climb (0–.55 s), a big loop (to 2.35 s), a barrel roll (to 3.1 s), then afterburner off the top
+    P.vT += dt; P.bank *= .9; const v = P.vT, T1 = .55, T2 = 2.35, T3 = 3.1;
+    P.x += (180 - P.x) * Math.min(1, dt * 1.5);
+    if (v < T1) { P.y -= 70 * dt; P.vyL = P.y; }
+    else if (v < T2) { const a = (v - T1) / (T2 - T1) * 6.283; P.y = P.vyL - Math.sin(a) * 105 + (1 - Math.cos(a)) * 6; if (!P.topFx && a > 3) { P.topFx = 1; for (let q = 0; q < 26; q++) { const r = Math.random() * 6.28, sp = rand(40, 140); fx.push({ k: q % 3 ? 'spark' : 'cog', x: P.x, y: P.y, vx: Math.cos(r) * sp, vy: Math.sin(r) * sp, rot: r, vr: rand(-10, 10), r: rand(2, 3.4), life: rand(.5, .9), max: .9 }); } } }
+    else if (v < T3) P.y -= (90 + (v - T2) * 160) * dt;
+    else { P.y -= (240 + (v - T3) * 900) * dt; if (Math.random() < .8) fx.push({ k: 'smoke', x: P.x + rand(-3, 3), y: P.y + 18, vx: rand(-10, 10), vy: rand(60, 120), r: rand(2.5, 4), life: .8, max: .8 }); }
+    if (engine) engine.o.frequency.value = 58 + Math.min(1, v / T3) * 30 + (v > T3 ? 25 : 0);
+    // wing-tip contrails
+    const sx = P.vsx || 1; (P.ct = P.ct || []).unshift([P.x - 20 * sx * (P.vsc || 1), P.y + 2, P.x + 20 * sx * (P.vsc || 1), P.y + 2]); if (P.ct.length > 40) P.ct.pop();
+    if (P.y < -90) finish();
   } else if (state === 'outro') {
     endT += dt;
     P.bank *= .9;
@@ -1977,10 +2092,24 @@ function drawPlayer() {
   if (P.glow > 0) { ctx.strokeStyle = `rgba(240,232,210,${P.glow * 1.4})`; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(P.x, P.y, 26 - P.glow * 10, 0, 7); ctx.stroke(); }
   const blink = P.inv > 0 && state === 'play' && Math.floor(P.inv * 16) % 2 === 0;
   if (state === 'victory') {
-    const a = Math.min(1, P.vT / 1.9) * 6.283, lift = .45 * (1 - Math.cos(a)) / 2, flip = Math.cos(a);
-    ctx.save(); ctx.translate(P.x, P.y); ctx.scale(1 + lift, (1 + lift) * (Math.abs(flip) < .08 ? .08 * Math.sign(flip || 1) : flip));
-    drawPlane(0, 0, { sc: 1, bank: 0, ang: 0, propOn: true, prop: P.prop, pilot: true, scarf: time * 9 });
-    ctx.restore();
+    const v = P.vT, T1 = .55, T2 = 2.35, T3 = 3.1;
+    // contrails behind the wing tips
+    const ct = P.ct || []; ctx.lineCap = 'round';
+    for (let i = 1; i < ct.length; i++) { ctx.strokeStyle = `rgba(250,250,248,${.55 * (1 - i / ct.length)})`; ctx.lineWidth = 2.2 * (1 - i / ct.length) + .5; ctx.beginPath(); ctx.moveTo(ct[i - 1][0], ct[i - 1][1]); ctx.lineTo(ct[i][0], ct[i][1]); ctx.moveTo(ct[i - 1][2], ct[i - 1][3]); ctx.lineTo(ct[i][2], ct[i][3]); ctx.stroke(); }
+    // pitch (the plane turns onto its back over the top of the loop), roll, and how big it looks (closer = bigger)
+    let pitch = 1, roll = 1, s = 1 + Math.min(1, v / T1) * .25;
+    if (v >= T1 && v < T2) { const a = (v - T1) / (T2 - T1) * 6.283; pitch = Math.cos(a); s = 1.25 + .45 * (1 - Math.cos(a)) / 2; }
+    else if (v >= T2 && v < T3) { roll = Math.cos((v - T2) / (T3 - T2) * 6.283); s = 1.25; }
+    else if (v >= T3) s = 1.25 + (v - T3) * .3;
+    P.vsx = roll; P.vsc = s;
+    const py = Math.abs(pitch) < .1 ? .1 * Math.sign(pitch || 1) : pitch, rx = Math.abs(roll) < .1 ? .1 * Math.sign(roll || 1) : roll;
+    ctx.save(); ctx.translate(P.x, P.y); ctx.scale(s * rx, s * py);
+    if (pitch < 0 || roll < 0) ctx.filter = 'brightness(.62) saturate(.8)';   // seeing the underside
+    drawPlane(0, 0, { sc: 1, bank: 0, ang: 0, propOn: true, prop: P.prop, pilot: pitch > 0 && roll > 0, scarf: time * 9 });
+    ctx.filter = 'none'; ctx.restore();
+    if (v > T3) flame(P.x, P.y + 20 * s, 0, 1.2);   // afterburner
+    // the victory plate
+    if (v > .3) { const al = Math.min(1, (v - .3) * 3); ctx.save(); ctx.globalAlpha = al; plate(70, H * .3, 220, 50); crt(78, H * .3 + 8, 204, 34); crtText(LG === 'de' ? 'GESCHAFFT!' : 'VICTORY!', 180, H * .3 + 25, 26, 'center'); ctx.restore(); }
   } else if (!blink) drawPlane(P.x, P.y, { sc, bank: P.bank, ang: (P.spin || 0) + (state === 'play' && P.lf ? (Math.sin(time * 11) * .1 + Math.sin(time * 3.7) * .08) * P.lf : 0), propOn: P.propOn, prop: P.prop, pilot: !intro || introT > 1.5, scarf: time * 9, flash: P.hit > 0 ? P.hit * 3 : 0 });
   // intro: Birdy hops from the hangar into the cockpit
   if (intro && introT <= 1.5) {
