@@ -665,14 +665,14 @@ function openShop() {
   renderShop(); setTimeout(() => { $('shop').classList.add('on'); svg.style.visibility = 'hidden'; }, 650);
 }
 function closeShop() {
-  $('cmdF').hidden = true; $('shopCur').hidden = false; $('cmd').blur(); curTaps = 0;
+  $('cmdF').hidden = true; $('shopCur').hidden = false; $('cmd').blur(); curTaps = 0; $('shop').classList.remove('cli');
   $('shop').classList.remove('on'); fitShop(); svg.style.visibility = ''; svg.style.transform = '';
   setTimeout(() => { svg.classList.remove('zoom'); svg.style.transformOrigin = ''; }, 650); syncPC();
 }
 $('shopX')._act = closeShop;
 // tap the blinking cursor three times: a command line. "level <month>" unlocks the first day of that month,
 // "reset" warns and "reset yes" wipes all progress
-const openCmd = () => { $('cmdF').hidden = false; $('shopCur').hidden = true; $('cmd').value = ''; $('cmd').focus(); fitShop(); setTimeout(fitShop, 350); };
+const openCmd = () => { $('shop').classList.add('cli'); $('term').textContent = (LANGC === 'de' ? 'WERKSTATT-OS v1.9\n„HELP“ ZEIGT DIE BEFEHLE.' : 'WORKSHOP OS v1.9\nTYPE HELP FOR COMMANDS.') + '\n\n'; $('cmdF').hidden = false; $('shopCur').hidden = true; $('cmd').value = ''; $('cmd').focus(); fitShop(); setTimeout(fitShop, 350); };
 // keep the command line above the on-screen keyboard: the store shrinks to the visible part of the screen
 // and scrolls down to the prompt whenever the keyboard opens, closes or the page gets nudged
 function fitShop() {
@@ -743,11 +743,14 @@ $('cmdF').addEventListener('submit', e => {
       }
     } else out = 'DEMO ON / DEMO OFF';
     syncWall(); syncPC(); syncMedals(); layFlies(); renderShop();
-  } else if (cmd === 'help' || cmd === '?') out = 'LEVEL <MONTH>\nDEMO ON / OFF\nRESET';
+  } else if (cmd === 'exit' || cmd === 'quit' || cmd === 'logout') { $('cmd').value = ''; closeShop(); return; }
+  else if (cmd === 'clear' || cmd === 'cls') { $('term').textContent = ''; $('cmd').value = ''; return; }
+  else if (cmd === 'help' || cmd === '?') out = 'LEVEL <MONTH>\nDEMO ON / OFF\nRESET\nCLEAR\nEXIT';
   else if (!cmd) out = '';
   else out = (de ? 'UNBEKANNTER BEFEHL: ' : 'UNKNOWN COMMAND: ') + cmd.toUpperCase();
-  $('shopMsg').textContent = '> ' + raw.toUpperCase() + (out ? '\n' + out : '');
-  $('cmd').value = ''; fitShop();
+  // terminal: each command and its answer is added below the last one, the prompt stays at the bottom
+  const t = $('term'); t.textContent = (t.textContent + '> ' + raw.toUpperCase() + '\n' + (out ? out + '\n' : '')).split('\n').slice(-60).join('\n');
+  $('cmd').value = ''; fitShop(); const scr = $('shop').querySelector('.scr'); scr.scrollTop = scr.scrollHeight;
 });
 // one handler for every store button: act on pointerup (works even if the page shifts under the finger), keyboard via click
 { let lastUp = 0;
