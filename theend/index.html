@@ -366,6 +366,20 @@ body.dark #install{display:none}
   <path d="M74 538h10M74 535h10" stroke="#8a7a5a" stroke-width="1" fill="none"/>
 </g>
 
+<!-- an old grey games console on the shelf under the computer: tap it and Birdy's gone – play Tetris in the window -->
+<g id="nesBox" class="lit" style="cursor:pointer" stroke="#22180f" stroke-width="1.2" stroke-linejoin="round" transform="translate(0 -26)">
+  <rect x="12" y="598" width="74" height="28" fill="transparent" stroke="none"/>
+  <ellipse cx="48" cy="623" rx="30" ry="1.6" fill="#000" opacity=".3" stroke="none"/>
+  <rect x="20" y="604" width="56" height="18" rx="1.6" fill="#cfccc6"/>
+  <rect x="20" y="604" width="56" height="7" rx="1.6" fill="#bab6b0"/>
+  <path d="M24 606.5h48M24 608.5h48" stroke="#8f8b85" stroke-width=".6"/>
+  <rect x="23" y="612.5" width="22" height="3.2" fill="#8f8b85" stroke-width=".8"/>
+  <rect x="49" y="612.8" width="5" height="2.6" fill="#e8e5df" stroke-width=".6"/><rect x="56" y="612.8" width="5" height="2.6" fill="#e8e5df" stroke-width=".6"/>
+  <circle id="nesLed" cx="67" cy="614" r="1.1" fill="#4a1a12" stroke="none"/>
+  <rect x="20" y="617" width="56" height="5" fill="#45423f"/>
+  <rect x="55" y="618" width="4.6" height="2.8" fill="#191817" stroke-width=".5"/><rect x="63" y="618" width="4.6" height="2.8" fill="#191817" stroke-width=".5"/>
+</g>
+
 <!-- the computer's screen: off until the blinds go up, glows on in the dark until it shuts down -->
 <g id="pcScreen" pointer-events="none" opacity="0">
   <rect x="15" y="490" width="56" height="44" rx="7" fill="#06140a" stroke="#22180f" stroke-width="2"/>
@@ -491,6 +505,10 @@ body.dark #install{display:none}
   <path id="hand" d="M0 0l9 -7M0 0l9 7" stroke-width="3.5" stroke-linecap="round" fill="none"/>
 </g>
 <g id="boom" pointer-events="none"></g>
+<!-- the controller cable: runs from the console across the floor towards you while you play -->
+<path id="nesCable" d="M57.3 594.5C58 606 64 612 62 624S40 650 48 668S104 692 98 726S150 792 132 862" fill="none" stroke="#151413" stroke-width="2.4" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" pointer-events="none"/>
+<!-- where the console's Tetris plays: inside the big window -->
+<rect id="tetWin" x="72" y="24" width="256" height="512" fill="none" pointer-events="none"/>
 <g id="owlPos"><g id="owl">
   <g id="lower" class="lit">
     <g id="legs" stroke="#24170E" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
@@ -612,6 +630,7 @@ body.dark #install{display:none}
 </div></div>
 <div id="shop" role="dialog" aria-label="Store"><div class="scr"><h2 id="shopTitle">WORKSHOP STORE</h2><p class="bal" id="shopBal"></p><div id="shopList"></div><p class="msg" id="shopMsg"></p><button id="shopX" type="button">[ EXIT ]</button> <span class="blink" id="shopCur" role="button" tabindex="0" aria-label="Command line">█</span></div></div>
 <a id="plate" href="fly/"><b>THE END</b></a>
-<script src="owl.js?v=20261211-0000"></script>
+<script src="tetris/tetris.js?v=20261211-0010"></script>
+<script src="owl.js?v=20261211-0010"></script>
 </body>
 </html>

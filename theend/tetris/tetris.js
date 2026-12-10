@@ -1,4 +1,6 @@
 // Tetris on Birdy's computer: type "tetris" on the command line. Green phosphor, like the rest of the screen.
+// The same game also runs on the old console under the computer: open(de, { win: true, rect, onEnd }) plays it
+// over the workshop window – translucent pieces, no frame, no numbers, and it only ends when you lose.
 // Touch: tap anywhere = turn, hold and push a thumb like a stick = move / drop faster, flick down = drop. Keys: arrows, space, P, Esc.
 (() => {
 'use strict';
@@ -14,10 +16,14 @@ const L = () => de
   ? { lines: 'REIHEN', level: 'STUFE', next: 'NÄCHSTER', hi: 'REKORD', over: 'GAME OVER', again: 'TIPPEN = NOCHMAL', paused: 'PAUSE', exit: 'ENDE' }
   : { lines: 'LINES', level: 'LEVEL', next: 'NEXT', hi: 'BEST', over: 'GAME OVER', again: 'TAP = PLAY AGAIN', paused: 'PAUSED', exit: 'EXIT' };
 
-let joy, knob, stick = null, root, cv, ctx, nx, nctx, board, cur, next, bag = [], score, lines, level, dropT, over, paused, raf, last, cell = 20, lock = 0;
+let WIN = null, BASEA = 1, endAt = 0, joy, knob, stick = null, root, cv, ctx, nx, nctx, board, cur, next, bag = [], score, lines, level, dropT, over, paused, raf, last, cell = 20, lock = 0;
 
 function build() {
   const css = `
+#tet.win{background:none;padding:0}
+#tet.win::after{display:none}
+#tet.win .stats{display:none}
+#tet.win #tetB{position:fixed}
 #tet{position:fixed;inset:0;z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:max(14px,env(safe-area-inset-top)) 12px max(14px,env(safe-area-inset-bottom));background:radial-gradient(ellipse at center,#0c2a14 0%,#06140a 70%,#020703 100%);font:20px/1.2 VT323,monospace;color:#6dff8a;text-shadow:0 0 6px rgba(109,255,138,.65);touch-action:none;-webkit-user-select:none;user-select:none}
 #tet.on{display:flex}
 #tet::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(transparent 0 2px,rgba(0,0,0,.28) 2px 4px);box-shadow:inset 0 0 90px rgba(0,0,0,.85)}
@@ -48,7 +54,7 @@ function build() {
   root.addEventListener('pointerdown', e => {
     if (e.target.closest('.x')) return;
     e.preventDefault();
-    if (over) { if (curtainDone()) restart(); return; }
+    if (over) { if (curtainDone() && !WIN) restart(); return; }
     touches.set(e.pointerId, { ox: e.clientX, oy: e.clientY, x: e.clientX, y: e.clientY, t0: performance.now(), stick: false });
   });
   root.addEventListener('pointermove', e => {
@@ -74,12 +80,20 @@ function build() {
   addEventListener('keydown', e => {
     if (!root.classList.contains('on')) return;
     const k = e.key; const m = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'rot', ArrowDown: 'soft', ' ': 'drop', x: 'rot', p: 'pause', P: 'pause' }[k];
-    if (k === 'Escape') { e.preventDefault(); close(); return; }
+    if (k === 'Escape') { e.preventDefault(); if (!WIN) close(); return; }   // on the console only losing ends the game
     if (m) { e.preventDefault(); e.stopPropagation(); act(m); }
   }, true);
   addEventListener('resize', () => root.classList.contains('on') && size());
 }
 function size() {
+  if (WIN) {
+    const r = WIN.rect(), dpr = Math.min(2, devicePixelRatio || 1);
+    cell = Math.max(8, Math.floor(Math.min(r.width / W, r.height / H)));
+    cv.width = W * cell * dpr; cv.height = H * cell * dpr; cv.style.width = W * cell + 'px'; cv.style.height = H * cell + 'px';
+    cv.style.left = Math.round(r.left + (r.width - W * cell) / 2) + 'px'; cv.style.top = Math.round(r.top + r.height - H * cell) + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return;
+  }
+  cv.style.left = cv.style.top = '';
   const vw = innerWidth, vh = innerHeight, cs = getComputedStyle(root);
   const padT = parseFloat(cs.paddingTop) || 14, thumbs = Math.max(130, vh * .17);
   cell = Math.max(12, Math.floor(Math.min((vw - 24) / W, (vh - padT - 64 - thumbs) / H)));
@@ -137,7 +151,7 @@ const curtainDone = () => curtain >= CURTAIN;
 function gameOver() { over = true; curtain = 0; anim = null; stick = null; if (joy) { joy.style.display = 'none'; knob.style.transform = ''; } const hi = store.get('theend.tetrisHi', 0); if (score > hi) store.set('theend.tetrisHi', score); draw(); }
 function restart() { board = Array.from({ length: H }, () => Array(W).fill(null)); bag = []; cur = fromBag(); next = fromBag(); score = 0; lines = 0; level = 1; dropT = 0; over = false; paused = false; lock = 0; anim = null; shake = 0; curtain = -1; draw(); }
 function block(c, x, y, s, a = 1, ghost = false) {
-  c.globalAlpha = a;
+  c.globalAlpha = a * BASEA;
   if (ghost) { c.strokeStyle = 'rgba(109,255,138,.5)'; c.setLineDash([3, 3]); c.strokeRect(x + 1.5, y + 1.5, s - 3, s - 3); c.setLineDash([]); c.globalAlpha = 1; return; }
   c.shadowColor = 'rgba(109,255,138,.8)'; c.shadowBlur = 6;
   c.fillStyle = `rgba(109,255,138,${.2 + .25 * a})`; c.fillRect(x + 1, y + 1, s - 2, s - 2);
@@ -148,7 +162,7 @@ function block(c, x, y, s, a = 1, ghost = false) {
 function draw() {
   const w = W * cell, h = H * cell;
   ctx.clearRect(0, 0, w, h);
-  ctx.strokeStyle = '#6dff8a'; ctx.lineWidth = 2; ctx.shadowColor = 'rgba(109,255,138,.8)'; ctx.shadowBlur = 8; ctx.strokeRect(1, 1, w - 2, h - 2); ctx.shadowBlur = 0;
+  ctx.strokeStyle = '#6dff8a'; ctx.lineWidth = 2; ctx.shadowColor = 'rgba(109,255,138,.8)'; ctx.shadowBlur = 8; if (!WIN) ctx.strokeRect(1, 1, w - 2, h - 2); ctx.shadowBlur = 0;
   ctx.save();
   if (shake > 0) ctx.translate((Math.random() - .5) * shake * 10, (Math.random() - .5) * shake * 10);
   const k = anim ? anim.t / anim.dur : 0;
@@ -195,14 +209,15 @@ function draw() {
     const n = Math.min(H, Math.floor(curtain / .05) + 1), bw = cell * 2;
     for (let r = 0; r < n; r++) {
       const y = (H - 1 - r) * cell, off = r % 2 ? -cell : 0;
-      ctx.fillStyle = '#06140a'; ctx.fillRect(2, y, w - 4, cell);
+      if (!WIN) { ctx.fillStyle = '#06140a'; ctx.fillRect(2, y, w - 4, cell); }
+      ctx.globalAlpha = BASEA;
       ctx.save(); ctx.beginPath(); ctx.rect(2, y, w - 4, cell); ctx.clip();
       for (let x = off; x < w; x += bw) {
         ctx.fillStyle = 'rgba(109,255,138,.22)'; ctx.fillRect(x + 1.5, y + 1.5, bw - 3, cell - 3);
         ctx.strokeStyle = '#6dff8a'; ctx.lineWidth = 1.2; ctx.shadowColor = 'rgba(109,255,138,.7)'; ctx.shadowBlur = 4; ctx.strokeRect(x + 1.5, y + 1.5, bw - 3, cell - 3); ctx.shadowBlur = 0;
         ctx.fillStyle = 'rgba(200,255,210,.35)'; ctx.fillRect(x + 4, y + 4, bw * .35, 2);
       }
-      ctx.restore();
+      ctx.restore(); ctx.globalAlpha = 1;
     }
   }
   const T = L();
@@ -210,7 +225,7 @@ function draw() {
     ctx.fillStyle = 'rgba(2,8,4,.78)'; ctx.fillRect(0, h * .36, w, h * .24);
     ctx.fillStyle = '#6dff8a'; ctx.textAlign = 'center'; ctx.shadowColor = 'rgba(109,255,138,.9)'; ctx.shadowBlur = 8;
     ctx.font = `${Math.round(cell * 1.5)}px VT323, monospace`; ctx.fillText(over ? T.over : T.paused, w / 2, h * .47);
-    if (over) { ctx.font = `${Math.round(cell * .9)}px VT323, monospace`; ctx.fillText(T.again, w / 2, h * .55); }
+    if (over && !WIN) { ctx.font = `${Math.round(cell * .9)}px VT323, monospace`; ctx.fillText(T.again, w / 2, h * .55); }
     ctx.shadowBlur = 0;
   }
   // side panel
@@ -249,19 +264,25 @@ function loop(now) {
     if (dropT >= speed) { dropT = 0; if (fits(cur.cells, cur.x, cur.y + 1)) cur.y++; else { lock += speed; if (lock > .45) settle(); } }
     draw();
   }
-  if (over && curtain >= 0 && !curtainDone()) { curtain += dt; draw(); }
+  if (over && curtain >= 0 && !curtainDone()) { curtain += dt; draw(); if (curtainDone()) endAt = now + 1600; }
+  if (WIN && over && endAt && now >= endAt) { endAt = 0; close(); return; }
   raf = requestAnimationFrame(loop);
 }
-function open(isDe) {
+function open(isDe, opts) {
   de = isDe !== false;
   if (!root) build();
+  WIN = opts && opts.win ? opts : null; BASEA = WIN ? .5 : 1; endAt = 0; root.classList.toggle('win', !!WIN);
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();   // put the phone keyboard away
   for (const el of root.querySelectorAll('[data-k]')) el.textContent = L()[el.dataset.k];
   root.querySelector('.x').setAttribute('aria-label', L().exit);
   root.classList.add('on'); size(); restart();
   last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
 }
-function close() { root.classList.remove('on'); cancelAnimationFrame(raf); if (window.onTetrisClose) window.onTetrisClose(); }
+function close() {
+  root.classList.remove('on'); cancelAnimationFrame(raf);
+  if (WIN) { const done = WIN.onEnd; WIN = null; BASEA = 1; root.classList.remove('win'); if (done) done(); return; }
+  if (window.onTetrisClose) window.onTetrisClose();
+}
 window.openTetris = open;
 window.__tetris = { get board() { return board; }, setCur(t) { cur = piece(t); }, get anim() { return anim; } };   // for tests
 })();
