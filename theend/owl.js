@@ -796,10 +796,26 @@ function tryCatchFly(p) {
 // ---------- the old games console: Birdy steps out, the cable runs to you, Tetris plays in the window ----------
 // no numbers, no way out – the only way back is to lose
 let consoleOn = false;
+// while the console plays, the computer's screen shows the next piece
+let nextKey = '', pcWas = null, labelWas = '';
+function showNext(cells) {
+  const key = cells ? JSON.stringify(cells) : '';
+  if (key === nextKey) return; nextKey = key;
+  const g = $('pcNext'); g.replaceChildren();
+  if (!cells) return;
+  const s = 6.5, mx = Math.max(...cells.map(c => c[0])) + 1, my = Math.max(...cells.map(c => c[1])) + 1, ox = 43 - mx * s / 2, oy = 518 - my * s / 2;
+  for (const [x, y] of cells) { const r = document.createElementNS(NS, 'rect'); r.setAttribute('x', ox + x * s + .5); r.setAttribute('y', oy + y * s + .5); r.setAttribute('width', s - 1); r.setAttribute('height', s - 1); r.setAttribute('fill', '#6dff8a'); r.setAttribute('fill-opacity', .35); r.setAttribute('stroke', '#6dff8a'); r.setAttribute('stroke-width', .6); g.appendChild(r); }
+}
+function pcShowsNext(on) {
+  for (const id of ['pcGears', 'pcCursor', 'pcLog']) $(id).style.display = on ? 'none' : '';
+  if (on) { labelWas = $('pcLabel').textContent; pcWas = pcScreen.getAttribute('opacity'); pcScreen.setAttribute('opacity', 1); $('pcLabel').textContent = LANGC === 'de' ? 'NÄCHSTER' : 'NEXT'; }
+  else { $('pcNext').replaceChildren(); nextKey = ''; if (pcWas !== null) pcScreen.setAttribute('opacity', pcWas); pcWas = null; $('pcLabel').textContent = labelWas; syncPC(); }
+}
 const tetPool = [];
 let tetBanner = null;
-function renderTet(cells, four) {
+function renderTet(cells, four, nextCells) {
   const g = $('tetG');
+  showNext(nextCells);
   for (let i = 0; i < cells.length; i++) {
     let r = tetPool[i];
     if (!r) { r = document.createElementNS(NS, 'rect'); r.setAttribute('width', 40); r.setAttribute('height', 40); r.setAttribute('stroke-width', 2); g.appendChild(r); tetPool.push(r); }
@@ -824,16 +840,17 @@ function playConsole() {
   for (const el of [plate, $('install')]) { el.style.transition = 'opacity .4s'; el.style.opacity = 0; el.style.pointerEvents = 'none'; }   // …and there he is: sitting in front of the window, playing
   $('nesLed').setAttribute('fill', '#ff3a22');
   cable.style.transition = 'stroke-dashoffset .9s ease-in'; cable.style.strokeDashoffset = 0;
-  // safety net: if the game is gone but the room is still waiting, bring everything back
-  const watch = setInterval(() => { const t = document.getElementById('tet'); if (consoleOn && t && !t.classList.contains('on')) { clearInterval(watch); backFromConsole(); } else if (!consoleOn) clearInterval(watch); }, 1000);
-  setTimeout(() => window.openTetris(LANGC === 'de', { win: true, cols: 8, rows: 14, render: renderTet, rect: () => $('tetWin').getBoundingClientRect(), onEnd: () => backFromConsole() }), 1000);
+  setTimeout(() => { pcShowsNext(true); window.openTetris(LANGC === 'de', { win: true, cols: 8, rows: 14, render: renderTet, rect: () => $('tetWin').getBoundingClientRect(), onEnd: () => backFromConsole() });
+    // safety net (only once the game is running): if it is gone but the room still waits, bring everything back
+    const watch = setInterval(() => { const t = document.getElementById('tet'); if (!consoleOn || consoleEnding) clearInterval(watch); else if (t && !t.classList.contains('on')) { clearInterval(watch); backFromConsole(); } }, 1000);
+  }, 1000);
 }
 let consoleEnding = false;
 function backFromConsole() {
   if (!consoleOn || consoleEnding) return; consoleEnding = true;
   const cable = $('nesCable'); renderTet([], -1);
   {
-    $('backHead').classList.remove('on');
+    $('backHead').classList.remove('on'); pcShowsNext(false);
     setTimeout(() => { for (const el of [plate, $('install')]) { el.style.opacity = ''; el.style.pointerEvents = ''; } }, 600);
     cable.style.transition = 'stroke-dashoffset .7s ease-out'; cable.style.strokeDashoffset = 100;
     $('nesLed').setAttribute('fill', '#4a1a12');

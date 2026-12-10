@@ -174,7 +174,7 @@ function drawWin() {
   }
   if (!over && !anim) for (const [cx, cy] of cur.cells) if (cy + cur.y >= 0) out.push([cx + cur.x, cy + cur.y, 0, 0]);
   if (over && curtain >= 0) { const n = Math.min(H, Math.floor(curtain / .05) + 1); for (let r = 0; r < n; r++) for (let x = 0; x < W; x++) out.push([x, H - 1 - r, 0, 1]); }
-  WIN.render(out, anim && anim.four ? k : -1);
+  WIN.render(out, anim && anim.four ? k : -1, over ? null : SHAPES[next.t]);   // and the next piece, for the computer's screen
 }
 function draw() {
   if (WIN && typeof WIN.render === 'function') return drawWin();   // (an older room page without it: draw on the canvas)
