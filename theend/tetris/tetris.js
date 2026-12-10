@@ -220,7 +220,7 @@ function draw() {
     }
   }
   const T = L();
-  if ((over && curtainDone()) || paused) {
+  if ((over && curtainDone() && !WIN) || paused) {   // on the console: just the wall of bricks, no text
     ctx.fillStyle = 'rgba(2,8,4,.78)'; ctx.fillRect(0, h * .36, w, h * .24);
     ctx.fillStyle = '#6dff8a'; ctx.textAlign = 'center'; ctx.shadowColor = 'rgba(109,255,138,.9)'; ctx.shadowBlur = 8;
     ctx.font = `${Math.round(cell * (WIN ? 1.05 : 1.5))}px VT323, monospace`; ctx.fillText(over ? T.over : T.paused, w / 2, h * .47);
@@ -263,7 +263,7 @@ function loop(now) {
     if (dropT >= speed) { dropT = 0; if (fits(cur.cells, cur.x, cur.y + 1)) cur.y++; else { lock += speed; if (lock > .45) settle(); } }
     draw();
   }
-  if (over && curtain >= 0 && !curtainDone()) { curtain += dt; draw(); if (curtainDone()) endAt = now + 1600; }
+  if (over && curtain >= 0 && !curtainDone()) { curtain += dt; draw(); if (curtainDone()) endAt = now + (WIN ? 500 : 1600); }
   if (WIN && over && endAt && now >= endAt) { endAt = 0; close(); return; }
   raf = requestAnimationFrame(loop);
 }
