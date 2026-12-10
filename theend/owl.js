@@ -672,7 +672,7 @@ function closeShop() {
 $('shopX')._act = closeShop;
 // tap the blinking cursor three times: a command line. "level <month>" unlocks the first day of that month,
 // "reset" warns and "reset yes" wipes all progress
-const openCmd = () => { $('shop').classList.add('cli'); $('term').textContent = (LANGC === 'de' ? 'WERKSTATT-OS v1.9\n„HELP“ ZEIGT DIE BEFEHLE.' : 'WORKSHOP OS v1.9\nTYPE HELP FOR COMMANDS.') + '\n\n'; $('cmdF').hidden = false; $('shopCur').hidden = true; $('cmd').value = ''; $('cmd').focus(); fitShop(); setTimeout(fitShop, 350); };
+const openCmd = () => { $('shop').classList.add('cli'); $('term').textContent = (LANGC === 'de' ? 'WERKSTATT-OS v1.9' : 'WORKSHOP OS v1.9') + '\n\n'; $('cmdF').hidden = false; $('shopCur').hidden = true; $('cmd').value = ''; $('cmd').focus(); fitShop(); setTimeout(fitShop, 350); };
 // keep the command line above the on-screen keyboard: the store shrinks to the visible part of the screen
 // and scrolls down to the prompt whenever the keyboard opens, closes or the page gets nudged
 function fitShop() {
