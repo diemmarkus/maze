@@ -67,7 +67,7 @@ function build() {
   const up = e => {
     const t = touches.get(e.pointerId); if (!t) return; touches.delete(e.pointerId);
     const dt = performance.now() - t.t0, dy = t.y - t.oy, dx = t.x - t.ox;
-    if (t === stick) { stick = null; joy.style.display = 'none'; knob.style.transform = ''; if (dy > 60 && dt < 260 && dy > Math.abs(dx) * 1.5) act('drop'); }
+    if (t === stick) { const ok = !t.noDown; stick = null; joy.style.display = 'none'; knob.style.transform = ''; if (ok && dy > 60 && dt < 260 && dy > Math.abs(dx) * 1.5) act('drop'); }
     else if (!t.dead && dt < 350 && e.type === 'pointerup') act('rot');
   };
   root.addEventListener('pointerup', up); root.addEventListener('pointercancel', up);
@@ -110,6 +110,7 @@ function settle() {
   for (let y = H - 1; y >= 0; y--) if (board[y].every(Boolean)) { board.splice(y, 1); board.unshift(Array(W).fill(null)); cleared++; y++; }
   if (cleared) { score += [0, 100, 300, 500, 800][cleared] * level; lines += cleared; level = 1 + Math.floor(lines / 10); flash = .25; }
   cur = next; next = fromBag(); lock = 0;
+  if (stick) { stick.noDown = true; stick.nextY = 0; }   // a new piece: no fast drop until the thumb lets go
   if (!fits(cur.cells, cur.x, cur.y)) gameOver();
 }
 let flash = 0;
@@ -127,9 +128,6 @@ function block(c, x, y, s, a = 1, ghost = false) {
 function draw() {
   const w = W * cell, h = H * cell;
   ctx.clearRect(0, 0, w, h);
-  ctx.strokeStyle = 'rgba(109,255,138,.08)'; ctx.lineWidth = 1;
-  for (let x = 1; x < W; x++) { ctx.beginPath(); ctx.moveTo(x * cell, 0); ctx.lineTo(x * cell, h); ctx.stroke(); }
-  for (let y = 1; y < H; y++) { ctx.beginPath(); ctx.moveTo(0, y * cell); ctx.lineTo(w, y * cell); ctx.stroke(); }
   ctx.strokeStyle = '#6dff8a'; ctx.lineWidth = 2; ctx.shadowColor = 'rgba(109,255,138,.8)'; ctx.shadowBlur = 8; ctx.strokeRect(1, 1, w - 2, h - 2); ctx.shadowBlur = 0;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (board[y][x]) block(ctx, x * cell, y * cell, cell, SHADE[board[y][x]]);
   if (!over) {
@@ -154,12 +152,17 @@ function draw() {
 function loop(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now;
   if (stick && !over && !paused) {
+    // the stick picks one direction at a time: pushing down never slips into a sideways move (and the
+    // other way round) until the thumb comes back to the middle. After a piece lands, the fast drop
+    // waits until the thumb comes back up (or is lifted), so the next piece doesn't shoot down too.
     const R = 48, dx = Math.max(-R, Math.min(R, stick.x - stick.ox)), dy = Math.max(-R, Math.min(R, stick.y - stick.oy)), DZ = 14;
-    if (Math.abs(dx) > DZ && Math.abs(dx) > dy * .8) {
+    if (Math.abs(dx) <= DZ && dy <= DZ) { stick.axis = null; stick.noDown = false; }
+    else if (!stick.axis) stick.axis = dy > Math.abs(dx) ? 'y' : 'x';
+    if (stick.axis === 'x') {
       stick.nextX -= dt;
       if (stick.nextX <= 0) { act(dx > 0 ? 'right' : 'left'); stick.nextX = .2 - .14 * (Math.abs(dx) - DZ) / (R - DZ); }
     } else stick.nextX = 0;
-    if (dy > DZ + 4 && dy > Math.abs(dx) * .8) { stick.nextY -= dt; if (stick.nextY <= 0) { act('soft'); stick.nextY = .11 - .07 * (dy - DZ) / (R - DZ); } }
+    if (stick.axis === 'y' && !stick.noDown && dy > DZ + 4) { stick.nextY -= dt; if (stick.nextY <= 0) { act('soft'); stick.nextY = .11 - .07 * (dy - DZ) / (R - DZ); } }
     else stick.nextY = 0;
   }
   if (!over && !paused) {
