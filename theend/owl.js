@@ -375,8 +375,17 @@ function drawMonth() {
     days.appendChild(b);
   }
   let done = 0; for (let d = 1; d <= MDAYS[m]; d++) if (isWon(levelOf(m, d))) done++;
+  // easy / hard switch
+  const hard = store.get('theend.hard', false) === true;
+  for (const b of $('diff').children) { const d = b.dataset.d === '1'; b.textContent = d ? (LANGC === 'de' ? 'SCHWER' : 'HARD') : (LANGC === 'de' ? 'LEICHT' : 'EASY'); b.setAttribute('aria-checked', d === hard); }
   $('calFoot').textContent = LANGC === 'de' ? `${done} von ${MDAYS[m]} Tagen geflogen` : `${done} of ${MDAYS[m]} days flown`;
 }
+for (const b of $('diff').children) b.onclick = () => {
+  const hard = b.dataset.d === '1'; if (hard === (store.get('theend.hard', false) === true)) return;
+  store.set('theend.hard', hard); drawMonth();
+  if (hard) { talk(LANGC === 'de' ? 'Schwer? Dann zieh ich den Helm fester.' : 'Hard? Then I’ll strap my helmet tighter.'); hop(5); }
+  else talk(LANGC === 'de' ? 'Leicht. Gemütlich fliegen.' : 'Easy. A nice gentle flight.');
+};
 function openCal() { calM = dateOf(progress().sel).m; drawMonth(); calOv.hidden = false; }
 $('calPrev').onclick = () => { if (posOf(calM) > 0) { calM = MORDER[posOf(calM) - 1]; drawMonth(); } };
 $('calNext').onclick = () => { if (posOf(calM) < 11) { calM = MORDER[posOf(calM) + 1]; drawMonth(); } };

@@ -185,7 +185,10 @@ function makeLevel(n) {
   // or rule gets a couple of levels of its own before the next one arrives.
   // The effective level "ne" climbs steadily through the whole year: about 2.5 in March, 9 by
   // the end of August, 17 on the last day of February. Everything below scales with it.
-  const R = rng(n * 7919 + 13), ne = 1 + 16 * Math.pow((n - 1) / (MAXLV - 1), .9), e = 1 + (ne - 1) * .5;
+  // Hard mode (switch on Birdy's calendar) pushes the whole year's curve up: the same day plays like a
+  // much later one, with fewer spare fuel cans and shield kits and tougher, harder-hitting enemies.
+  const HARD = store.get('theend.hard', false) === true;
+  const R = rng(n * 7919 + 13), ne = (1 + 16 * Math.pow((n - 1) / (MAXLV - 1), .9)) * (HARD ? 1.3 : 1) + (HARD ? 2 : 0), e = 1 + (ne - 1) * .5;
   const speed = 60 + 2.4 * (ne - 1);
   const L = 3800 + 450 * (ne - 1);
   const D = L / speed, CAN = 40;
@@ -195,13 +198,13 @@ function makeLevel(n) {
   else {
     need = 100 * (1 + .25 * Math.max(.5, ne - 3));
     const req = (need - 100 + 10) / CAN;
-    cans = Math.ceil(req * Math.max(1.25, 2.4 - .08 * ne)) + (n <= 6 ? 1 : 0);
+    cans = Math.ceil(req * (HARD ? 1.1 : Math.max(1.25, 2.4 - .08 * ne))) + (n <= 6 && !HARD ? 1 : 0);
   }
   const burn = need / D;
   const ev = [];
   const f0 = n <= 3 ? .45 : Math.min(.3, .6 * 100 / need), f1 = .93;
   // shield repair kits floating in the air: one in the first level, a few more later
-  const shields = Math.min(5, 1 + Math.floor(ne / 2));
+  const shields = HARD ? Math.min(3, 1 + Math.floor(ne / 5)) : Math.min(5, 1 + Math.floor(ne / 2));
   for (let i = 0; i < shields; i++) ev.push({ d: L * (.3 + .6 * (i + R() * .6) / shields), t: 'shield', x: 50 + R() * 260 });
   for (let i = 0; i < cans; i++) { const f = cans === 1 ? f0 : f0 + (f1 - f0) * i / (cans - 1); ev.push({ d: L * f + (R() - .5) * 60, t: 'can', x: 50 + R() * 260 }); }
   // enemy waves: copters from level 3, airships from level 5, double cannons from level 7
@@ -225,8 +228,8 @@ function makeLevel(n) {
   // ornithopters start shooting in level 2, but only a few of them, more each level
   const fireChance = n === 1 ? 0 : Math.min(.7, .1 + .045 * Math.max(0, ne - 2));
   // everything gets sturdier and hits harder as the year goes on – the workshop upgrades are needed
-  const hpx = 1 + .09 * Math.max(0, ne - 2), dmgx = 1 + .07 * Math.max(0, ne - 2);
-  return { n, e, R, speed, L, burn, ev, i: 0, shootLv: n >= 2, fireChance, hpx, dmgx, gyroRate: Math.max(.9, 1.8 - .07 * Math.max(0, ne - 2)), turretRate: n <= 2 ? 3.4 : Math.max(1.2, 3.4 - Math.max(0, ne - 2) * .14), seed: n * 101, ne, bg: bgOf(n), season: seasonOf(n), lay: makeLayout(n) };
+  const hpx = (1 + .09 * Math.max(0, ne - 2)) * (HARD ? 1.25 : 1), dmgx = (1 + .07 * Math.max(0, ne - 2)) * (HARD ? 1.25 : 1);
+  return { n, e, R, speed, L, burn, ev, i: 0, shootLv: n >= 2, fireChance, hpx, dmgx, gyroRate: Math.max(.9, 1.8 - .07 * Math.max(0, ne - 2)), turretRate: n <= 2 ? 3.4 : Math.max(1.2, 3.4 - Math.max(0, ne - 2) * .14), seed: n * 101, ne, hard: HARD, bg: bgOf(n), season: seasonOf(n), lay: makeLayout(n) };
 }
 
 // ---------- world ----------
@@ -509,16 +512,35 @@ function farmChunk(k) {
     if ((kind === 'plowed' || kind === 'rows' || kind === 'stubble' || kind === 'wheat') && R() < .35 && !SNOW) tractor(p.x + 10 + R() * (p.w - 20), p.y + 10 + R() * (p.h - 20), vert);
     if ((kind === 'stubble' || kind === 'wheat') && R() < .45 && SEA >= 2) bales(p.x + 8 + R() * (p.w - 24), p.y + 8 + R() * (p.h - 24));
   }
-  // a pond with reeds now and then
-  if (L.ponds && R() < .55) {
-    const x = 40 + R() * 280, y = 40 + R() * (CH - 80), rx = 18 + R() * 22, ry = 12 + R() * 16;
-    if (!busy(x, y, rx) && !reservedBox(WY, x - rx, x + rx, y - ry, y + ry)) {
-      g.fillStyle = SNOW ? '#d6dadb' : P.grass2; g.beginPath(); g.ellipse(x, y, rx + 6, ry + 6, 0, 0, 7); g.fill();
-      g.fillStyle = SNOW ? '#b9c6c9' : P.water; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill();
-      g.strokeStyle = SNOW ? 'rgba(255,255,255,.5)' : P.waterHi; g.lineWidth = 1; g.beginPath(); g.ellipse(x - rx * .2, y - ry * .2, rx * .5, ry * .4, 0, 3.6, 5.6); g.stroke();
-      if (!SNOW) { g.strokeStyle = '#5c6a3a'; g.lineWidth = 1; g.beginPath(); for (let i = 0; i < 26; i++) { const a = R() * 6.28, qx = x + Math.cos(a) * rx, qy = y + Math.sin(a) * ry; g.moveTo(qx, qy); g.lineTo(qx + (R() - .5) * 2, qy - 3 - R() * 2); } g.stroke(); }
-      if (R() < .5) { g.fillStyle = '#e8e4da'; g.fillRect(x + (R() - .5) * rx, y + (R() - .5) * ry, 2, 1.4); }
+  // big ponds with reedy, uneven shores, a jetty with a rowboat and ducks (frozen in winter)
+  const pondTry = R() < (L.ponds ? .85 : .55);
+  for (let tries = 0; pondTry && tries < 6; tries++) {
+    const x = 40 + R() * 280, y = 60 + R() * (CH - 120), rx = 45 + R() * 55, ry = 30 + R() * 35, rot = (R() - .5) * .8;
+    if (busy(x, y, rx * .55) || reservedBox(WY, x - rx - 10, x + rx + 10, y - ry - 10, y + ry + 10)) continue;
+    const shore = []; for (let i = 0; i < 28; i++) { const a = i / 28 * 6.283; shore.push(.82 + .3 * vnoise(Math.cos(a) * 2 + x, Math.sin(a) * 2 + y, 7)); }
+    const blob = (grow) => { g.beginPath(); for (let i = 0; i < 28; i++) { const a = i / 28 * 6.283, q = shore[i]; const px = Math.cos(a) * (rx * q + grow), py = Math.sin(a) * (ry * q + grow); g.lineTo(x + px * Math.cos(rot) - py * Math.sin(rot), y + px * Math.sin(rot) + py * Math.cos(rot)); } g.closePath(); };
+    g.fillStyle = SNOW ? '#d9dcdb' : P.grass2; blob(9); g.fill();                         // grassy bank
+    g.fillStyle = SNOW ? '#c9cfcf' : '#6f6a54'; blob(3); g.fill();                        // muddy edge
+    g.fillStyle = SNOW ? '#b8c6c9' : P.water; blob(0); g.fill();
+    g.fillStyle = SNOW ? 'rgba(255,255,255,.35)' : 'rgba(20,30,30,.25)'; blob(-6); g.fill();   // deeper middle
+    if (SNOW) { g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = .8; g.beginPath(); for (let i = 0; i < 5; i++) { const sx = x + (R() - .5) * rx, sy = y + (R() - .5) * ry; g.moveTo(sx, sy); g.quadraticCurveTo(sx + 10, sy - 6, sx + 20, sy + 2); } g.stroke(); }   // skate marks
+    else {
+      g.strokeStyle = P.waterHi; g.lineWidth = 1; for (let i = 0; i < 6; i++) { const sx = x + (R() - .5) * rx, sy = y + (R() - .5) * ry * .8; g.beginPath(); g.moveTo(sx - 3, sy); g.quadraticCurveTo(sx, sy - 1.5, sx + 3, sy); g.stroke(); }
+      // reeds and lily pads along the shore
+      g.strokeStyle = SEA === 3 ? '#8a7a40' : '#5c6a3a'; g.lineWidth = 1; g.beginPath();
+      for (let i = 0; i < 70; i++) { const a = R() * 6.283, q = .86 + R() * .2, px = Math.cos(a) * rx * q, py = Math.sin(a) * ry * q, qx = x + px * Math.cos(rot) - py * Math.sin(rot), qy = y + px * Math.sin(rot) + py * Math.cos(rot); g.moveTo(qx, qy); g.lineTo(qx + (R() - .5) * 2, qy - 3 - R() * 3); }
+      g.stroke();
+      g.fillStyle = '#5f7a3e'; for (let i = 0; i < 7; i++) { const a = R() * 6.283, q = .5 + R() * .3; g.beginPath(); g.arc(x + Math.cos(a) * rx * q, y + Math.sin(a) * ry * q, 2 + R(), .4, 6.0); g.fill(); }
+      for (let i = 0; i < 2 + R() * 4; i++) { const dx = x + (R() - .5) * rx, dy = y + (R() - .5) * ry * .6; g.fillStyle = '#f2efe6'; g.beginPath(); g.ellipse(dx, dy, 2, 1.3, 0, 0, 7); g.fill(); g.fillStyle = '#3f5a36'; g.beginPath(); g.arc(dx + 1.6, dy - .3, .8, 0, 7); g.fill(); }
     }
+    // jetty and a rowboat
+    const ja = R() * 6.283, jx = x + Math.cos(ja) * rx * .95, jy = y + Math.sin(ja) * ry * .95;
+    g.save(); g.translate(jx, jy); g.rotate(ja + Math.PI);
+    g.fillStyle = 'rgba(18,15,12,.3)'; g.fillRect(2, 2, 18, 5); g.fillStyle = '#6e5238'; g.fillRect(0, -2.5, 18, 5); g.strokeStyle = 'rgba(40,28,16,.6)'; g.lineWidth = .7; g.beginPath(); for (let q = 3; q < 18; q += 3) { g.moveTo(q, -2.5); g.lineTo(q, 2.5); } g.stroke();
+    if (!SNOW) { g.fillStyle = '#5a3e28'; g.beginPath(); g.ellipse(14, 7, 6, 2.6, 0, 0, 7); g.fill(); g.strokeStyle = '#2b1a0f'; g.lineWidth = .8; g.stroke(); g.fillStyle = '#8a6a4a'; g.fillRect(12.5, 5.5, 3, 3); }
+    else { g.fillStyle = 'rgba(240,242,244,.7)'; g.fillRect(0, -2.5, 18, 2); }
+    g.restore();
+    break;
   }
   // hedges and trees along the tracks
   for (let i = 0; i < 14; i++) { const r = Math.floor(R() * (CH / RH + 1)), x = R() * 360, y = r * RH + (R() < .5 ? -8 : 8); if (busy(x, y, 4) || reservedBox(WY, x - 5, x + 5, y - 5, y + 5)) continue; for (let j = 0; j < 2 + R() * 3; j++) treeBlob(g, R, x + j * 7, y + (R() - .5) * 3, 3.5 + R() * 2.5, P, SEA); }
@@ -1689,7 +1711,7 @@ function drawHud() {
   plate(px, top, pw, 30);
   crt(px + 6, top + 5, 72, 20);
   drawGear(px + 15, top + 15, 5, time * .6, 1, true);
-  crtText(String(bank) + (KIDS ? ' ☺' : ''), px + 74, top + 15.5, 16, 'right');   // all the gears you own
+  crtText(String(bank) + (KIDS ? ' ☺' : '') + (LV.hard ? ' ☠' : ''), px + 74, top + 15.5, 16, 'right');   // all the gears you own
   const bx = px + pw - 17, by = top + 15, br = 11;
   ctx.fillStyle = 'rgba(10,8,6,.4)'; ctx.beginPath(); ctx.arc(bx + 1, by + 2, br, 0, 7); ctx.fill();
   const bg = ctx.createRadialGradient(bx - 3, by - 4, 2, bx, by, br); bg.addColorStop(0, '#e7c27a'); bg.addColorStop(.6, '#b08238'); bg.addColorStop(1, '#6e4c1a');

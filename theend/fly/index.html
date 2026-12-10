@@ -84,7 +84,7 @@ body{font:17px/1.3 'IM Fell English',Georgia,serif;color:#2b1c0e;-webkit-user-se
     <div class="row"><button class="btn" id="nextBtn" data-t="next"></button><button class="btn sm ghost" id="menuBtn3" data-t="levels"></button></div>
   </div>
 </div>
-<script src="game.js?v=20261210-0010"></script>
+<script src="game.js?v=20261210-0710"></script>
 <script>
 // keep the game fullscreen: the browser drops it on every page change, so ask again on any tap
 document.addEventListener('pointerdown',e=>{const d=document.documentElement;if(matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches||navigator.standalone)return;if(e.target.closest&&e.target.closest('button,.ov'))return;try{if(!document.fullscreenElement&&d.requestFullscreen)d.requestFullscreen({navigationUI:'hide'}).catch(()=>{})}catch(_){}},true);

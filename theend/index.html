@@ -73,6 +73,11 @@ body.dark #install{display:none}
 #calPrev{left:4px}#calNext{right:44px}
 #calPrev:disabled,#calNext:disabled{opacity:.25;cursor:default}
 #wk{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:10px 12px 0;font:800 11px Cinzel,serif;color:#6b543a;text-align:center}
+#diff{display:flex;justify-content:center;gap:0;margin:10px auto 2px;width:max-content;border:2px solid #3a2a1a;border-radius:4px;overflow:hidden;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+#diff button{font:800 14px Cinzel,serif;letter-spacing:.1em;padding:8px 16px;min-height:40px;border:0;background:#e9dcc0;color:#6b543a;cursor:pointer}
+#diff button+button{border-left:2px solid #3a2a1a}
+#diff button[aria-checked="true"]{background:#7a1d12;color:#efe2c2}
+#diff button[data-d="1"][aria-checked="true"]{background:#2b1c0e}
 #calFoot{margin:6px 14px 0;font:italic 14px 'IM Fell English',Georgia,serif;color:#5a4330;text-align:center;min-height:18px}
 #days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:6px 12px 4px}
 #days i{aspect-ratio:1}
@@ -596,13 +601,13 @@ body.dark #install{display:none}
 <div id="say" role="status" aria-live="polite"></div>
 <div id="hint">tap the eyes</div>
 <button id="install" type="button" aria-label="Als App installieren" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg></button>
-<div id="calOv" hidden><div class="sheet"><div class="rings"><i></i><i></i><i></i><i></i></div><div class="head"><button id="calPrev" aria-label="previous month">‹</button><span id="calMon">JANUAR</span><button id="calNext" aria-label="next month">›</button><small id="calSub"></small><button id="calX" aria-label="close">×</button></div><div id="wk"></div><div id="days"></div><p id="calFoot"></p></div></div>
+<div id="calOv" hidden><div class="sheet"><div class="rings"><i></i><i></i><i></i><i></i></div><div class="head"><button id="calPrev" aria-label="previous month">‹</button><span id="calMon">JANUAR</span><button id="calNext" aria-label="next month">›</button><small id="calSub"></small><button id="calX" aria-label="close">×</button></div><div id="wk"></div><div id="days"></div><p id="calFoot"></p><div id="diff" role="radiogroup"><button data-d="0" role="radio"></button><button data-d="1" role="radio"></button></div></div></div>
 <div id="setOv" hidden role="dialog" aria-label="Settings"><div class="card"><div class="head"><span id="setTitle">SETTINGS</span><button id="setX" aria-label="close">×</button></div>
 <div class="icons"><button class="row" id="setShare" type="button" aria-label="Share the game"><svg viewBox="0 0 24 24"><circle cx="17.5" cy="5.5" r="2.6"/><circle cx="6.5" cy="12" r="2.6"/><circle cx="17.5" cy="18.5" r="2.6"/><path d="M8.8 10.7l6.4-3.9M8.8 13.3l6.4 3.9"/></svg></button>
 <button class="row" id="setReload" type="button" aria-label="Reload the game"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5M19 4.5V9h-4.5"/></svg></button><button class="row" id="setLang" type="button" aria-label="Sprache / Language"><svg viewBox="0 0 24 24" class="fish"><path d="M3.5 12c2.5-4.5 8-6 12-3.2L20.5 6v12l-5-2.8C11.5 18 6 16.5 3.5 12z" fill="#e2b03c" stroke="#3a2412" stroke-width="1.4"/><circle cx="8" cy="11" r="1.3" fill="#3a2412" stroke="none"/><path d="M11 10.5c1 1 1 2 0 3M13 9.6c1.6 1.6 1.6 3.2 0 4.8" stroke="#a3271a" stroke-width="1.2"/><path d="M5 14.5q2 1 4 0.5" stroke="#3a2412" stroke-width="1"/></svg><i id="langTag">DE</i></button></div>
 </div></div>
 <div id="shop" role="dialog" aria-label="Store"><div class="scr"><h2 id="shopTitle">WORKSHOP STORE</h2><p class="bal" id="shopBal"></p><div id="shopList"></div><p class="msg" id="shopMsg"></p><button id="shopX" type="button">[ EXIT ]</button> <span class="blink" id="shopCur" role="button" tabindex="0" aria-label="Command line">█</span><form id="cmdF" hidden autocomplete="off"><span>&gt;</span><input id="cmd" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Command"><span class="blink">█</span></form></div></div>
 <a id="plate" href="fly/"><b>THE END</b></a>
-<script src="owl.js?v=20261209-2320v"></script>
+<script src="owl.js?v=20261210-0700"></script>
 </body>
 </html>
