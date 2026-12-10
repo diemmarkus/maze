@@ -820,12 +820,20 @@ function playConsole() {
   owlPos.style.transition = 'opacity .5s'; owlPos.style.opacity = 0; owlPos.style.pointerEvents = 'none';
   $('nesLed').setAttribute('fill', '#ff3a22');
   cable.style.transition = 'stroke-dashoffset .9s ease-in'; cable.style.strokeDashoffset = 0;
-  setTimeout(() => window.openTetris(LANGC === 'de', { win: true, cols: 8, rows: 14, render: renderTet, rect: () => $('tetWin').getBoundingClientRect(), onEnd: () => {
+  // safety net: if the game is gone but the room is still waiting, bring everything back
+  const watch = setInterval(() => { const t = document.getElementById('tet'); if (consoleOn && t && !t.classList.contains('on')) { clearInterval(watch); backFromConsole(); } else if (!consoleOn) clearInterval(watch); }, 1000);
+  setTimeout(() => window.openTetris(LANGC === 'de', { win: true, cols: 8, rows: 14, render: renderTet, rect: () => $('tetWin').getBoundingClientRect(), onEnd: () => backFromConsole() }), 1000);
+}
+let consoleEnding = false;
+function backFromConsole() {
+  if (!consoleOn || consoleEnding) return; consoleEnding = true;
+  const cable = $('nesCable'); renderTet([], -1);
+  {
     cable.style.transition = 'stroke-dashoffset .7s ease-out'; cable.style.strokeDashoffset = 100;
     $('nesLed').setAttribute('fill', '#4a1a12');
-    setTimeout(() => { owlPos.style.opacity = 1; owlPos.style.pointerEvents = ''; consoleOn = false; }, 500);
+    setTimeout(() => { owlPos.style.opacity = 1; owlPos.style.pointerEvents = ''; consoleOn = false; consoleEnding = false; }, 500);
     setTimeout(() => { talk('Were you playing on my console?'); hop(4); }, 1100);
-  } }), 1000);
+  }
 }
 $('linePic').addEventListener('click', () => { if (!body.classList.contains('dark')) location.href = '../line/'; });
 svg.addEventListener('pointerdown', ev => {

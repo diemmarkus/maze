@@ -23,7 +23,8 @@ function build() {
 #tet.win{background:none;padding:0}
 #tet.win::after{display:none}
 #tet.win .stats{display:none}
-#tet.win #tetB{display:none}
+#tet.win #tetB{position:fixed}
+#tet.svg #tetB{display:none}
 #tet{position:fixed;inset:0;z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:max(14px,env(safe-area-inset-top)) 12px max(14px,env(safe-area-inset-bottom));background:radial-gradient(ellipse at center,#0c2a14 0%,#06140a 70%,#020703 100%);font:20px/1.2 VT323,monospace;color:#6dff8a;text-shadow:0 0 6px rgba(109,255,138,.65);touch-action:none;-webkit-user-select:none;user-select:none}
 #tet.on{display:flex}
 #tet::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(transparent 0 2px,rgba(0,0,0,.28) 2px 4px);box-shadow:inset 0 0 90px rgba(0,0,0,.85)}
@@ -176,7 +177,7 @@ function drawWin() {
   WIN.render(out, anim && anim.four ? k : -1);
 }
 function draw() {
-  if (WIN) return drawWin();
+  if (WIN && typeof WIN.render === 'function') return drawWin();   // (an older room page without it: draw on the canvas)
   const w = W * cell, h = H * cell;
   ctx.clearRect(0, 0, w, h);
   ctx.strokeStyle = '#6dff8a'; ctx.lineWidth = 2; ctx.shadowColor = 'rgba(109,255,138,.8)'; ctx.shadowBlur = 8; if (!WIN) ctx.strokeRect(1, 1, w - 2, h - 2); ctx.shadowBlur = 0;
@@ -253,6 +254,11 @@ function draw() {
   root.querySelector('#tetH').textContent = Math.max(score, store.get('theend.tetrisHi', 0));
 }
 function loop(now) {
+  // one bad frame must never stop the game (or the way back to the room)
+  try { step(now); } catch (e) { console.error(e); if (WIN) { close(); return; } }
+  if (root.classList.contains('on')) raf = requestAnimationFrame(loop);
+}
+function step(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now;
   if (stick && !over && !paused) {
     // the stick picks one direction at a time: pushing down never slips into a sideways move (and the
@@ -282,13 +288,12 @@ function loop(now) {
     draw();
   }
   if (over && curtain >= 0 && !curtainDone()) { curtain += dt; draw(); if (curtainDone()) endAt = now + (WIN ? 500 : 1600); }
-  if (WIN && over && endAt && now >= endAt) { endAt = 0; close(); return; }
-  raf = requestAnimationFrame(loop);
+  if (WIN && over && endAt && now >= endAt) { endAt = 0; close(); }
 }
 function open(isDe, opts) {
   de = isDe !== false;
   if (!root) build();
-  WIN = opts && opts.win ? opts : null; W = WIN && WIN.cols || 10; H = WIN && WIN.rows || 20; BASEA = WIN ? .5 : 1; endAt = 0; root.classList.toggle('win', !!WIN);
+  WIN = opts && opts.win ? opts : null; W = WIN && WIN.cols || 10; H = WIN && WIN.rows || 20; BASEA = WIN ? .5 : 1; endAt = 0; root.classList.toggle('win', !!WIN); root.classList.toggle('svg', !!(WIN && WIN.render));
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();   // put the phone keyboard away
   for (const el of root.querySelectorAll('[data-k]')) el.textContent = L()[el.dataset.k];
   root.querySelector('.x').setAttribute('aria-label', L().exit);
@@ -297,7 +302,7 @@ function open(isDe, opts) {
 }
 function close() {
   root.classList.remove('on'); cancelAnimationFrame(raf);
-  if (WIN) { WIN.render([], -1); const done = WIN.onEnd; WIN = null; BASEA = 1; root.classList.remove('win'); if (done) done(); return; }
+  if (WIN) { if (WIN.render) WIN.render([], -1); const done = WIN.onEnd; root.classList.remove('svg'); WIN = null; BASEA = 1; root.classList.remove('win'); if (done) done(); return; }
   if (window.onTetrisClose) window.onTetrisClose();
 }
 window.openTetris = open;
