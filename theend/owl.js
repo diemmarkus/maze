@@ -665,95 +665,17 @@ function openShop() {
   renderShop(); setTimeout(() => { $('shop').classList.add('on'); svg.style.visibility = 'hidden'; }, 650);
 }
 function closeShop() {
-  $('cmdF').hidden = true; $('shopCur').hidden = false; $('cmd').blur(); curTaps = 0; $('shop').classList.remove('cli');
-  $('shop').classList.remove('on'); fitShop(); svg.style.visibility = ''; svg.style.transform = '';
+  curTaps = 0;
+  $('shop').classList.remove('on'); svg.style.visibility = ''; svg.style.transform = '';
   setTimeout(() => { svg.classList.remove('zoom'); svg.style.transformOrigin = ''; }, 650); syncPC();
 }
 $('shopX')._act = closeShop;
-// tap the blinking cursor three times: a command line. "level <month>" unlocks the first day of that month,
-// "reset" warns and "reset yes" wipes all progress
-const openCmd = () => { $('shop').classList.add('cli'); $('term').textContent = (LANGC === 'de' ? 'WERKSTATT-OS v1.9' : 'WORKSHOP OS v1.9') + '\n\n'; $('cmdF').hidden = false; $('shopCur').hidden = true; $('cmd').value = ''; $('cmdTxt').textContent = ''; $('cmd').focus(); fitShop(); setTimeout(fitShop, 350); };
-// keep the command line above the on-screen keyboard: the store shrinks to the visible part of the screen
-// and scrolls down to the prompt whenever the keyboard opens, closes or the page gets nudged
-function fitShop() {
-  const v = window.visualViewport, sh = $('shop'), scr = sh.querySelector('.scr');
-  if (!v || !sh.classList.contains('on')) { sh.style.top = sh.style.height = sh.style.bottom = ''; return; }
-  sh.style.top = v.offsetTop + 'px'; sh.style.height = v.height + 'px'; sh.style.bottom = 'auto';
-  if (!$('cmdF').hidden) scr.scrollTop = scr.scrollHeight;
-}
-if (window.visualViewport) { visualViewport.addEventListener('resize', fitShop); visualViewport.addEventListener('scroll', fitShop); }
-$('cmd').addEventListener('focus', () => setTimeout(fitShop, 300));
-// the command line is a secret: it opens only on the third tap in a row (taps less than 1.2 s apart)
+// tap the blinking cursor three times: Birdy's computer turns into a terminal. It is a page of its own
+// (term/), so nothing of the room or the store is loaded behind it; "exit" comes back to the store.
 let curTaps = 0, curLast = 0;
-const tapCursor = () => { const now = Date.now(); curTaps = now - curLast < 1200 ? curTaps + 1 : 1; curLast = now; if (curTaps >= 3) { curTaps = 0; openCmd(); } };
-$('shopCur').addEventListener('mousedown', e => e.preventDefault()); // don't let the tap steal the focus back
+const tapCursor = () => { const now = Date.now(); curTaps = now - curLast < 1200 ? curTaps + 1 : 1; curLast = now; if (curTaps >= 3) { curTaps = 0; location.href = 'term/'; } };
 $('shopCur').addEventListener('click', tapCursor);
 $('shopCur').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tapCursor(); } });
-$('cmdF').addEventListener('pointerdown', () => setTimeout(() => $('cmd').focus(), 0));
-const showCmd = () => { $('cmdTxt').textContent = $('cmd').value; };
-['input', 'keyup', 'change'].forEach(ev => $('cmd').addEventListener(ev, showCmd));
-$('cmdF').addEventListener('submit', e => {
-  e.preventDefault();
-  const de = LANGC === 'de', raw = $('cmd').value.trim().toLowerCase(), [cmd, ...args] = raw.split(/\s+/), arg = args.join(' ');
-  let out;
-  if (cmd === 'level') {
-    const m = MONTHS.en.findIndex(x => arg && (x.toLowerCase() === arg || x.toLowerCase().slice(0, 3) === arg.slice(0, 3)));
-    if (m < 0) out = de ? 'MONAT? Z.B.: LEVEL MARCH' : 'WHICH MONTH? E.G.: LEVEL MARCH';
-    else {
-      const n = levelOf(m, 1), { unlocked } = progress();
-      if (n > unlocked) { const op = store.get('theend.open', []) || []; if (!op.includes(n)) op.push(n); store.set('theend.open', op); } // only that one day, not the days in between
-      store.set('theend.sel', n); syncWall();
-      out = (de ? 'FREIGESCHALTET: 1. ' : 'UNLOCKED: ') + (de ? MONTHS.de[m].toUpperCase() : MONTHS.en[m].toUpperCase() + ' 1ST');
-    }
-  } else if (cmd === 'tetris' || cmd === 'teris') {
-    // a game of Tetris on the computer screen
-    out = de ? 'LADE TETRIS…' : 'LOADING TETRIS…';
-    setTimeout(() => window.openTetris && window.openTetris(de), 400);
-  } else if (cmd === 'dagobert') {
-    // Scrooge's money bin: 9999 gears on top (a secret – not listed in "help")
-    const g = store.get('theend.gears', 0) + 9999; store.set('theend.gears', g); syncPC(); renderShop();
-    out = (de ? 'PLATSCH! +9999 ZAHNRÄDER.\nJETZT: ' : 'SPLASH! +9999 GEARS.\nNOW: ') + g + ' ⚙';
-  } else if (cmd === 'reset') {
-    // wipes all progress: levels, gears (also the lifetime total), upgrades, shield and fuel.
-    // Typing just "reset" only warns; it needs "reset yes" / "reset ja" to go through.
-    if (arg === 'yes' || arg === 'ja' || arg === 'y' || arg === 'j') {
-      for (const k of ['theend.level', 'theend.sel', 'theend.gears', 'theend.gearsTotal', 'theend.shop', 'theend.ship', 'theend.medals', 'theend.won', 'theend.open', 'theend.flies']) { try { localStorage.removeItem(k); } catch (_) {} }
-      syncWall(); syncPC(); renderShop(); syncMedals(); layFlies();
-      out = de ? 'ALLES ZURÜCKGESETZT.\nES GEHT WIEDER AM 1. MÄRZ LOS.' : 'EVERYTHING RESET.\nBACK TO 1 MARCH.';
-    } else out = de ? '!! ACHTUNG !! LÖSCHT ALLEN FORTSCHRITT:\nLEVELS, ZAHNRÄDER UND UPGRADES.\nBESTÄTIGEN MIT: RESET JA' : '!! WARNING !! THIS ERASES ALL PROGRESS:\nLEVELS, GEARS AND UPGRADES.\nTO CONFIRM TYPE: RESET YES';
-  } else if (cmd === 'demo') {
-    // demo on: 9999 gears and every day open; the real game is put aside in 'theend.demo' and comes back with demo off
-    const on = demoOn();
-    if (arg === 'on' || arg === 'an' || arg === 'ein') {
-      if (on) out = de ? 'DEMO LÄUFT SCHON.' : 'DEMO IS ALREADY ON.';
-      else {
-        const saved = {};
-        for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('theend.') && !DEMO_KEEP.includes(k)) saved[k] = localStorage.getItem(k); }
-        store.set('theend.demo', saved);
-        store.set('theend.gears', 9999); store.set('theend.open', Array.from({ length: MAXLV }, (_, i) => i + 1));
-        out = de ? 'DEMO AN: 9999 ⚙, ALLE TAGE OFFEN.' : 'DEMO ON: 9999 ⚙, ALL DAYS OPEN.';
-      }
-    } else if (arg === 'off' || arg === 'aus') {
-      if (!on) out = de ? 'KEINE DEMO AKTIV.' : 'DEMO IS NOT ON.';
-      else {
-        const saved = store.get('theend.demo', {}) || {};
-        const now = []; for (let i = 0; i < localStorage.length; i++) now.push(localStorage.key(i));
-        for (const k of now) if (k.startsWith('theend.') && !DEMO_KEEP.includes(k) && !(k in saved)) localStorage.removeItem(k);
-        for (const [k, v] of Object.entries(saved)) localStorage.setItem(k, v);
-        localStorage.removeItem('theend.demo');
-        out = de ? 'DEMO AUS: ALLES WIE VORHER.' : 'DEMO OFF: BACK TO YOUR GAME.';
-      }
-    } else out = 'DEMO ON / DEMO OFF';
-    syncWall(); syncPC(); syncMedals(); layFlies(); renderShop();
-  } else if (cmd === 'exit' || cmd === 'quit' || cmd === 'logout') { $('cmd').value = ''; $('cmdTxt').textContent = ''; closeShop(); return; }
-  else if (cmd === 'clear' || cmd === 'cls') { $('term').textContent = ''; $('cmd').value = ''; $('cmdTxt').textContent = ''; return; }
-  else if (cmd === 'help' || cmd === '?') out = 'LEVEL <MONTH>\nDEMO ON / OFF\nRESET\nCLEAR\nEXIT';
-  else if (!cmd) out = '';
-  else out = (de ? 'UNBEKANNTER BEFEHL: ' : 'UNKNOWN COMMAND: ') + cmd.toUpperCase();
-  // terminal: each command and its answer is added below the last one, the prompt stays at the bottom
-  const t = $('term'); t.textContent = (t.textContent + '> ' + raw.toUpperCase() + '\n' + (out ? out + '\n' : '')).split('\n').slice(-60).join('\n');
-  $('cmd').value = ''; $('cmdTxt').textContent = ''; fitShop(); const scr = $('shop').querySelector('.scr'); scr.scrollTop = scr.scrollHeight;
-});
 // one handler for every store button: act on pointerup (works even if the page shifts under the finger), keyboard via click
 { let lastUp = 0;
   $('shop').addEventListener('pointerup', e => { const b = e.target.closest && e.target.closest('button,[role=button]'); if (!b || !b._act || !$('shop').classList.contains('on')) return; e.preventDefault(); lastUp = Date.now(); b._act(); });
@@ -929,10 +851,12 @@ installBtn.addEventListener('click', async () => {
   talk(iOS ? 'As an app: Share ⬆︎ → “Add to Home Screen”' : 'As an app: browser menu ⋮ → “Install app”');
 });
 
-if (location.hash === '#lit') {
+const backFromTerm = location.hash === '#pc';   // "exit" in the terminal: straight back into the store
+if (location.hash === '#lit' || backFromTerm) {
   history.replaceState(null, '', location.pathname + location.search);
   stage = 'lit'; lit(true); lever.setAttribute('transform', 'rotate(180 30 428)'); plate.style.display = 'block'; showInstall(true); blindY = blindT = BLIND_UP; pcState = 'on'; pcScreen.setAttribute('opacity', 1); pcLed.setAttribute('opacity', 1); syncPC();
-  setTimeout(() => { if (announceMedals()) return; talk(['Back in one piece!', 'Still flying, then.', 'Nice landing. Mostly.'][Math.floor(Math.random() * 3)]); hop(5); }, 300);
+  if (backFromTerm) { svg.style.transition = 'none'; openShop(); setTimeout(() => { svg.style.transition = ''; }, 700); }
+  else setTimeout(() => { if (announceMedals()) return; talk(['Back in one piece!', 'Still flying, then.', 'Nice landing. Mostly.'][Math.floor(Math.random() * 3)]); hop(5); }, 300);
 } else start();
 applyLang(); syncPC(); syncMedals(); layFlies();
 })();

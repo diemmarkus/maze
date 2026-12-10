@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#06140a">
+<title>Workshop OS</title>
+<link rel="icon" href="../favicon.svg">
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<style>
+/* Birdy's computer as a terminal of its own: nothing else is loaded behind it */
+html,body{margin:0;height:100%;background:#020703;overflow:hidden;-webkit-text-size-adjust:100%}
+#scr{position:fixed;left:0;right:0;top:0;height:100%;box-sizing:border-box;overflow:auto;padding:max(26px,env(safe-area-inset-top)) 22px max(22px,env(safe-area-inset-bottom));font:22px/1.25 VT323,monospace;color:#6dff8a;text-shadow:0 0 6px rgba(109,255,138,.65);background:radial-gradient(ellipse at center,#0c2a14 0%,#06140a 70%,#020703 100%);cursor:text;-webkit-tap-highlight-color:transparent}
+#scr::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(transparent 0 2px,rgba(0,0,0,.28) 2px 4px);box-shadow:inset 0 0 90px rgba(0,0,0,.85)}
+#out{margin:0;font:inherit;white-space:pre-wrap;word-break:break-word}
+#line{position:relative;white-space:pre-wrap;word-break:break-all}
+#cur{animation:blink 1s steps(1) infinite}@keyframes blink{50%{opacity:0}}
+/* the real input is invisible, lies over the prompt line and takes the typing; the screen shows it in capitals */
+#cmd{position:absolute;left:0;top:0;width:100%;height:100%;margin:0;padding:0;border:0;outline:0;background:transparent;color:transparent;caret-color:transparent;font-size:16px;opacity:.01}
+</style>
+</head>
+<body>
+<div id="scr"><pre id="out"></pre><form id="f" autocomplete="off"><div id="line">&gt; <span id="txt"></span><span id="cur">█</span><input id="cmd" type="text" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" enterkeyhint="go" aria-label="Command" autofocus></div></form></div>
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const store = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (_) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} } };
+let de = true;
+try { const v = localStorage.getItem('irrgarten.lang'); if (v === 'de' || v === 'en') de = v === 'de'; else de = (navigator.language || 'de').startsWith('de'); } catch (_) {}
+document.documentElement.lang = de ? 'de' : 'en';
+// the calendar of the flying year (same as in the room): 1 March to 28 February, one level per day
+const MDAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31], MAXLV = 365;
+const MONTHS = { de: ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'], en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] };
+const MORDER = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 0, 1], posOf = m => (m + 10) % 12;
+const levelOf = (m, d) => MORDER.slice(0, posOf(m)).reduce((a, mm) => a + MDAYS[mm], 0) + d;
+const DEMO_KEEP = ['theend.demo', 'theend.kids'];
+const demoOn = () => { try { return localStorage.getItem('theend.demo') !== null; } catch (_) { return false; } };
+
+const out = $('out'), cmd = $('cmd'), scr = $('scr');
+const print = s => { out.textContent = (out.textContent + s + '\n').split('\n').slice(-80).join('\n'); scr.scrollTop = scr.scrollHeight; };
+const show = () => { $('txt').textContent = cmd.value.toUpperCase(); scr.scrollTop = scr.scrollHeight; };
+for (const ev of ['input', 'keyup', 'change']) cmd.addEventListener(ev, show);
+// a tap anywhere on the screen brings up the keyboard (focus must happen right inside the tap for iPhones)
+const grab = () => { if (document.activeElement !== cmd) cmd.focus({ preventScroll: true }); };
+scr.addEventListener('touchend', grab); scr.addEventListener('click', grab);
+// keep the prompt above the on-screen keyboard
+const fit = () => { const v = window.visualViewport; if (!v) return; scr.style.top = v.offsetTop + 'px'; scr.style.height = v.height + 'px'; scr.scrollTop = scr.scrollHeight; };
+if (window.visualViewport) { visualViewport.addEventListener('resize', fit); visualViewport.addEventListener('scroll', fit); }
+const leave = () => location.replace('../index.html#pc');
+addEventListener('keydown', e => { if (e.key === 'Escape') leave(); });
+
+$('f').addEventListener('submit', e => {
+  e.preventDefault();
+  const raw = cmd.value.trim().toLowerCase(), [c, ...args] = raw.split(/\s+/), arg = args.join(' ');
+  cmd.value = ''; show();
+  let o = '';
+  if (c === 'exit' || c === 'quit' || c === 'logout') return leave();
+  if (c === 'clear' || c === 'cls') { out.textContent = ''; return; }
+  if (c === 'level') {
+    const m = MONTHS.en.findIndex(x => arg && (x.toLowerCase() === arg || x.toLowerCase().slice(0, 3) === arg.slice(0, 3)));
+    if (m < 0) o = de ? 'MONAT? Z.B.: LEVEL MARCH' : 'WHICH MONTH? E.G.: LEVEL MARCH';
+    else {
+      const n = levelOf(m, 1), unlocked = Math.min(MAXLV, store.get('theend.level', 1));
+      if (n > unlocked) { const op = store.get('theend.open', []) || []; if (!op.includes(n)) op.push(n); store.set('theend.open', op); }
+      store.set('theend.sel', n);
+      o = (de ? 'FREIGESCHALTET: 1. ' : 'UNLOCKED: ') + (de ? MONTHS.de[m].toUpperCase() : MONTHS.en[m].toUpperCase() + ' 1ST');
+    }
+  } else if (c === 'tetris' || c === 'teris') {
+    print('> ' + raw.toUpperCase()); print(de ? 'LADE TETRIS…' : 'LOADING TETRIS…'); cmd.blur();
+    return setTimeout(() => location.replace('../tetris/'), 400);
+  } else if (c === 'dagobert') {
+    const g = store.get('theend.gears', 0) + 9999; store.set('theend.gears', g);
+    o = (de ? 'PLATSCH! +9999 ZAHNRÄDER.\nJETZT: ' : 'SPLASH! +9999 GEARS.\nNOW: ') + g + ' ⚙';
+  } else if (c === 'reset') {
+    if (['yes', 'ja', 'y', 'j'].includes(arg)) {
+      for (const k of ['theend.level', 'theend.sel', 'theend.gears', 'theend.gearsTotal', 'theend.shop', 'theend.ship', 'theend.medals', 'theend.won', 'theend.open', 'theend.flies']) { try { localStorage.removeItem(k); } catch (_) {} }
+      o = de ? 'ALLES ZURÜCKGESETZT.\nES GEHT WIEDER AM 1. MÄRZ LOS.' : 'EVERYTHING RESET.\nBACK TO 1 MARCH.';
+    } else o = de ? '!! ACHTUNG !! LÖSCHT ALLEN FORTSCHRITT:\nLEVELS, ZAHNRÄDER UND UPGRADES.\nBESTÄTIGEN MIT: RESET JA' : '!! WARNING !! THIS ERASES ALL PROGRESS:\nLEVELS, GEARS AND UPGRADES.\nTO CONFIRM TYPE: RESET YES';
+  } else if (c === 'demo') {
+    const on = demoOn();
+    if (['on', 'an', 'ein'].includes(arg)) {
+      if (on) o = de ? 'DEMO LÄUFT SCHON.' : 'DEMO IS ALREADY ON.';
+      else {
+        const saved = {};
+        for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('theend.') && !DEMO_KEEP.includes(k)) saved[k] = localStorage.getItem(k); }
+        store.set('theend.demo', saved); store.set('theend.gears', 9999); store.set('theend.open', Array.from({ length: MAXLV }, (_, i) => i + 1));
+        o = de ? 'DEMO AN: 9999 ⚙, ALLE TAGE OFFEN.' : 'DEMO ON: 9999 ⚙, ALL DAYS OPEN.';
+      }
+    } else if (['off', 'aus'].includes(arg)) {
+      if (!on) o = de ? 'KEINE DEMO AKTIV.' : 'DEMO IS NOT ON.';
+      else {
+        const saved = store.get('theend.demo', {}) || {}, now = [];
+        for (let i = 0; i < localStorage.length; i++) now.push(localStorage.key(i));
+        for (const k of now) if (k.startsWith('theend.') && !DEMO_KEEP.includes(k) && !(k in saved)) localStorage.removeItem(k);
+        for (const [k, v] of Object.entries(saved)) localStorage.setItem(k, v);
+        localStorage.removeItem('theend.demo');
+        o = de ? 'DEMO AUS: ALLES WIE VORHER.' : 'DEMO OFF: BACK TO YOUR GAME.';
+      }
+    } else o = 'DEMO ON / DEMO OFF';
+  } else if (c === 'help' || c === '?') o = 'LEVEL <MONTH>\nDEMO ON / OFF\nRESET\nCLEAR\nEXIT';
+  else if (c) o = (de ? 'UNBEKANNTER BEFEHL: ' : 'UNKNOWN COMMAND: ') + c.toUpperCase();
+  print('> ' + raw.toUpperCase() + (o ? '\n' + o : ''));
+});
+print(de ? 'WERKSTATT-OS v1.9\n' : 'WORKSHOP OS v1.9\n');
+grab();
+})();
+</script>
+</body>
+</html>

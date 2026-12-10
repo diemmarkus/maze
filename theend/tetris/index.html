@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#06140a">
+<title>Tetris · Workshop OS</title>
+<link rel="icon" href="../favicon.svg">
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<style>html,body{margin:0;height:100%;background:#020703;overflow:hidden;overscroll-behavior:none}</style>
+</head>
+<body>
+<script src="tetris.js?v=20261210-2245"></script>
+<script>
+// Tetris as an app of its own on Birdy's computer; ✕ / Esc go back to the terminal
+(() => {
+  let de = true;
+  try { const v = localStorage.getItem('irrgarten.lang'); de = v === 'de' || v === 'en' ? v === 'de' : (navigator.language || 'de').startsWith('de'); } catch (_) {}
+  document.documentElement.lang = de ? 'de' : 'en';
+  window.onTetrisClose = () => location.replace('../term/');
+  const go = () => window.openTetris(de);
+  document.fonts && document.fonts.ready ? document.fonts.ready.then(go) : go();
+})();
+</script>
+</body>
+</html>
