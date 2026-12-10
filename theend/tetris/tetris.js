@@ -4,7 +4,7 @@
 // Touch: tap anywhere = turn, hold and push a thumb like a stick = move / drop faster, flick down = drop. Keys: arrows, space, P, Esc.
 (() => {
 'use strict';
-const W = 10, H = 20;
+let W = 10, H = 20;   // the console in the window plays on the window's own grid (one pane = one cell)
 const SHAPES = {
   I: [[0, 1], [1, 1], [2, 1], [3, 1]], O: [[1, 0], [2, 0], [1, 1], [2, 1]], T: [[1, 0], [0, 1], [1, 1], [2, 1]],
   S: [[1, 0], [2, 0], [0, 1], [1, 1]], Z: [[0, 0], [1, 0], [1, 1], [2, 1]], J: [[0, 0], [0, 1], [1, 1], [2, 1]], L: [[2, 0], [0, 1], [1, 1], [2, 1]],
@@ -88,7 +88,7 @@ function build() {
 function size() {
   if (WIN) {
     const r = WIN.rect(), dpr = Math.min(2, devicePixelRatio || 1);
-    cell = Math.max(8, Math.floor(Math.min(r.width / W, r.height / H)));
+    cell = Math.min(r.width / W, r.height / H);   // exact pane size, so every piece sits in a pane
     cv.width = W * cell * dpr; cv.height = H * cell * dpr; cv.style.width = W * cell + 'px'; cv.style.height = H * cell + 'px';
     cv.style.left = Math.round(r.left + (r.width - W * cell) / 2) + 'px'; cv.style.top = Math.round(r.top + r.height - H * cell) + 'px';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return;
@@ -103,7 +103,7 @@ function size() {
   root.querySelector('.stats').style.width = W * cell + 'px';
   nx.width = 64 * dpr; nx.height = 40 * dpr; nx.style.width = '64px'; nx.style.height = '40px'; nctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
-function piece(t) { return { t, cells: SHAPES[t].map(c => c.slice()), x: 3, y: t === 'I' ? -1 : 0 }; }
+function piece(t) { return { t, cells: SHAPES[t].map(c => c.slice()), x: Math.floor(W / 2) - 2, y: t === 'I' ? -1 : 0 }; }
 function fromBag() { if (!bag.length) { bag = Object.keys(SHAPES); for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; } } return piece(bag.pop()); }
 function fits(cells, x, y) { return cells.every(([cx, cy]) => { const X = cx + x, Y = cy + y; return X >= 0 && X < W && Y < H && (Y < 0 || !board[Y][X]); }); }
 function rotated(p) { if (p.t === 'O') return p.cells; const n = p.t === 'I' ? 4 : 3; return p.cells.map(([x, y]) => [n - 1 - y, x]); }
@@ -146,8 +146,7 @@ function nextPiece() {
   if (!fits(cur.cells, cur.x, cur.y)) gameOver();
 }
 let flash = 0, anim = null, shake = 0, curtain = -1;   // curtain: seconds since game over (-1 = none)
-const CURTAIN = H * .05 + .3;   // one row of bricks every 50 ms, bottom to top, then a short pause
-const curtainDone = () => curtain >= CURTAIN;
+const curtainDone = () => curtain >= H * .05 + .3;   // one row of bricks every 50 ms, bottom to top, then a short pause
 function gameOver() { over = true; curtain = 0; anim = null; stick = null; if (joy) { joy.style.display = 'none'; knob.style.transform = ''; } const hi = store.get('theend.tetrisHi', 0); if (score > hi) store.set('theend.tetrisHi', score); draw(); }
 function restart() { board = Array.from({ length: H }, () => Array(W).fill(null)); bag = []; cur = fromBag(); next = fromBag(); score = 0; lines = 0; level = 1; dropT = 0; over = false; paused = false; lock = 0; anim = null; shake = 0; curtain = -1; draw(); }
 function block(c, x, y, s, a = 1, ghost = false) {
@@ -206,9 +205,9 @@ function draw() {
   if (flash > 0) { ctx.fillStyle = `rgba(109,255,138,${flash * .6})`; ctx.fillRect(0, 0, w, h); }
   if (over && curtain >= 0) {
     // the brick curtain: game over pulls a wall of bricks up from the bottom, row by row
-    const n = Math.min(H, Math.floor(curtain / .05) + 1), bw = cell * 2;
+    const n = Math.min(H, Math.floor(curtain / .05) + 1), bw = WIN ? cell : cell * 2;
     for (let r = 0; r < n; r++) {
-      const y = (H - 1 - r) * cell, off = r % 2 ? -cell : 0;
+      const y = (H - 1 - r) * cell, off = r % 2 && !WIN ? -cell : 0;   // in the window: one brick per pane
       if (!WIN) { ctx.fillStyle = '#06140a'; ctx.fillRect(2, y, w - 4, cell); }
       ctx.globalAlpha = BASEA;
       ctx.save(); ctx.beginPath(); ctx.rect(2, y, w - 4, cell); ctx.clip();
@@ -224,7 +223,7 @@ function draw() {
   if ((over && curtainDone()) || paused) {
     ctx.fillStyle = 'rgba(2,8,4,.78)'; ctx.fillRect(0, h * .36, w, h * .24);
     ctx.fillStyle = '#6dff8a'; ctx.textAlign = 'center'; ctx.shadowColor = 'rgba(109,255,138,.9)'; ctx.shadowBlur = 8;
-    ctx.font = `${Math.round(cell * 1.5)}px VT323, monospace`; ctx.fillText(over ? T.over : T.paused, w / 2, h * .47);
+    ctx.font = `${Math.round(cell * (WIN ? 1.05 : 1.5))}px VT323, monospace`; ctx.fillText(over ? T.over : T.paused, w / 2, h * .47);
     if (over && !WIN) { ctx.font = `${Math.round(cell * .9)}px VT323, monospace`; ctx.fillText(T.again, w / 2, h * .55); }
     ctx.shadowBlur = 0;
   }
@@ -271,7 +270,7 @@ function loop(now) {
 function open(isDe, opts) {
   de = isDe !== false;
   if (!root) build();
-  WIN = opts && opts.win ? opts : null; BASEA = WIN ? .5 : 1; endAt = 0; root.classList.toggle('win', !!WIN);
+  WIN = opts && opts.win ? opts : null; W = WIN && WIN.cols || 10; H = WIN && WIN.rows || 20; BASEA = WIN ? .5 : 1; endAt = 0; root.classList.toggle('win', !!WIN);
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();   // put the phone keyboard away
   for (const el of root.querySelectorAll('[data-k]')) el.textContent = L()[el.dataset.k];
   root.querySelector('.x').setAttribute('aria-label', L().exit);

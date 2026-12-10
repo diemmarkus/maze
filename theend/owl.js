@@ -803,7 +803,7 @@ function playConsole() {
   owlPos.style.transition = 'opacity .5s'; owlPos.style.opacity = 0; owlPos.style.pointerEvents = 'none';
   $('nesLed').setAttribute('fill', '#ff3a22');
   cable.style.transition = 'stroke-dashoffset .9s ease-in'; cable.style.strokeDashoffset = 0;
-  setTimeout(() => window.openTetris(LANGC === 'de', { win: true, rect: () => $('tetWin').getBoundingClientRect(), onEnd: () => {
+  setTimeout(() => window.openTetris(LANGC === 'de', { win: true, cols: 8, rows: 14, rect: () => $('tetWin').getBoundingClientRect(), onEnd: () => {
     cable.style.transition = 'stroke-dashoffset .7s ease-out'; cable.style.strokeDashoffset = 100;
     $('nesLed').setAttribute('fill', '#4a1a12');
     setTimeout(() => { owlPos.style.opacity = 1; owlPos.style.pointerEvents = ''; consoleOn = false; }, 500);
