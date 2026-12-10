@@ -805,11 +805,13 @@ function renderTet(cells, four) {
     if (!r) { r = document.createElementNS(NS, 'rect'); r.setAttribute('width', 40); r.setAttribute('height', 40); r.setAttribute('stroke-width', 2); g.appendChild(r); tetPool.push(r); }
     const [x, y, glow, brick] = cells[i];
     r.setAttribute('x', 40 + x * 40); r.setAttribute('y', -20 + y * 40); r.style.display = '';
-    if (brick) { r.setAttribute('fill', '#6dff8a'); r.setAttribute('fill-opacity', .32); r.setAttribute('stroke', '#c8ffd2'); r.setAttribute('stroke-opacity', .55); }
-    else { r.setAttribute('fill', glow ? '#e6ffe9' : '#6dff8a'); r.setAttribute('fill-opacity', (.45 + .4 * glow).toFixed(2)); r.setAttribute('stroke', '#c8ffd2'); r.setAttribute('stroke-opacity', .35); }
+    // translucent white glass tiles (a little brighter while a row is being cleared)
+    r.setAttribute('fill', '#ffffff'); r.setAttribute('stroke', '#ffffff');
+    if (brick) { r.setAttribute('fill-opacity', .3); r.setAttribute('stroke-opacity', .7); }
+    else { r.setAttribute('fill-opacity', (.5 + .4 * glow).toFixed(2)); r.setAttribute('stroke-opacity', .5); }
   }
   for (let i = cells.length; i < tetPool.length; i++) tetPool[i].style.display = 'none';
-  if (!tetBanner) { tetBanner = document.createElementNS(NS, 'text'); tetBanner.setAttribute('x', 200); tetBanner.setAttribute('y', 270); tetBanner.setAttribute('text-anchor', 'middle'); tetBanner.setAttribute('font-family', 'VT323,monospace'); tetBanner.setAttribute('font-size', 64); tetBanner.setAttribute('fill', '#e6ffe9'); tetBanner.textContent = 'TETRIS!'; g.appendChild(tetBanner); }
+  if (!tetBanner) { tetBanner = document.createElementNS(NS, 'text'); tetBanner.setAttribute('x', 200); tetBanner.setAttribute('y', 270); tetBanner.setAttribute('text-anchor', 'middle'); tetBanner.setAttribute('font-family', 'VT323,monospace'); tetBanner.setAttribute('font-size', 64); tetBanner.setAttribute('fill', '#ffffff'); tetBanner.textContent = 'TETRIS!'; g.appendChild(tetBanner); }
   g.appendChild(tetBanner);   // always on top of the cells
   tetBanner.style.display = four < 0 ? 'none' : ''; if (four >= 0) tetBanner.setAttribute('opacity', (four > .75 ? (1 - four) / .25 : Math.min(1, four / .2)).toFixed(2));
 }

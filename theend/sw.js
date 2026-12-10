@@ -1,6 +1,6 @@
 /* The End works offline once installed. Our own files are fetched fresh when online (so updates arrive)
    and taken from the cache when offline. */
-const CACHE='the-end-v47';
+const CACHE='the-end-v48';
 const FILES=['./','./index.html','./owl.js','./term/','./term/index.html','./tetris/','./tetris/index.html','./tetris/tetris.js','./manifest.webmanifest','./favicon.svg','./favicon-32.png','./apple-touch-icon.png','./icon-192.png','./icon-512.png','./icon-maskable-192.png','./icon-maskable-512.png','./fly/','./fly/index.html','./fly/game.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
