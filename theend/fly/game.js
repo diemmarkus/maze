@@ -218,6 +218,13 @@ function makeLevel(n) {
   if (ne >= 3.5) kinds.push(['hornets', .6 + (ne - 3.5) * .12]);
   if (ne >= 5.5) kinds.push(['ironclad', .35 + (ne - 5.5) * .06]);
   if (ne >= 8) kinds.push(['dreadnought', .12 + (ne - 8) * .03]);
+  // more variety: clockwork bat swarms, drifting sky mines, steam tanks on the roads, side-sweeping
+  // twin-boom gunships and, late in the year, a carrier that launches its own little ornithopters
+  if (ne >= 2.5) kinds.push(['bats', .9 + (ne - 2.5) * .08]);
+  if (ne >= 4) kinds.push(['mines', .6 + (ne - 4) * .06]);
+  if (ne >= 4.5) kinds.push(['tank', .7 + (ne - 4.5) * .05]);
+  if (ne >= 6) kinds.push(['sweeper', .6 + (ne - 6) * .08]);
+  if (ne >= 9) kinds.push(['carrier', .15 + (ne - 9) * .03]);
   const tot = kinds.reduce((a, k) => a + k[1], 0);
   for (let d = 420; d < L - 260; d += gap * (.75 + R() * .5)) {
     let r = R() * tot, k = kinds[0][0]; for (const [kk, w] of kinds) { if ((r -= w) <= 0) { k = kk; break; } }
@@ -327,8 +334,45 @@ function spawn(e) {
     case 'ironclad': ents.push({ k: 'iron', x: clamp(e.x, 60, 300), y: -60, vy: 22, hp: 16, r: 22, fire: 1.6, side: 2.4, gears: 14, prop: 0 }); break;
     // the dreadnought: a flying battleship with three turrets
     case 'dreadnought': ents.push({ k: 'dread', x: clamp(e.x, 110, 250), y: -110, vy: 14, hp: 45, r: 34, fire: [1.2, 1.8, 2.4], gears: 32, rot: 0 }); break;
+    // clockwork bats: a fluttering swarm that weaves towards Birdy
+    case 'bats': { const n = 5 + Math.min(4, Math.floor(LV.ne / 4)); for (let i = 0; i < n; i++) ents.push({ k: 'bat', x: clamp(e.x + rand(-60, 60), 20, 340), y: top - rand(0, 120), vy: rand(80, 105), hp: 1, r: 7, t: 0, ph: Math.random() * 6, gears: 1 }); break; }
+    // sky mines: spiked iron balls on little balloons; shot down they blow up and take neighbours with them
+    case 'mines': { const n = 2 + (LV.ne >= 8 ? 1 : 0) + (Math.random() < .4 ? 1 : 0); for (let i = 0; i < n; i++) ents.push({ k: 'mine', x: clamp(e.x + (i - (n - 1) / 2) * 70 + rand(-12, 12), 24, 336), y: top - rand(0, 60), vy: rand(38, 50), hp: 3, r: 10, ph: Math.random() * 6, gears: 2 }); break; }
+    // steam tank rolling along the ground, its turret lobbing heavy shells
+    case 'tank': { const n = LV.ne >= 10 && Math.random() < .5 ? 2 : 1; for (let i = 0; i < n; i++) ents.push({ k: 'tank', x: clamp(e.x + i * 80 * (e.x > 180 ? -1 : 1), 40, 320), wy: dist + BASE() + 40 + i * 40, vx: (Math.random() < .5 ? -1 : 1) * rand(22, 34), hp: 6, r: 13, aim: Math.PI / 2, fire: 1.2 + Math.random(), gears: 6, ground: true, tread: 0 }); break; }
+    // twin-boom gunship: crosses the screen sideways, peppering Birdy as it passes
+    case 'sweeper': { const n = LV.ne >= 11 ? 2 : 1; for (let i = 0; i < n; i++) { const sd = i ? -e.side : e.side; ents.push({ k: 'sweep', x: sd < 0 ? W + 40 : -40, y: 60 + Math.random() * 120 + i * 70, vx: -sd * rand(70, 90), hp: 4, r: 13, t: 0, fire: .6 + i * .4, gears: 5, prop: 0 }); } break; }
+    // drone carrier: a wide airship that keeps launching ornithopters from its deck
+    case 'carrier': ents.push({ k: 'carrier', x: clamp(e.x, 90, 270), y: -70, vy: 16, hp: 26, r: 28, launch: 1.5, fire: 2.2, gears: 20, prop: 0, door: 0 }); break;
   }
-  for (let i = before; i < ents.length; i++) ents[i].hp = Math.ceil(ents[i].hp * LV.hpx);
+  for (let i = before; i < ents.length; i++) { ents[i].hp = Math.ceil(ents[i].hp * LV.hpx); armour(ents[i]); }
+}
+// enemy shields: later in the year more of them carry one, and stronger. Each layer has to be shot away
+// before the hull takes damage; their blinking lights show the layers left:
+// white = none, green = 1, blue = 2, purple = 3, gold = 4
+const SHIELD_COL = ['#ffffff', '#7dff6a', '#4ab8ff', '#c46bff', '#ffc23a'];
+function shieldTier() { const ne = LV.ne; return ne < 4 ? 0 : ne < 7 ? 1 : ne < 10 ? 2 : ne < 13 ? 3 : 4; }
+function armour(e) {
+  const T = shieldTier(); if (!T) return;
+  // not every ship is equally kitted out: some carry one layer less, now and then one has none at all
+  const r = Math.random(), layers = r < .15 ? 0 : r < .5 ? T - 1 : T;
+  if (layers <= 0) return;
+  e.shL = clamp(Math.ceil(e.hp * .3), 1, 8); e.sh = layers * e.shL;
+}
+const shieldLayers = e => e.sh > 0 ? Math.ceil(e.sh / e.shL) : 0;
+// a bullet (or a blast) hits an enemy: the shield soaks it up first
+function damage(e, dmg, ey, bx, by) {
+  if (e.dead) return;
+  if (e.sh > 0) {
+    const before = shieldLayers(e); e.shHit = .14; e.shCol = SHIELD_COL[before];
+    e.sh = Math.max(0, e.sh - dmg);
+    fx.push({ k: 'spark', x: bx, y: by, vx: rand(-40, 40), vy: rand(-60, 0), life: .2, max: .2, col: e.shCol });
+    if (shieldLayers(e) < before) { fx.push({ k: 'ring', x: e.x, y: ey, r: (e.ry || e.r) + 6, life: .35, max: .35, col: e.shCol, ent: e }); sfx('shield'); }
+    else sfx('hit');
+    return;
+  }
+  e.hp -= dmg; e.flash = .07; fx.push({ k: 'spark', x: bx, y: by, vx: rand(-40, 40), vy: rand(-60, 0), life: .2, max: .2 });
+  if (e.hp <= 0) kill(e, ey); else sfx('hit');
 }
 function fighter(x, y, path) { return { k: 'fighter', x, y, x0: x, vy: 110 + Math.random() * 25 + LV.speed * .3, hp: 1, r: 10, path, amp: 0, ph: 0, t: 0, prop: Math.random() * 6, fire: Math.random() < LV.fireChance ? rand(.4, 1.6) : 99, gears: 1 }; }
 
@@ -1224,7 +1268,9 @@ function shadow(x, y, rx, ry, a = .22) { ctx.fillStyle = `rgba(15,13,10,${a})`; 
 // ---------- drawing: enemies – clockwork and steam contraptions, all grey and brown ----------
 // ornithopter: a clockwork dragonfly with flapping canvas wings and one glass eye
 // a little white light that blinks (each one on its own beat), drawn in the current transform
-function blink(x, y, ph) { if ((time * 1.6 + ph) % 1 > .28) return; ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 1.4, 0, 7); ctx.fill(); }
+// its colour shows the enemy's shield (see SHIELD_COL); set blinkCol before drawing an enemy
+let blinkCol = '#ffffff';
+function blink(x, y, ph) { if ((time * 1.6 + ph) % 1 > .28) return; ctx.globalAlpha = .4; ctx.fillStyle = blinkCol; ctx.beginPath(); ctx.arc(x, y, blinkCol === '#ffffff' ? 4 : 5, 0, 7); ctx.fill(); ctx.globalAlpha = 1; ctx.fillStyle = blinkCol === '#ffffff' ? '#fff' : blinkCol; ctx.beginPath(); ctx.arc(x, y, blinkCol === '#ffffff' ? 1.4 : 1.8, 0, 7); ctx.fill(); }
 function drawFighter(e) {
   ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(Math.PI + (e.bank || 0) * .3);
   const f = Math.sin(time * 28 + e.prop), fl = e.flash > 0;
@@ -1255,6 +1301,7 @@ function drawKami(e) {
   ctx.fillRect(-2, 0, 4, 2.4); ctx.fillRect(-2, 4.5, 4, 2.4);
   ctx.fillStyle = '#c9a04a'; ctx.beginPath(); ctx.arc(0, 11, 2.6, 0, 7); ctx.fill(); ctx.stroke();
   if (e.mode === 'dive') { ctx.fillStyle = 'rgba(255,170,60,.85)'; ctx.beginPath(); ctx.moveTo(-2, -10); ctx.lineTo(0, -15 - Math.random() * 5); ctx.lineTo(2, -10); ctx.closePath(); ctx.fill(); }
+  blink(-9, -3, .2); blink(9, -3, .7);
   ctx.restore();
 }
 // red hornet ace: slim dart with swept wings and a brass nose
@@ -1267,6 +1314,7 @@ function drawHornet(e) {
   ctx.fillStyle = '#2a1410'; ctx.fillRect(-1, -4, 2, 9);
   ctx.strokeStyle = '#f0d9a0'; ctx.beginPath(); ctx.moveTo(-10, 3); ctx.lineTo(-5, 1); ctx.moveTo(10, 3); ctx.lineTo(5, 1); ctx.stroke();
   ctx.fillStyle = 'rgba(230,226,215,.45)'; ctx.beginPath(); ctx.ellipse(0, -13, 7, 1.4, 0, 0, 7); ctx.fill();
+  blink(-13, 4, e.prop * .3); blink(13, 4, e.prop * .3 + .5);
   ctx.restore();
 }
 // ironclad bomber: riveted grey hull, four propellers, bomb bay
@@ -1328,6 +1376,7 @@ function drawTurret(e, y) {
   ctx.fillStyle = '#4a4540'; ctx.fillRect(2, -2.4, 12, 4.8); ctx.strokeRect(2, -2.4, 12, 4.8);
   ctx.fillStyle = '#9a7a48'; ctx.fillRect(6, -2.8, 1.6, 5.6); ctx.fillRect(12.5, -3, 2.5, 6);
   ctx.fillStyle = '#3a3530'; ctx.beginPath(); ctx.arc(0, 0, 3, 0, 7); ctx.fill();
+  ctx.rotate(-e.aim); blink(-9, -9, e.x * .01); blink(9, 9, e.x * .01 + .5);
   ctx.restore();
 }
 // patchwork hot-air balloon, seen from above
@@ -1363,6 +1412,83 @@ function drawZep(e) {
   ctx.fillStyle = '#c8d4d2'; for (const y of [6, 11, 16]) { ctx.beginPath(); ctx.arc(0, y, 1.3, 0, 7); ctx.fill(); }
   for (const sd of [-1, 1]) { ctx.save(); ctx.translate(sd * 15, 6); ctx.rotate(time * 3 * sd); ctx.fillStyle = '#7d6232'; ctx.beginPath(); for (let i = 0; i < 12; i++) { const q = i % 2 ? 2.6 : 4; const b = i / 12 * 6.283; ctx.lineTo(Math.cos(b) * q, Math.sin(b) * q); } ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); }
   blink(0, 36, e.x * .01); blink(-14, 0, e.x * .01 + .33); blink(14, 0, e.x * .01 + .66); ctx.restore();
+}
+// clockwork bat: leathery wings flapping fast, brass body, red eyes
+function drawBat(e) {
+  ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(Math.PI + clamp((e.dx || 0) * .006, -.5, .5));
+  const fl = e.flash > 0, f = Math.sin(time * 26 + e.ph); ctx.lineJoin = 'round'; ctx.strokeStyle = '#140f0c'; ctx.lineWidth = .9;
+  for (const sd of [-1, 1]) {
+    ctx.fillStyle = fl ? '#fff' : '#3a2e28'; ctx.beginPath(); ctx.moveTo(0, -1);
+    ctx.lineTo(sd * 6, -4 - f * 2); ctx.lineTo(sd * 12, -2 - f * 4); ctx.lineTo(sd * 10, 2 - f); ctx.lineTo(sd * 7, 0); ctx.lineTo(sd * 5, 3); ctx.lineTo(sd * 2, 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(160,130,90,.6)'; ctx.beginPath(); ctx.moveTo(sd * 2, -1); ctx.lineTo(sd * 11, -2 - f * 4); ctx.stroke(); ctx.strokeStyle = '#140f0c';
+  }
+  ctx.fillStyle = fl ? '#fff' : '#8a6a3a'; ctx.beginPath(); ctx.ellipse(0, 0, 2.6, 4.2, 0, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ff4a2a'; for (const x of [-1, 1]) { ctx.beginPath(); ctx.arc(x, -3.4, .7, 0, 7); ctx.fill(); }
+  blink(0, 2, e.ph); ctx.restore();
+}
+// sky mine: spiked iron ball hanging from a little patched balloon
+function drawMine(e) {
+  const b = Math.sin(time * 2 + e.ph) * 1.5;
+  ctx.save(); ctx.translate(e.x, e.y + b);
+  const fl = e.flash > 0; ctx.strokeStyle = '#1a1714'; ctx.lineWidth = 1;
+  ctx.strokeStyle = 'rgba(40,32,24,.8)'; ctx.beginPath(); ctx.moveTo(-3, -13); ctx.lineTo(-2, -7); ctx.moveTo(3, -13); ctx.lineTo(2, -7); ctx.stroke(); ctx.strokeStyle = '#1a1714';
+  ctx.fillStyle = fl ? '#fff' : '#9a8a6a'; ctx.beginPath(); ctx.ellipse(0, -18, 6.5, 5.5, 0, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.beginPath(); ctx.arc(-2, -20, 2, 0, 7); ctx.fill();
+  ctx.save(); ctx.rotate(time * .8 + e.ph);
+  ctx.strokeStyle = '#2a2622'; ctx.lineWidth = 2; ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = i * .785; ctx.moveTo(Math.cos(a) * 6, Math.sin(a) * 6); ctx.lineTo(Math.cos(a) * 10.5, Math.sin(a) * 10.5); } ctx.stroke();
+  ctx.fillStyle = '#9a7a48'; for (let i = 0; i < 8; i++) { const a = i * .785; ctx.beginPath(); ctx.arc(Math.cos(a) * 10.5, Math.sin(a) * 10.5, 1.2, 0, 7); ctx.fill(); }
+  ctx.restore();
+  const g = ctx.createRadialGradient(-2, -2, 1, 0, 0, 7.5); g.addColorStop(0, fl ? '#fff' : '#6a6560'); g.addColorStop(1, fl ? '#fff' : '#2e2b28');
+  ctx.fillStyle = g; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(0, 0, 7.5, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = '#9a7a48'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-7.5, 0); ctx.lineTo(7.5, 0); ctx.stroke();
+  blink(0, 0, e.ph); ctx.restore();
+}
+// steam tank: riveted olive hull on clattering treads, a boiler stack and a stubby cannon
+function drawTank(e, y) {
+  ctx.save(); ctx.translate(e.x, y);
+  ctx.fillStyle = 'rgba(15,13,10,.3)'; ctx.fillRect(-12, -11, 30, 26);
+  ctx.rotate(e.vx < 0 ? Math.PI : 0);
+  const fl = e.flash > 0; ctx.strokeStyle = '#1f1c16'; ctx.lineWidth = 1;
+  for (const sd of [-1, 1]) {
+    ctx.fillStyle = '#2b2824'; ctx.fillRect(-14, sd * 9 - 3.5, 28, 7); ctx.strokeRect(-14, sd * 9 - 3.5, 28, 7);
+    ctx.strokeStyle = '#55504a'; ctx.beginPath(); for (let x = -13 + (e.tread % 4); x < 14; x += 4) { ctx.moveTo(x, sd * 9 - 3.5); ctx.lineTo(x, sd * 9 + 3.5); } ctx.stroke(); ctx.strokeStyle = '#1f1c16';
+  }
+  ctx.fillStyle = fl ? '#fff' : '#6a6440'; rr(-12, -7, 24, 14, 3); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#9a7a48'; for (const x of [-9, -3, 3, 9]) for (const yy of [-5, 5]) { ctx.beginPath(); ctx.arc(x, yy, .8, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#2b2724'; ctx.beginPath(); ctx.arc(-9, 0, 2.6, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.rotate(e.vx < 0 ? -Math.PI : 0); ctx.rotate(e.aim);
+  ctx.fillStyle = '#3e3a34'; ctx.fillRect(2, -2, 13, 4); ctx.strokeRect(2, -2, 13, 4); ctx.fillStyle = '#9a7a48'; ctx.fillRect(13, -2.6, 3, 5.2);
+  ctx.fillStyle = fl ? '#fff' : '#7d6232'; ctx.beginPath(); ctx.arc(0, 0, 5.5, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.rotate(-e.aim); blink(e.vx < 0 ? 12 : -12, 0, e.x * .02);
+  ctx.restore();
+}
+// twin-boom gunship: two slim hulls joined by a wing, a gun pod in the middle and a pusher prop
+function drawSweep(e) {
+  ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(e.vx < 0 ? Math.PI / 2 : -Math.PI / 2);
+  const fl = e.flash > 0; ctx.lineJoin = 'round'; ctx.strokeStyle = '#141c1c'; ctx.lineWidth = 1;
+  ctx.fillStyle = fl ? '#fff' : '#4f6a66'; ctx.beginPath(); ctx.moveTo(-17, -2); ctx.lineTo(17, -2); ctx.lineTo(15, 4); ctx.lineTo(-15, 4); ctx.closePath(); ctx.fill(); ctx.stroke();
+  for (const x of [-8, 8]) { ctx.fillStyle = fl ? '#fff' : '#3c5450'; rr(x - 2.4, -10, 4.8, 24, 2.4); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#9a7a48'; ctx.fillRect(x - 2.4, 9, 4.8, 1.6); }
+  ctx.fillStyle = fl ? '#fff' : '#7d6232'; ctx.fillRect(-11, 12, 22, 2.4); ctx.strokeRect(-11, 12, 22, 2.4);
+  ctx.fillStyle = fl ? '#fff' : '#2f3c3a'; rr(-3.4, -12, 6.8, 14, 3); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#c8d4d2'; ctx.beginPath(); ctx.arc(0, -8, 1.8, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(230,226,215,.4)'; ctx.beginPath(); ctx.ellipse(0, 4, 6, 1.5, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = 'rgba(30,30,28,.7)'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(-Math.cos(e.prop) * 6, 4); ctx.lineTo(Math.cos(e.prop) * 6, 4); ctx.stroke();
+  blink(-17, 1, .1); blink(17, 1, .6); ctx.restore();
+}
+// drone carrier: a broad airship with a flight deck on its back and a hangar door at the nose
+function drawCarrier(e) {
+  shadow(e.x + 24, e.y + 30, 30, 40, .2);
+  ctx.save(); ctx.translate(e.x, e.y);
+  const fl = e.flash > 0; ctx.strokeStyle = '#1e1c19'; ctx.lineWidth = 1.2; ctx.lineJoin = 'round';
+  for (const sd of [-1, 1]) { ctx.save(); ctx.translate(sd * 30, -6); ctx.fillStyle = '#4a4540'; rr(-3, -8, 6, 16, 3); ctx.fill(); ctx.stroke(); ctx.fillStyle = 'rgba(230,226,215,.35)'; ctx.beginPath(); ctx.ellipse(0, -10, 8, 1.8, 0, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(40,32,24,.7)'; ctx.beginPath(); ctx.moveTo(-Math.cos(e.prop + sd) * 8, -10); ctx.lineTo(Math.cos(e.prop + sd) * 8, -10); ctx.stroke(); ctx.restore(); }
+  const g = ctx.createLinearGradient(-26, 0, 26, 0); g.addColorStop(0, '#4c463e'); g.addColorStop(.5, fl ? '#fff' : '#958c7e'); g.addColorStop(1, '#433e37');
+  ctx.strokeStyle = '#1e1c19'; ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, 26, 40, 0, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#2b2824'; rr(-9, -34, 18, 62, 3); ctx.fill();
+  ctx.strokeStyle = 'rgba(240,235,220,.7)'; ctx.lineWidth = 1; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(0, -30); ctx.lineTo(0, 24); ctx.stroke(); ctx.setLineDash([]);
+  ctx.strokeStyle = '#9a7a48'; ctx.lineWidth = 2; ctx.beginPath(); for (const y of [-24, 24]) { const w = 26 * Math.sqrt(1 - (y / 40) ** 2); ctx.moveTo(-w, y); ctx.lineTo(-9, y); ctx.moveTo(9, y); ctx.lineTo(w, y); } ctx.stroke();
+  ctx.fillStyle = e.door > 0 ? '#ffcf7a' : '#3a3530'; rr(-6, 28, 12, 6, 2); ctx.fill(); ctx.strokeStyle = '#1e1c19'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.fillStyle = '#c8d4d2'; for (const y of [-14, 0, 14]) for (const x of [-17, 17]) { ctx.beginPath(); ctx.arc(x, y, 1.4, 0, 7); ctx.fill(); }
+  blink(-26, 0, 0); blink(26, 0, .5); blink(0, -40, .25); ctx.restore();
 }
 // gold = the gears you collect (bright so they're easy to spot), otherwise dull bronze debris
 function drawGear(x, y, r, rot, alpha = 1, gold = false) {
@@ -1418,8 +1544,14 @@ function hurt(dmg) {
 }
 function kill(e, sxy) {
   const y = sxy; e.dead = true;
-  boom(e.x, y, e.k === 'kami' ? 1.4 : e.k === 'dread' ? 3.4 : e.k === 'iron' ? 2.4 : e.k === 'zep' ? 2.2 : e.k === 'turret' ? 1.2 : .9, !!e.ground);
-  if (e.k === 'iron' || e.k === 'dread') { items.push({ k: 'can', x: e.x - 14, wy: dist + BASE() - y, bob: 0 }); items.push({ k: 'shield', x: e.x + 14, wy: dist + BASE() - y, bob: 1 }); if (e.k === 'dread') { boom(e.x - 24, y - 10, 1.6); boom(e.x + 24, y + 12, 1.6); } }
+  boom(e.x, y, e.k === 'kami' ? 1.4 : e.k === 'dread' ? 3.4 : e.k === 'iron' ? 2.4 : e.k === 'zep' ? 2.2 : e.k === 'carrier' ? 2.8 : e.k === 'mine' ? 2 : e.k === 'turret' || e.k === 'tank' ? 1.3 : e.k === 'bat' ? .6 : .9, !!e.ground);
+  // a sky mine's blast hurts everything around it – Birdy included – and can set off the next mine
+  if (e.k === 'mine') {
+    fx.push({ k: 'ring', x: e.x, y, r: 55, life: .4, max: .4, col: '#ffd27a', grow: true });
+    if (state === 'play' && Math.hypot(P.x - e.x, P.y - y) < 55) hurt(26 * LV.dmgx);
+    for (const o of ents) if (o !== e && !o.dead && !o.ground && o.sy !== undefined && Math.hypot(o.x - e.x, o.sy - y) < 60) damage(o, 4, o.sy, o.x, o.sy);
+  }
+  if (e.k === 'iron' || e.k === 'dread' || e.k === 'carrier') { items.push({ k: 'can', x: e.x - 14, wy: dist + BASE() - y, bob: 0 }); items.push({ k: 'shield', x: e.x + 14, wy: dist + BASE() - y, bob: 1 }); if (e.k === 'dread') { boom(e.x - 24, y - 10, 1.6); boom(e.x + 24, y + 12, 1.6); } }
   dropGears(e.x, y, e.gears, e.ground);
   if (e.k === 'zep') items.push({ k: 'shield', x: e.x, wy: dist + BASE() - y, bob: 0 });
 }
@@ -2019,8 +2151,33 @@ function update(dt) {
           f = [1.4, 2.6, 1.4][i];
         } return f; });
       ey = e.y;
-    } else { // ground-fixed: turret, balloon
+    } else if (e.k === 'bat') {
+      e.t += dt; e.y += e.vy * dt; const dx = Math.sin(e.t * 5 + e.ph) * 80 + (state === 'play' ? clamp(P.x - e.x, -45, 45) : 0); e.dx = dx; e.x = clamp(e.x + dx * dt, 10, 350);
+      ey = e.y;
+    } else if (e.k === 'mine') {
+      e.y += e.vy * dt; e.x += Math.sin(time * .8 + e.ph) * 12 * dt;
+      ey = e.y;
+    } else if (e.k === 'sweep') {
+      e.t += dt; e.x += e.vx * dt; e.y += 12 * dt; e.prop += dt * 30;
+      e.fire -= dt; if (e.fire <= 0 && e.x > 10 && e.x < W - 10 && state === 'play') { e.fire = 1.1 - Math.min(.4, LV.ne * .02); aim(e.x, e.y + 10, 175); fx.push({ k: 'muzzle', x: e.x, y: e.y + 10, life: .06, max: .06 }); }
+      if (e.t > 1.5 && (e.x < -60 || e.x > W + 60)) e.dead = true;
+      ey = e.y;
+    } else if (e.k === 'carrier') {
+      e.y += e.vy * (e.y < 100 ? 2.5 : .4) * dt; e.prop += dt * 24; e.door -= dt; e.x += Math.sin(time * .5) * 10 * dt;
+      e.launch -= dt; if (e.launch <= 0 && e.y > 20 && e.y < H * .6 && state === 'play') {
+        e.launch = Math.max(2.2, 3.6 - LV.ne * .08); e.door = .5;
+        for (const sd of [-1, 1]) { const f = fighter(e.x + sd * 6, e.y + 32, 1); f.amp = 40; f.ph = sd; f.x0 = e.x + sd * 30; f.vy = 120; ents.push(f); }
+      }
+      e.fire -= dt; if (e.fire <= 0 && e.y > 20 && e.y < H * .7 && state === 'play') { e.fire = 2.2; for (const sd of [-1, 1]) aim(e.x + sd * 24, e.y, 150); }
+      ey = e.y;
+    } else { // ground-fixed: turret, balloon, tank
       ey = sy(e.wy);
+      if (e.k === 'tank') {
+        e.x += e.vx * dt; e.tread += Math.abs(e.vx) * dt; if (e.x < 30 || e.x > 330) { e.vx = -e.vx; e.x = clamp(e.x, 30, 330); }
+        const want = Math.atan2(P.y - ey, P.x - e.x); let d = want - e.aim; d = Math.atan2(Math.sin(d), Math.cos(d)); e.aim += d * Math.min(1, dt * 2);
+        if (Math.random() < dt * 4) fx.push({ k: 'smoke', x: e.x - Math.sign(e.vx) * 9, y: ey, vx: rand(-6, 6), vy: rand(-10, -2), r: rand(2, 3), life: .8, max: .8, ground: true });
+        e.fire -= dt; if (e.fire <= 0 && ey > 20 && ey < H - 60 && state === 'play') { e.fire = Math.max(1.6, 2.8 - LV.ne * .06); shoot(e.x + Math.cos(e.aim) * 16, ey + Math.sin(e.aim) * 16, Math.cos(e.aim), Math.sin(e.aim), 115, 1); fx.push({ k: 'muzzle', x: e.x + Math.cos(e.aim) * 17, y: ey + Math.sin(e.aim) * 17, life: .1, max: .1, ground: true }); }
+      }
       if (e.k === 'turret') {
         const want = Math.atan2(P.y - ey, P.x - e.x); let d = want - e.aim; d = Math.atan2(Math.sin(d), Math.cos(d)); e.aim += d * Math.min(1, dt * 3);
         e.fire -= dt; if (e.fire <= 0 && ey > 20 && ey < H - 40 && state === 'play') { e.fire = LV.turretRate; shoot(e.x + Math.cos(e.aim) * 15, ey + Math.sin(e.aim) * 15, Math.cos(e.aim), Math.sin(e.aim), 140); fx.push({ k: 'muzzle', x: e.x + Math.cos(e.aim) * 16, y: ey + Math.sin(e.aim) * 16, life: .08, max: .08, ground: true }); for (let q = 0; q < 4; q++) fx.push({ k: 'steam', x: e.x + Math.cos(e.aim) * 16, y: ey + Math.sin(e.aim) * 16, vx: Math.cos(e.aim) * rand(10, 30) + rand(-10, 10), vy: Math.sin(e.aim) * rand(10, 30) + rand(-10, 10), r: rand(2, 3.5), life: .7, max: .7, ground: true, rise: true }); }
@@ -2032,13 +2189,14 @@ function update(dt) {
     for (const b of pb) {
       if (b.dead) continue;
       const hit = e.k === 'zep' ? ((b.x - e.x) / 15) ** 2 + ((b.y - ey) / 38) ** 2 < 1 : Math.hypot(b.x - e.x, b.y - ey) < e.r + 2;
-      if (hit && ey > -10) { b.dead = true; e.hp -= b.dmg || 1; e.flash = .07; fx.push({ k: 'spark', x: b.x, y: b.y, vx: rand(-40, 40), vy: rand(-60, 0), life: .2, max: .2 }); if (e.hp <= 0) { kill(e, ey); break; } else sfx('hit'); }
+      if (hit && ey > -10) { b.dead = true; damage(e, b.dmg || 1, ey, b.x, b.y); if (e.dead) break; }
     }
     // collisions with Birdy (ground turrets are below us, can't be hit)
-    if (!e.dead && e.k !== 'turret' && state === 'play') {
+    e.shHit = (e.shHit || 0) - dt;
+    if (!e.dead && !(e.ground && !e.air) && state === 'play') {
       const hit = e.k === 'zep' ? ((P.x - e.x) / 24) ** 2 + ((P.y - ey) / 46) ** 2 < 1 : Math.hypot(P.x - e.x, P.y - ey) < e.r + 10;
-      const big = e.k === 'zep' || e.k === 'iron' || e.k === 'dread';
-      if (hit && P.inv <= 0) { hurt((big ? 30 : e.k === 'kami' ? 34 : 22) * LV.dmgx); if (!big) { kill(e, ey); } else { P.y = Math.min(H - 40, P.y + 20); } }
+      const big = e.k === 'zep' || e.k === 'iron' || e.k === 'dread' || e.k === 'carrier';
+      if (hit && P.inv <= 0) { hurt((big ? 30 : e.k === 'kami' || e.k === 'mine' ? 34 : e.k === 'bat' ? 14 : 22) * LV.dmgx); if (!big) { kill(e, ey); } else { P.y = Math.min(H - 40, P.y + 20); } }
     }
   }
   ents = ents.filter(e => !e.dead);
@@ -2087,7 +2245,8 @@ function render() {
   const k0 = Math.floor((dist - 60) / CH), k1 = Math.floor((dist + BASE() + 40) / CH);
   for (let k = k0; k <= k1; k++) { const top = sy((k + 1) * CH); ctx.drawImage(chunk(k), 0, top, 360, CH); }
   // ground things
-  for (const e of ents) if (e.k === 'turret') drawTurret(e, e.sy ?? sy(e.wy));
+  for (const e of ents) if (e.k === 'turret' || e.k === 'tank') { blinkCol = SHIELD_COL[shieldLayers(e)]; if (e.k === 'tank') drawTank(e, e.sy ?? sy(e.wy)); else drawTurret(e, e.sy ?? sy(e.wy)); shieldGlow(e); }
+  blinkCol = '#ffffff';
   for (const f of fx) if (f.ground && f.k !== 'flash') drawFx(f);
   // cloud shadows, then clouds (under the plane: they're low)
   for (const c of clouds) drawCloud(c, true);
@@ -2099,18 +2258,25 @@ function render() {
     if (e.k === 'gyro') shadow(e.x + 14, e.y + 18, 10, 10, .14);
   }
   for (const e of ents) {
-    if (e.k === 'hornet' || e.k === 'kami') shadow(e.x + 14, e.y + 18, 10, 6, .16);
+    if (e.k === 'hornet' || e.k === 'kami' || e.k === 'sweep') shadow(e.x + 14, e.y + 18, 10, 6, .16);
+    if (e.k === 'bat') shadow(e.x + 12, e.y + 16, 7, 4, .12);
+    if (e.k === 'mine') shadow(e.x + 14, e.y + 20, 8, 8, .14);
     if (e.k === 'iron') shadow(e.x + 20, e.y + 26, 26, 16, .2);
     if (e.k === 'dread') shadow(e.x + 26, e.y + 34, 40, 28, .22);
   }
   for (const e of ents) {
+    if (e.ground && !e.air) continue;
+    blinkCol = SHIELD_COL[shieldLayers(e)];
+    if (e.k === 'bat') drawBat(e); else if (e.k === 'mine') drawMine(e); else if (e.k === 'sweep') drawSweep(e); else if (e.k === 'carrier') drawCarrier(e);
     if (e.k === 'kami') drawKami(e);
     if (e.k === 'hornet') drawHornet(e); else if (e.k === 'iron') drawIron(e); else if (e.k === 'dread') drawDread(e);
     if (e.k === 'balloon') drawBalloon(e, e.sy ?? sy(e.wy));
     else if (e.k === 'fighter') drawFighter(e);
     else if (e.k === 'gyro') drawGyro(e);
     else if (e.k === 'zep') drawZep(e);
+    shieldGlow(e);
   }
+  blinkCol = '#ffffff';
   drawBoss();
   for (const c of clouds) drawCloud(c, false);
   for (const w of weather) {
@@ -2191,12 +2357,21 @@ function drawCloud(c, sh) {
   ctx.fill();
   ctx.restore();
 }
+// a struck shield flickers up as a coloured bubble around the ship
+function shieldGlow(e) {
+  if (!(e.shHit > 0)) return;
+  const y = e.sy ?? e.y, r = (e.k === 'zep' ? 38 : e.r) + 5, a = e.shHit / .14;
+  ctx.save(); ctx.globalAlpha = .55 * a; ctx.strokeStyle = e.shCol; ctx.lineWidth = 2;
+  if (e.k === 'zep') { ctx.beginPath(); ctx.ellipse(e.x, y, 20, 42, 0, 0, 7); ctx.stroke(); } else { ctx.beginPath(); ctx.arc(e.x, y, r, 0, 7); ctx.stroke(); }
+  ctx.globalAlpha = .12 * a; ctx.fillStyle = e.shCol; ctx.fill(); ctx.restore();
+}
 function drawFx(f) {
   const a = Math.max(0, f.life / f.max);
   if (f.k === 'smoke') { ctx.fillStyle = f.dark ? `rgba(30,28,26,${a * .55})` : `rgba(70,67,62,${a * .6})`; ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (1.6 - a * .6), 0, 7); ctx.fill(); }
   else if (f.k === 'steam') { ctx.fillStyle = `rgba(236,232,222,${a * .7})`; ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (1.8 - a * .8), 0, 7); ctx.fill(); }
   else if (f.k === 'cog') { f.rot += f.vr * .016; drawGear(f.x, f.y, f.r, f.rot, a); }
-  else if (f.k === 'spark') { ctx.fillStyle = `rgba(255,214,140,${a})`; ctx.fillRect(f.x - 1, f.y - 1, 2.2, 2.2); }
+  else if (f.k === 'spark') { if (f.col) { ctx.globalAlpha = a; ctx.fillStyle = f.col; } else ctx.fillStyle = `rgba(255,214,140,${a})`; ctx.fillRect(f.x - 1, f.y - 1, 2.2, 2.2); ctx.globalAlpha = 1; }
+  else if (f.k === 'ring') { const x = f.ent ? f.ent.x : f.x, y = f.ent ? (f.ent.sy ?? f.y) : f.y; ctx.globalAlpha = a; ctx.strokeStyle = f.col; ctx.lineWidth = 2.5 * a + .5; ctx.beginPath(); ctx.arc(x, y, f.r * (f.grow ? 1.2 - a * .8 : 1.5 - a * .5), 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
   else if (f.k === 'flash') { ctx.fillStyle = `rgba(255,244,214,${a * .9})`; ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (1.4 - a * .4), 0, 7); ctx.fill(); }
   else if (f.k === 'muzzle') { ctx.fillStyle = `rgba(255,236,190,${a})`; ctx.beginPath(); ctx.arc(f.x, f.y, 3, 0, 7); ctx.fill(); }
   else if (f.k === 'plus') { ctx.fillStyle = `rgba(250,244,228,${a})`; ctx.font = '800 11px Cinzel, serif'; ctx.textAlign = 'center'; ctx.fillText(f.txt, f.x, f.y - 10); }
