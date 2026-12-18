@@ -9,12 +9,32 @@ Comic-style phone games by Jonas. The start page (`index.html`) lets you pick a 
 | Halfpipe | [`halfpipe/`](halfpipe/) | playable |
 | The Line | [`line/`](line/) | playable |
 | Merlin | [`merlin/`](merlin/) | playable |
+| Kiwi | [`kiwi/`](kiwi/) | menu demo (in the works) |
 
 There's also a secret one: the tiny glider under the language buttons opens **Leben** ([`life/`](life/)).
 
 At the bottom, **Mehr Spiele** links to Anna's start page ([Abenteuer](https://diemmarkus.github.io/danger-in-the-jungle/)) and to the [WebAR experiments](https://diemmarkus.github.io/WebAR/) (Skiing AR lives there).
 
 Play: https://diemmarkus.github.io/maze/
+
+---
+
+## Kiwi — Die schwebenden Inseln (in the works)
+
+A new game. So far only the **menu** exists: the kiwi stands on its home island and shows its animations; *Spielen!* just says the islands are still being built.
+
+**The character.** A small kiwi bird: cute, very simple and completely flat (2D, comic outlines like the other games), with a long thin beak and little whiskers. Kiwis can't fly — that's the whole point. Its animations, all drawn in code:
+- breathing and blinking all the time;
+- **pecking grains:** when nobody touches the screen it walks to a grain on the sand, pecks two or three times, eats it and swallows (new grains pop up now and then);
+- **looking left and right** — the kiwi is a cut-out, so turning round squashes it flat for a moment like a piece of paper;
+- shaking its feathers (a few feathers float down), a little stroll;
+- tap the kiwi: it hops with a chirp and a heart; tap anywhere else: it waddles there (← → and Space on a keyboard).
+
+**The world (menu = first island).** Up in the sky the island is all water — a lake floating in the air. Palm trees stick out of the water, a red-and-white lighthouse stands in the water on a rock (its beam sweeps round) and a few metres away there is a little hut on stilts with a smoking chimney. The kiwi lives on a sandbank. Waterfalls pour off both edges, all the way down to the earth far below.
+
+**The levels.** Behind it float **6 islands** (numbered 1–6), joined by rope bridges — the kiwi can't fly, so it walks from island to island. Each island is one level: you have to finish the task on an island before the bridge to the next one opens.
+
+**How the game works:** still to be described.
 
 ---
 
