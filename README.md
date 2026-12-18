@@ -21,16 +21,20 @@ Play: https://diemmarkus.github.io/maze/
 
 ## Kiwi — Die schwebenden Inseln (in the works)
 
-A new game. So far only the **menu** exists: the kiwi stands on its home island and shows its animations; *Spielen!* just says the islands are still being built.
+A new game. So far only the **menu** exists: the kiwi lives on its home island and shows its animations; *Spielen!* just says the islands are still being built.
 
-**The character.** A small kiwi bird: cute, very simple and completely flat (2D, comic outlines like the other games), with a long thin beak and little whiskers. Kiwis can't fly — that's the whole point. Its animations, all drawn in code:
+**The look** follows a picture Markus picked: a grassy island floating above a sea of clouds in warm, golden sunlight, drawn in a soft storybook style with thin brown outlines.
+
+**2.5D.** The island top is a ground plane seen from slightly above. The kiwi is a flat cut-out that walks on it — left, right, to the front and to the back — gets smaller further back and is sorted by depth with the trees, rocks and fences (it can walk behind a tree). It can't cross the stream except over the stone bridge, so it walks round to it.
+
+**The character.** A small, fluffy kiwi bird: cute, very simple and completely flat, with big shiny eyes, a long thin beak and little whiskers. Kiwis can't fly — that's the whole point. Its animations, all drawn in code:
 - breathing and blinking all the time;
-- **pecking grains:** when nobody touches the screen it walks to a grain on the sand, pecks two or three times, eats it and swallows (new grains pop up now and then);
+- **pecking grains:** when nobody touches the screen it walks to a grain, pecks two or three times, eats it and swallows (new grains pop up now and then);
 - **looking left and right** — the kiwi is a cut-out, so turning round squashes it flat for a moment like a piece of paper;
-- shaking its feathers (a few feathers float down), a little stroll;
-- tap the kiwi: it hops with a chirp and a heart; tap anywhere else: it waddles there (← → and Space on a keyboard).
+- shaking its feathers (a few feathers float down), little strolls around the island;
+- tap the kiwi: it hops with a chirp and a heart; tap the island: it walks there (arrow keys and Space on a keyboard).
 
-**The world (menu = first island).** Up in the sky the island is all water — a lake floating in the air. Palm trees stick out of the water, a red-and-white lighthouse stands in the water on a rock (its beam sweeps round) and a few metres away there is a little hut on stilts with a smoking chimney. The kiwi lives on a sandbank. Waterfalls pour off both edges, all the way down to the earth far below.
+**The world (menu = first island).** Meadow with flowers, a winding dirt path, a stream with a little stone arch bridge, round trees, rocks, wooden fences and a small pond. On a rocky hill at the back stand a red-and-white lighthouse (its beam sweeps round) and a few metres away a little white cottage with a red roof and a smoking chimney. Waterfalls pour off the edge into the clouds; roots hang from the rocky underside.
 
 **The levels.** Behind it float **6 islands** (numbered 1–6), joined by rope bridges — the kiwi can't fly, so it walks from island to island. Each island is one level: you have to finish the task on an island before the bridge to the next one opens.
 
