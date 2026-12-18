@@ -32,13 +32,20 @@ A new game. So far only the **menu** exists: the kiwi lives on its home island a
 - **pecking grains:** when nobody touches the screen it walks to a grain, pecks two or three times, eats it and swallows (new grains pop up now and then);
 - **looking left and right** — the kiwi is a cut-out, so turning round squashes it flat for a moment like a piece of paper;
 - shaking its feathers (a few feathers float down), little strolls around the island;
-- tap the kiwi: it hops with a chirp and a heart; tap the island: it walks there (arrow keys and Space on a keyboard).
+- you steer it like in The Line: put your left thumb anywhere on the left half and drag (on the island also up = to the back, down = to the front), tap anywhere else to jump — a quick, snappy jump. Keyboard: arrows/WASD and Space. Let go for a few seconds and it goes back to its own little animations.
 
 **The world (menu = first island).** Meadow with flowers, a winding dirt path, a stream with a little stone arch bridge, round trees, rocks, wooden fences and a small pond. On a rocky hill at the back stand a red-and-white lighthouse (its beam sweeps round) and a few metres away a little white cottage with a red roof and a smoking chimney. Waterfalls pour off the edge into the clouds; roots hang from the rocky underside.
 
 **The levels.** Behind it float **6 islands** (numbered 1–6), joined by rope bridges — the kiwi can't fly, so it walks from island to island. Each island is one level: you have to finish the task on an island before the bridge to the next one opens.
 
-**How the game works:** still to be described.
+**How the game works.**
+- *Spielen!* starts **level 1, the jungle** (side view). The kiwi walks through the jungle and picks up the fruit lying on the path. At a clearing a **monkey** slides down a vine into its tree and starts throwing things at the kiwi:
+  - **junk** — nails, screwdrivers, tin cans, old boots: dodge it (walk away or jump over it); a hit costs one of the 3 hearts;
+  - **fruit** — apples, bananas, pineapples, watermelon, kiwi fruit, berries: catch it (in the air or quickly before it disappears on the ground);
+  - **the mushroom** (glowing, now and then): catch it and the kiwi grows big for 10 seconds — easier to catch fruit, but also a bigger target. *(What growing does exactly is still to be decided.)*
+- Catch **20 fruit** and the monkey gives up and climbs away. Lose all hearts and the level starts again.
+- Then the kiwi goes **home to the main island** (the big one with the lighthouse, the cottage and the waterfalls) carrying the fruit on its back. There its **wife and two children** sit in a nest. As soon as it jumps, all the fruit flies into the nest and the family eats.
+- Still to come: to leave the main island you have to **build a bridge**, putting in every bridge piece yourself. Each of the 6 islands has its own animal.
 
 ---
 
