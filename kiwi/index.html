@@ -7,12 +7,12 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Kiwi</title>
 <meta name="description" content="Ein kleiner Kiwi im Scheinwerferlicht – ganz in Schwarz und Weiß. Eines von Jonas' Spielen.">
-<meta name="claude:search" content="Black-and-white menu of a kiwi game. The screen starts black, a spotlight shoots down from the top centre and lights a small cute kiwi asleep on a big ball. It wakes up, looks around, pecks the ball, rolls it, shakes its feathers and, when nobody touches the screen, turns to the player and knocks on the glass with its beak. Only two colours, gradients are dithered.">
+<meta name="claude:search" content="Black-and-white menu of a kiwi game. The screen starts black, a spotlight shoots down from the top centre and lights a small cute kiwi asleep on a big ball. It wakes up, looks around, pecks the ball, rolls it, shakes its feathers and, when nobody touches the screen, turns to the player and knocks on the glass with its beak. Only two colours, flat shapes: a white spotlight, a black ball and a black kiwi silhouette.">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@500;700&display=swap">
 <style>
-/* Kiwi – menu. Only two colours: black and white. Light and shade are dithered (no greys, no fades). */
+/* Kiwi – menu. Only two colours: black and white, flat shapes (no greys, no dots, no fades). */
 :root{--bg:#000;--fg:#fff;--font:"Comfortaa",ui-rounded,"Trebuchet MS",sans-serif}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);touch-action:none;
   -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;overscroll-behavior:none}
@@ -51,36 +51,23 @@ h1 span{display:inline-block;visibility:hidden}
 </div>
 <script>
 'use strict';
-/* Kiwi – menu.
-   The scene (spotlight cone, light pool, ball with its shading) is drawn in grey into a small buffer
-   and then turned into pure black and white with an ordered (Bayer) dither. The kiwi is drawn on top
-   as crisp white vector shapes with black details; its shading uses dither patterns too. */
+/* Kiwi – menu. Flat shapes in two colours only: a white spotlight on black,
+   a flat black ball and the kiwi as a black silhouette (only its eyes are white). */
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
-const buf=document.createElement('canvas'),bctx=buf.getContext('2d',{willReadFrequently:true});
 const menuEl=document.getElementById('menu'),toast=document.getElementById('toast');
-const TAU=Math.PI*2,CELL=2; // one dither cell = 2 CSS px
+const TAU=Math.PI*2;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,rand=(a,b)=>a+Math.random()*(b-a);
-const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16*255);
 
-let W=0,H=0,dpr=1,BW=0,BH=0,img=null,cx=0,R=60,baseY=0,floorY=0,ks=50,maxX=60,land=false;
-let P25=null,P50=null;
-function makePattern(d){ // black dots on transparent, Bayer order, density d
-  const s=Math.max(1,Math.round(CELL*dpr)),c=document.createElement('canvas');c.width=c.height=4*s;
-  const g=c.getContext('2d');g.fillStyle='#000';
-  for(let i=0;i<16;i++)if(BAYER[i]<d*255)g.fillRect((i&3)*s,(i>>2)*s,s,s);
-  const p=ctx.createPattern(c,'repeat');p.setTransform(new DOMMatrix().scale(1/dpr));return p;
-}
+let W=0,H=0,dpr=1,cx=0,R=60,baseY=0,floorY=0,ks=50,maxX=60,land=false;
 function resize(){
   dpr=Math.min(window.devicePixelRatio||1,3);W=innerWidth;H=innerHeight;
   cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
-  BW=Math.ceil(W/CELL);BH=Math.ceil(H/CELL);buf.width=BW;buf.height=BH;img=bctx.createImageData(BW,BH);
   land=W>H*1.05;cx=W/2;
   if(land){R=Math.min(H*.16,W*.11,150);baseY=H*.56;maxX=R*1.4}
   else{R=Math.min(W*.2,H*.11,150);baseY=H*.47;maxX=Math.min(W*.5-R*1.2,R*1.6)}
   floorY=baseY+R;ks=R*.85;
   menuEl.classList.toggle('land',land);
   menuEl.style.top=(land?baseY:floorY+R*.55)+'px';
-  P25=makePattern(.25);P50=makePattern(.5);
 }
 addEventListener('resize',resize);resize();
 
@@ -102,17 +89,15 @@ const sfx={
 
 /* ---------- state ---------- */
 const ball={x:0,rot:0};
-const PATCH=[[0,.5,.2],[1.25,.74,.15],[2.5,.3,.16],[3.7,.68,.14],[4.9,.55,.17]];
 let lightX=cx;
-const motes=Array.from({length:30},()=>({u:Math.random(),v:rand(-1,1),s:rand(.01,.03),p:rand(0,TAU)}));
-const k={face:1,faceT:1,headA:0,peck:0,beak:0,front:0,zoom:0,wiggle:0,lean:0,drop:1,closed:1,
-  hopY:0,hopV:0,squash:1,jab:0,walking:false,legPhase:0,blinkAt:3,blinkOn:0,tip:{x:0,y:0}};
+const k={yaw:0,faceT:1,crouch:0,headA:0,peck:0,beak:0,front:0,zoom:0,wiggle:0,lean:0,drop:1,closed:1,
+  hopY:0,hopV:0,jab:0,walking:false,legPhase:0,blinkAt:3,blinkOn:0,tip:{x:0,y:0}};
 const pose={};
-let parts=[],act=null,nextAct=0,lastInput=0,jolt=0,menuShown=false,awake=false,T=0;
+let snap=null,snapT=-1,parts=[],act=null,nextAct=0,lastInput=0,jolt=0,menuShown=false,awake=false,T=0;
 
 function kiwiFeet(){return{x:cx+ball.x,y:baseY-R-k.hopY}}
-function kiwiScale(){return 1+k.zoom*1.35+k.jab*.22}
-function hop(v=1){if(k.hopY<=0.5){k.hopV=R*4.4*v;k.squash=1.12}}
+function kiwiScale(){return CAM/(CAM-k.zoom*1.2-k.jab*.4)}
+function hop(v=1){if(k.hopY<=0.5){k.hopV=R*4.4*v;k.crouch=0}}
 
 /* ---------- particles (all white, they shrink away instead of fading) ---------- */
 function spawn(type,x,y,o={}){parts.push(Object.assign({type,x,y,vx:0,vy:0,age:0,life:1,rot:0,vr:0},o))}
@@ -123,7 +108,7 @@ function updParts(dt){
 }
 function drawHeart(s){ctx.beginPath();ctx.moveTo(0,s*.35);ctx.bezierCurveTo(-s*1.1,-s*.3,-s*.45,-s*1.05,0,-s*.45);ctx.bezierCurveTo(s*.45,-s*1.05,s*1.1,-s*.3,0,s*.35);ctx.fill()}
 function drawParts(){
-  ctx.fillStyle='#fff';ctx.strokeStyle='#fff';ctx.lineCap='round';
+  ctx.save();ctx.globalCompositeOperation='difference';ctx.fillStyle='#fff';ctx.strokeStyle='#fff';ctx.lineCap='round';
   for(const p of parts){const q=p.age/p.life,grow=Math.min(1,p.age/.15),sh=q>.75?(1-q)/.25:1,s=grow*sh;
     ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);
     if(p.type==='heart')drawHeart(R*.16*s);
@@ -135,6 +120,7 @@ function drawParts(){
       ctx.beginPath();ctx.moveTo(Math.cos(a)*r0,Math.sin(a)*r0);ctx.lineTo(Math.cos(a)*r1,Math.sin(a)*r1);ctx.stroke()}}
     ctx.restore();
   }
+  ctx.restore();
 }
 
 /* ---------- intro timeline: black → spotlight shoots down → flicker → kiwi wakes up ---------- */
@@ -158,7 +144,7 @@ const ACTS={
     const d=Math.sign(dx),v=Math.min(Math.abs(dx),R*1.3*dt)*d;k.faceT=d;ball.x+=v;ball.rot+=v/R;k.walking=true;pose.lean=.07*d}},
   knock:{dur:3.9,fn(a,e){
     if(e<3.2)pose.front=1;
-    if(e>.5&&e<2.45)pose.zoom=1;
+    if(e>.5&&e<2.45){pose.zoom=1;pose.headA=.35}
     for(const s of[1.15,1.55,1.95]){const q=(e-s)/.14;if(q>0&&q<1)k.jab=Math.sin(q*Math.PI);
       if(q>=.5&&!a.h[s]){a.h[s]=1;jolt=1;spawn('ring',k.tip.x,k.tip.y,{life:.45});sfx.tock()}}
     if(e>2.6&&e<3.3)pose.headA=.3;
@@ -200,7 +186,7 @@ function update(dt){
   if(!awake){ // asleep on the ball until the light has settled
     pose.closed=1;pose.drop=1;
     if(T>T_HIT&&(!k.zAt||T>k.zAt)){k.zAt=T+.75;const f=kiwiFeet();spawn('z',f.x+ks*.35,f.y-ks*1.05,{vx:R*.35,vy:-R*.55,life:1.4,rot:-.2})}
-    if(T>2.7){awake=true;hop(1.1);k.squash=.85;spawn('bang',cx+ball.x+ks*.2,baseY-R-ks*1.55,{life:.8});sfx.chirp();start('intro');nextAct=T+4.2}
+    if(T>2.7){awake=true;hop(1.1);spawn('bang',cx+ball.x+ks*.2,baseY-R-ks*1.55,{life:.8});sfx.chirp();start('intro');nextAct=T+4.2}
   }
   if(act&&act.name==='intro'){const e=T-act.t0;
     if(e>.7&&e<1.9)pose.headA=-.7;if(e>1.2&&e<1.32)pose.closed=1;
@@ -218,163 +204,130 @@ function update(dt){
 
   const sm=r=>1-Math.exp(-dt*r);
   k.headA+=(pose.headA-k.headA)*sm(10);k.peck+=(pose.peck-k.peck)*sm(28);k.beak+=(pose.beak-k.beak)*sm(12);
-  k.front+=(pose.front-k.front)*sm(9);k.zoom+=(pose.zoom-k.zoom)*sm(7);k.wiggle+=(pose.wiggle-k.wiggle)*sm(14);
+  k.zoom+=(pose.zoom-k.zoom)*sm(7);k.wiggle+=(pose.wiggle-k.wiggle)*sm(14);
   k.lean+=(pose.lean-k.lean)*sm(8);k.drop+=(pose.drop-k.drop)*sm(8);
-  // turning round: the cut-out squashes flat and opens the other way
-  const fd=k.faceT-k.face;k.face+=Math.sign(fd)*Math.min(Math.abs(fd),dt*7);
+  // turning round for real: right (0) → facing you (π/2) → left (π)
+  const yT=pose.front?Math.PI/2:(k.faceT>0?0:Math.PI),yd=yT-k.yaw;k.yaw+=Math.sign(yd)*Math.min(Math.abs(yd),dt*6);
   if(k.walking)k.legPhase+=dt*15;else k.legPhase=0;
   // hop
-  if(k.hopV||k.hopY>0){k.hopV-=R*28*dt;k.hopY+=k.hopV*dt;if(k.hopY<=0){k.hopY=0;if(k.hopV<-R)k.squash=.8;k.hopV=0}}
-  k.squash+=(1-k.squash)*sm(10);
+  if(k.hopV||k.hopY>0){k.hopV-=R*28*dt;k.hopY+=k.hopV*dt;if(k.hopY<=0){k.hopY=0;if(k.hopV<-R)k.crouch=.12;k.hopV=0}}
+  k.crouch+=(0-k.crouch)*sm(8);
   jolt=Math.max(0,jolt-dt*7);
   lightX+=(cx+ball.x-lightX)*sm(4);
-  for(const m of motes){m.u+=m.s*dt;if(m.u>1)m.u-=1;m.p+=dt*.7}
   updParts(dt);
 }
 
-/* ---------- the dithered light layer ---------- */
-function renderLight(){
-  const L=light(T),g=bctx;
-  g.setTransform(1/CELL,0,0,1/CELL,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;
-  g.fillStyle='#000';g.fillRect(0,0,W,H);
-  if(L.I>0){
-    const top=-R*.4,tw=R*.14,hw=R*1.85,beamY=lerp(top,floorY+R*.6,L.len),I=L.I;
-    g.save();g.beginPath();g.rect(0,0,W,beamY);g.clip();
-    g.globalCompositeOperation='lighter';
-    for(const [wf,v0,v1] of[[1.12,.13,.07],[.78,.16,.1]]){
-      const gr=g.createLinearGradient(0,top,0,floorY);gr.addColorStop(0,`rgb(${v0*255*I|0},${v0*255*I|0},${v0*255*I|0})`);gr.addColorStop(1,`rgb(${v1*255*I|0},${v1*255*I|0},${v1*255*I|0})`);
-      g.fillStyle=gr;g.beginPath();g.moveTo(cx-tw*wf,top);g.lineTo(cx+tw*wf,top);g.lineTo(lightX+hw*wf,floorY);
-      g.lineTo(lightX+hw*wf*1.02,floorY+hw*.1);g.lineTo(lightX-hw*wf*1.02,floorY+hw*.1);g.lineTo(lightX-hw*wf,floorY);g.closePath();g.fill();
-    }
-    g.restore();
-    if(L.len>=1){
-      g.save();g.globalCompositeOperation='lighter';g.translate(lightX,floorY);g.scale(1,.24);
-      const pr=g.createRadialGradient(0,0,0,0,0,hw*1.2);const pv=.42*I*255|0;
-      pr.addColorStop(0,`rgb(${pv},${pv},${pv})`);pr.addColorStop(.75,`rgb(${pv*.5|0},${pv*.5|0},${pv*.5|0})`);pr.addColorStop(1,'#000');
-      g.fillStyle=pr;g.beginPath();g.arc(0,0,hw*1.2,0,TAU);g.fill();g.restore();
-      // shadow of the ball straight below it
-      g.fillStyle='#000';g.beginPath();g.ellipse(cx+ball.x,floorY,R*.92,R*.15,0,0,TAU);g.fill();
-    }
-    // the ball – lit from above
-    const bx=cx+ball.x,ballLit=beamY>baseY-R?1:0;
-    if(ballLit){
-      const sr=g.createRadialGradient(bx,baseY-R*.75,R*.05,bx,baseY-R*.2,R*1.9);
-      const v=a=>`rgb(${a*255*I|0},${a*255*I|0},${a*255*I|0})`;
-      sr.addColorStop(0,v(1));sr.addColorStop(.4,v(.85));sr.addColorStop(.75,v(.35));sr.addColorStop(1,v(.08));
-      g.globalCompositeOperation='source-over';g.fillStyle='#000';g.beginPath();g.arc(bx,baseY,R+CELL*1.6,0,TAU);g.fill();
-      g.fillStyle=sr;g.beginPath();g.arc(bx,baseY,R,0,TAU);g.fill();
-      g.save();g.beginPath();g.arc(bx,baseY,R,0,TAU);g.clip();g.fillStyle='#000';g.globalAlpha=.55;
-      for(const [a0,d,r] of PATCH){const a=a0+ball.rot,px=bx+Math.cos(a)*d*R,py=baseY+Math.sin(a)*d*R,f=Math.sqrt(1-d*d*.9);
-        g.beginPath();g.ellipse(px,py,r*R*f,r*R,a,0,TAU);g.fill()}
-      // the kiwi's little shadow on top of the ball
-      const f=kiwiFeet(),sh=1-Math.min(k.hopY/R,1)*.5;g.globalAlpha=.7;
-      g.beginPath();g.ellipse(f.x,baseY-R*.97,ks*.42*sh*(1+k.zoom*.4),R*.08*sh,0,0,TAU);g.fill();g.restore();
-    }
-    // dust in the light
-    if(I>.5){g.globalCompositeOperation='source-over';g.fillStyle='#fff';
-      for(const m of motes){const y=lerp(top,floorY,m.u);if(y>beamY)continue;
-        const x=lerp(cx,lightX,m.u)+(m.v*.8+Math.sin(m.p)*.15)*lerp(tw,hw,m.u);
-        if(Math.hypot(x-bx,y-baseY)<R+3)continue;g.fillRect(x-1,y-1,CELL,CELL)}}
-  }
-  // grey → black and white
-  const d=g.getImageData(0,0,BW,BH).data,o=img.data;
-  for(let y=0;y<BH;y++){const row=(y&3)<<2;let i=y*BW*4;
-    for(let x=0;x<BW;x++,i+=4){const v=d[i]>BAYER[row|(x&3)]?255:0;o[i]=o[i+1]=o[i+2]=v;o[i+3]=255}}
-  g.putImageData(img,0,0);
+/* ---------- the spotlight and the ball ---------- */
+function drawLight(){
+  const L=light(T);
+  if(L.I<.5)return;
+  const top=-R*.4,tw=R*.22,hw=R*2.3,beamY=lerp(top,floorY+R*.7,L.len);
+  ctx.save();ctx.beginPath();ctx.rect(0,0,W,beamY);ctx.clip();
+  ctx.fillStyle='#fff';ctx.beginPath();
+  ctx.moveTo(cx-tw,top);ctx.lineTo(cx+tw,top);ctx.lineTo(lightX+hw,floorY);
+  ctx.ellipse(lightX,floorY,hw,hw*.24,0,0,Math.PI);ctx.closePath();ctx.fill();
+  ctx.restore();
+  // the ball: a flat black circle
+  if(beamY>baseY-R){ctx.fillStyle='#000';ctx.beginPath();ctx.arc(cx+(snap?snap.ballX:ball.x),baseY,R,0,TAU);ctx.fill()}
 }
 
-/* ---------- the kiwi ---------- */
-function storeTip(x,y){const p=ctx.getTransform().transformPoint(new DOMPoint(x,y));k.tip.x=p.x/dpr;k.tip.y=p.y/dpr}
-function legs(u,front){
-  ctx.strokeStyle='#fff';ctx.lineCap='round';ctx.lineJoin='round';
-  for(const i of[-1,1]){
-    const ph=k.legPhase+(i>0?0:Math.PI),sw=k.walking?Math.sin(ph)*.13*u:0,lift=k.walking?Math.max(0,-Math.cos(ph))*.07*u:0;
-    const hx=front?i*.12*u:i*.07*u-.03*u,fx=hx+sw,fy=-lift;
-    ctx.lineWidth=.075*u;ctx.beginPath();ctx.moveTo(hx,-.3*u);ctx.lineTo(fx,fy);ctx.stroke();
-    ctx.lineWidth=.045*u;ctx.beginPath();
-    if(front){for(const a of[-.5,0,.5]){ctx.moveTo(fx,fy);ctx.lineTo(fx+Math.sin(a)*.11*u*(i),fy+.01*u)}}
-    else{ctx.moveTo(fx-.07*u,fy);ctx.lineTo(fx+.13*u,fy);ctx.moveTo(fx,fy);ctx.lineTo(fx+.1*u,fy-.035*u)}
-    ctx.stroke();
-  }
+/* ---------- the kiwi: a round, fluffy black silhouette; only the eyes are white ----------
+   No flat transforms: the bird is posed in 3D (turning, looking up, pecking, leaning towards you)
+   and every frame is drawn anew from that pose, like frames of a hand-drawn animation. The pose is
+   sampled 12 times a second ("on twos") and the fur outline changes a little each frame. */
+const FURS=[11,23,37].map(seed=>{let s=seed;const r=()=>(s=s*16807%2147483647)/2147483647,a=[];
+  for(let i=0;i<170;i++)a.push({l:.025+r()*.08+(r()<.14?.08+r()*.1:0),j:r()-.5,c:r()-.5});return a});
+function fur(x,y,rx,ry,flare,v){ // fuzzy outline: a spike of fur every few degrees, some longer stray hairs
+  const F=FURS[v%FURS.length],N=F.length,p=new Path2D();
+  for(let i=0;i<N;i++){const f=F[i],a0=i/N*TAU,a1=(i+.5+f.j*.6)/N*TAU,l=1+f.l*flare;
+    const bx=x+Math.cos(a0)*rx*.97,by=y+Math.sin(a0)*ry*.97;i?p.lineTo(bx,by):p.moveTo(bx,by);
+    p.lineTo(x+Math.cos(a1)*rx*l,y+Math.sin(a1)*ry*l)}
+  p.closePath();ctx.fillStyle='#000';ctx.fill(p);
+  ctx.strokeStyle='#000';ctx.lineWidth=Math.max(.6,rx*.008);ctx.lineCap='round';ctx.beginPath();
+  for(let i=0;i<N;i+=7){const f=F[i];if(f.l<.09)continue;const a=i/N*TAU,a2=a+f.c*.12,l=1+f.l*flare*1.7;
+    ctx.moveTo(x+Math.cos(a)*rx,y+Math.sin(a)*ry);ctx.quadraticCurveTo(x+Math.cos(a)*rx*(l-.05),y+Math.sin(a)*ry*(l-.05),x+Math.cos(a2)*rx*l,y+Math.sin(a2)*ry*l)}
+  ctx.stroke();
 }
-function pat(p){p.setTransform(ctx.getTransform().inverse());return p} // dither dots stay on the pixel grid
-function shade(path,u,cxs,cys,rx,ry){ // dithered underside: a crescent left over when the body is moved up
-  ctx.save();ctx.clip(path);
-  for(const [dy,p] of[[.1,P25],[.2,P50]]){const m=new Path2D();m.rect(-2*u,-2*u,4*u,4*u);m.ellipse(cxs,cys-dy*u,rx,ry,0,0,TAU);ctx.fillStyle=pat(p);ctx.fill(m,'evenodd')}
-  ctx.restore();
-}
-function eye(x,y,r,closed){
-  if(closed){ctx.strokeStyle='#000';ctx.lineWidth=r*.55;ctx.lineCap='round';ctx.beginPath();ctx.arc(x,y-r*.3,r*.95,.25*Math.PI,.75*Math.PI);ctx.stroke();return}
-  ctx.fillStyle='#000';ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();
-  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x-r*.3,y-r*.35,r*.33,0,TAU);ctx.fill();
-  ctx.beginPath();ctx.arc(x+r*.32,y+r*.3,r*.13,0,TAU);ctx.fill();
-}
-function drawSide(u){
-  legs(u,false);
-  const body=new Path2D();body.ellipse(-.05*u,-.56*u+k.drop*.04*u,.5*u,.4*u-k.drop*.03*u,.06,0,TAU);
-  ctx.fillStyle='#fff';ctx.fill(body);shade(body,u,-.05*u,-.56*u+k.drop*.04*u,.5*u,.4*u);
-  ctx.strokeStyle='#000';ctx.lineWidth=.028*u;ctx.lineCap='round';
-  for(const [x,y] of[[-.36,-.66],[-.42,-.5],[-.26,-.5],[-.16,-.72],[-.3,-.8]]){ctx.beginPath();ctx.moveTo(x*u,y*u);ctx.quadraticCurveTo((x+.04)*u,(y+.05)*u,(x+.09)*u,(y+.01)*u);ctx.stroke()}
-  ctx.save();ctx.translate(.33*u,-.8*u+k.drop*.14*u);ctx.rotate(k.headA+k.peck*1.05+k.drop*.35);
-  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,0,.25*u,0,TAU);ctx.fill();
-  // whiskers
-  ctx.strokeStyle='#fff';ctx.lineWidth=.018*u;ctx.beginPath();
-  ctx.moveTo(.2*u,-.1*u);ctx.lineTo(.4*u,-.21*u);ctx.moveTo(.23*u,-.06*u);ctx.lineTo(.45*u,-.12*u);
-  ctx.moveTo(.21*u,.13*u);ctx.lineTo(.38*u,.25*u);ctx.stroke();
-  // beak: long and thin; the lower half opens for a yawn
-  const ob=k.beak*.38;
-  ctx.fillStyle='#fff';
-  if(ob>.01){ctx.save();ctx.translate(.18*u,.05*u);ctx.rotate(ob);ctx.beginPath();ctx.moveTo(0,-.01*u);ctx.quadraticCurveTo(.38*u,.06*u,.72*u,.27*u);ctx.quadraticCurveTo(.36*u,.1*u,.01*u,.04*u);ctx.closePath();ctx.fill();ctx.restore()}
-  ctx.save();ctx.translate(.18*u,.05*u);ctx.rotate(-ob*.3);
-  ctx.beginPath();ctx.moveTo(-.01*u,-.09*u);ctx.quadraticCurveTo(.38*u,-.04*u,.74*u,.25*u);ctx.quadraticCurveTo(.38*u,.04*u,0,.02*u);ctx.closePath();ctx.fill();
-  storeTip(.74*u,.25*u);ctx.restore();
-  ctx.strokeStyle='#000';ctx.lineWidth=.02*u;ctx.beginPath();ctx.arc(.05*u,.02*u,.15*u,-.55,.55);ctx.stroke();
-  ctx.fillStyle=pat(P50);ctx.beginPath();ctx.ellipse(.02*u,.1*u,.075*u,.045*u,0,0,TAU);ctx.fill();
-  eye(.03*u,-.06*u,.068*u,k.closed);
-  ctx.restore();
-}
-function drawFront(u){
-  legs(u,true);
-  const body=new Path2D();body.ellipse(0,-.5*u,.46*u,.4*u,0,0,TAU);
-  ctx.fillStyle='#fff';ctx.fill(body);shade(body,u,0,-.5*u,.46*u,.4*u);
-  ctx.strokeStyle='#000';ctx.lineWidth=.028*u;ctx.lineCap='round';
-  for(const [x,y] of[[-.3,-.5],[.24,-.46],[-.18,-.36],[.1,-.32]]){ctx.beginPath();ctx.moveTo(x*u,y*u);ctx.quadraticCurveTo((x+.04)*u,(y+.05)*u,(x+.08)*u,y*u);ctx.stroke()}
-  ctx.save();ctx.translate(0,-.94*u);ctx.rotate(k.headA*.6);
-  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,0,.28*u,0,TAU);ctx.fill();
-  ctx.strokeStyle='#000';ctx.lineWidth=.022*u;ctx.lineCap='round';ctx.beginPath();ctx.arc(0,-.02*u,.27*u,.3*Math.PI,.7*Math.PI);ctx.stroke();
-  ctx.strokeStyle='#fff';ctx.lineWidth=.018*u;ctx.beginPath();
-  for(const i of[-1,1]){ctx.moveTo(i*.24*u,.04*u);ctx.lineTo(i*.46*u,-.03*u);ctx.moveTo(i*.24*u,.1*u);ctx.lineTo(i*.45*u,.15*u)}ctx.stroke();
-  ctx.fillStyle=pat(P50);for(const i of[-1,1]){ctx.beginPath();ctx.ellipse(i*.17*u,.08*u,.065*u,.04*u,0,0,TAU);ctx.fill()}
-  eye(-.115*u,-.03*u,.07*u,k.closed);eye(.115*u,-.03*u,.07*u,k.closed);
-  // beak pointing at you: the closer it comes, the shorter it looks
-  const L=lerp(.3,.07,k.zoom)*u,bw=.05*u;
-  ctx.fillStyle='#fff';ctx.strokeStyle='#000';ctx.lineWidth=.02*u;ctx.lineJoin='round';
-  ctx.beginPath();ctx.moveTo(-bw,.03*u);ctx.quadraticCurveTo(-bw*.4,.03*u+L*.6,0,.03*u+L);ctx.quadraticCurveTo(bw*.4,.03*u+L*.6,bw,.03*u);ctx.stroke();
-  if(k.zoom>.3){ctx.beginPath();ctx.arc(0,.03*u+L,bw*.45,0,TAU);ctx.fill();ctx.stroke()}
-  storeTip(0,.03*u+L);
-  ctx.restore();
-}
+const CAM=4; // camera distance in kiwi units
+const V=(x,y,z)=>({x,y,z}),add=(a,b,s=1)=>V(a.x+b.x*s,a.y+b.y*s,a.z+b.z*s),norm=a=>{const l=Math.hypot(a.x,a.y,a.z)||1;return V(a.x/l,a.y/l,a.z/l)};
 function drawKiwi(){
-  if(light(T).I<.5)return;
-  const f=kiwiFeet(),u=ks,S=kiwiScale(),br=Math.sin(T*2.4)*.022;
-  ctx.save();ctx.translate(f.x,f.y);ctx.rotate(k.lean);ctx.scale(S,S);
-  const sq=k.squash;ctx.scale((1+br)/Math.sqrt(sq),(1-br)*sq);
-  if(k.wiggle>.01){ctx.translate(0,-.5*u);ctx.rotate(Math.sin(T*46)*.13*k.wiggle);ctx.translate(0,.5*u)}
-  const fr=k.front;
-  if(fr<.5){let xs=(1-2*fr)*k.face;if(Math.abs(xs)<.06)xs=.06*(Math.sign(k.faceT)||1);ctx.scale(xs,1);drawSide(u)}
-  else{ctx.scale(Math.max(.06,2*fr-1),1);drawFront(u)}
-  ctx.restore();
+  if(light(T).I<.5||!snap)return;
+  const s=snap,u=ks,ox=cx+s.ballX,oy=baseY-R-s.hopY;
+  const yaw=s.yaw,pitch=-s.headA*.8-s.peck*.95-s.drop*.4;
+  const crouch=(s.peck*.08+s.drop*.06+s.crouch)*u,breath=Math.sin(s.T*2.4)*.018;
+  const shake=s.wiggle>.01?Math.sin(s.T*46)*.06*u*s.wiggle:0,depth=(s.zoom*1.2+s.jab*.4)*u;
+  const per=z=>CAM*u/(CAM*u-z),P=p=>{const q=per(p.z);return{x:ox+p.x*q,y:oy+p.y*q,q}};
+  // body frame: F forward (beak), U up, S side (towards the viewer when facing right); y points down
+  const cy_=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+  const F=V(cy_*cp,-sp,sy*cp),U=V(cy_*sp,-cp,sy*sp),S=V(-sy,0,cy_),Fh=V(cy_,0,sy);
+  const C=V(s.lean*u*.8+shake,-.62*u+crouch,depth),rx=.56*u*(1-breath*.5),ry=(.52+breath)*u-s.drop*.03*u;
+  const surf=(a,b,c)=>{const d=norm(add(add(V(F.x*a,F.y*a,F.z*a),U,b),S,c));return{d,p:V(C.x+d.x*rx,C.y+d.y*ry,C.z+d.z*rx)}};
+  ctx.lineCap='round';ctx.lineJoin='round';
+
+  // legs (drawn first: the round body sits on top of them)
+  for(const i of[-1,1]){
+    const ph=s.legPhase+(i>0?0:Math.PI),sw=s.walking?Math.sin(ph)*.13*u:0,lift=s.walking?Math.max(0,-Math.cos(ph))*.07*u:0;
+    const side=V(S.x*.15*u*i,0,S.z*.15*u*i);
+    const hip=add(V(C.x+side.x,-.2*u+crouch*.7,depth*.6+side.z),Fh,.02*u),foot=add(V(side.x,-lift,side.z),Fh,sw+.02*u);
+    const knee=add(V((hip.x+foot.x)/2,(hip.y+foot.y)/2,(hip.z+foot.z)/2),Fh,.03*u+crouch*.9);
+    const h=P(hip),kn=P(knee),f=P(foot);
+    ctx.strokeStyle='#000';ctx.lineWidth=.075*u*f.q;ctx.beginPath();ctx.moveTo(h.x,h.y);ctx.quadraticCurveTo(kn.x,kn.y,f.x,f.y);ctx.stroke();
+    // three long front toes with claws, one short back toe
+    ctx.lineWidth=.04*u*f.q;ctx.beginPath();
+    const toes=[[-.45,.17],[0,.21],[.45,.17]].map(([a,l])=>{const d=V(Math.cos(yaw+a),0,Math.sin(yaw+a)),e=P(add(foot,d,l*u));ctx.moveTo(f.x,f.y);ctx.lineTo(e.x,e.y);return[d,e]});
+    const b=P(add(foot,Fh,-.08*u));ctx.moveTo(f.x,f.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+    ctx.lineWidth=.022*u*f.q;ctx.beginPath();
+    for(const [d,e] of toes){const c=P(add(add(foot,d,.25*u),V(0,1,0),.035*u));ctx.moveTo(e.x,e.y);ctx.lineTo(c.x,c.y)}ctx.stroke();
+  }
+
+  // long thin beak, curved a little downwards; it opens for a yawn
+  const base=surf(.93,.04,0),L=.62*u,open=s.beak*.1*u;
+  const beakPts=sgn=>{const pts=[];for(let i=0;i<=16;i++){const t=i/16;let p=add(base.p,F,L*t);p=add(p,U,-.32*L*t*t+sgn*open*t);pts.push([P(p),u*(.06*(1-t)+.018)])}return pts};
+  const drawBeak=()=>{
+    const halves=s.beak>.02?[1,-1]:[0];
+    for(const pass of[0,1]){ // pass 0: a thin white edge, so the beak shows in front of the black body
+      if(pass===0&&base.d.z<.3)continue;
+      ctx.strokeStyle=pass?'#000':'#fff';
+      for(const h of halves){const pts=beakPts(h);
+        for(let i=1;i<pts.length;i++){if(pass===0&&i<3)continue;const [a,w]=pts[i-1],[b]=pts[i];
+          ctx.lineWidth=2*w*b.q+(pass?0:3.5);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}}
+    }
+    const tip=beakPts(0)[16][0];k.tip.x=tip.x;k.tip.y=tip.y;
+  };
+  if(base.d.z<0)drawBeak();
+
+  // the round, fluffy body
+  const c=P(C);fur(c.x,c.y,rx*c.q,ry*c.q,1+s.wiggle*1.2,s.boil);
+
+  // whiskers round the base of the beak
+  ctx.strokeStyle='#000';ctx.lineWidth=Math.max(.7,.012*u);ctx.beginPath();
+  for(const i of[-1,1])for(const [up,out] of[[.16,.12],[.05,.17],[-.08,.12]]){
+    const a3=surf(.88,.1,.28*i).p,b3=add(add(add(a3,F,.26*u),U,up*u),S,out*u*i),a=P(a3),b=P(b3);ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y)}
+  ctx.stroke();
+
+  // eyes: white ring, black pupil, two white highlights; seen at an angle they get narrower
+  for(const i of[-1,1]){
+    const e=surf(.7,.42,.44*i),vis=e.d.z;if(vis<.06)continue;
+    const p=P(e.p),r=.088*u*p.q,ang=Math.atan2(e.d.y,e.d.x),sq=.3+.7*vis;
+    ctx.save();ctx.translate(p.x,p.y);
+    if(s.closed){ctx.strokeStyle='#fff';ctx.lineWidth=r*.4;ctx.beginPath();ctx.ellipse(0,-r*.35,r*.95*sq,r*.95,0,.2*Math.PI,.8*Math.PI);ctx.stroke();ctx.restore();continue}
+    ctx.rotate(ang);ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(0,0,r*sq,r,0,0,TAU);ctx.fill();
+    ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(0,0,r*.8*sq,r*.8,0,0,TAU);ctx.fill();ctx.rotate(-ang);
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-r*.25*sq,-r*.3,r*.27*Math.sqrt(sq),0,TAU);ctx.fill();
+    ctx.beginPath();ctx.arc(r*.3*sq,r*.3,r*.11,0,TAU);ctx.fill();ctx.restore();
+  }
+  if(base.d.z>=0)drawBeak();
 }
 
 /* ---------- loop ---------- */
 let last=performance.now();
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;
-  update(dt);renderLight();
-  ctx.setTransform(dpr,0,0,dpr,0,0);
+  update(dt);
+  if(!snap||T-snapT>=1/12){snapT=T;snap=Object.assign({},k,{ballX:ball.x,T,boil:snap?snap.boil+1:0})}
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
   if(jolt>0)ctx.translate(rand(-1,1)*3*jolt,rand(-1,1)*3*jolt);
-  ctx.imageSmoothingEnabled=false;ctx.drawImage(buf,0,0,BW*CELL,BH*CELL);
-  drawKiwi();drawParts();
+  drawLight();drawKiwi();drawParts();
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
