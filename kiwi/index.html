@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Kiwi</title>
 <meta name="description" content="Ein kleiner Kiwi im Scheinwerferlicht – ganz in Schwarz und Weiß. Eines von Jonas' Spielen.">
-<meta name="claude:search" content="Black-and-white menu of a kiwi game. The screen starts black, a spotlight shoots down from the top centre and lights a small cute kiwi asleep on a big ball. It wakes up, looks around, pecks the ball, rolls it, shakes its feathers and, when nobody touches the screen, turns to the player and knocks on the glass with its beak. Only two colours, flat shapes: a white spotlight, a black ball and a black kiwi silhouette.">
+<meta name="claude:search" content="Black-and-white menu of a kiwi game. The screen starts black, a spotlight shoots down from the top centre and lights a small cute fluffy kiwi asleep on top of a huge black sphere. It wakes up, looks around, pecks the ball, rolls it, shakes its feathers and, when nobody touches the screen, turns to the player and knocks on the glass with its beak. Only two colours, flat shapes: a white spotlight, a black ball and a black kiwi silhouette.">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@500;700&display=swap">
@@ -85,16 +85,17 @@ const menuEl=document.getElementById('menu');
 const TAU=Math.PI*2;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,rand=(a,b)=>a+Math.random()*(b-a);
 
-let W=0,H=0,dpr=1,cx=0,R=60,baseY=0,floorY=0,ks=50,maxX=60,land=false;
+let W=0,H=0,dpr=1,cx=0,R=60,baseY=0,PR=1000,ks=50,maxX=60,land=false;
 function resize(){
   dpr=Math.min(window.devicePixelRatio||1,3);W=innerWidth;H=innerHeight;
   cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
   land=W>H*1.05;cx=W/2;
-  if(land){R=Math.min(H*.16,W*.11,150);baseY=H*.56;maxX=R*1.4}
-  else{R=Math.min(W*.2,H*.11,150);baseY=H*.47;maxX=Math.min(W*.5-R*1.2,R*1.6)}
-  floorY=baseY+R;ks=R*.85;
+  // the kiwi stands on top of a huge black sphere: only a gentle arc of it shows
+  if(land){R=Math.min(H*.2,W*.12,170);baseY=H*.68;maxX=R*1.6}
+  else{R=Math.min(W*.25,H*.14,170);baseY=H*.6;maxX=Math.min(W*.5-R*1.2,R*1.6)}
+  PR=Math.max(W,H)*1.5;ks=R*.95;
   menuEl.classList.toggle('land',land);
-  menuEl.style.top=(land?baseY:floorY+R*.55)+'px';
+  menuEl.style.top=(baseY+(H-baseY)*(land?.5:.22))+'px';
 }
 addEventListener('resize',resize);resize();
 
@@ -121,7 +122,8 @@ const k=newPose();
 const pose={};
 let mode='menu',snap=null,snapT=-1,parts=[],act=null,nextAct=0,lastInput=0,jolt=0,menuShown=false,awake=false,T=0;
 
-function kiwiFeet(){return{x:cx+ball.x,y:baseY-R-k.hopY}}
+function planetY(x){const d=x-cx;return baseY+PR-Math.sqrt(Math.max(0,PR*PR-d*d))}
+function kiwiFeet(){return{x:cx+ball.x,y:planetY(cx+ball.x)-k.hopY}}
 function kiwiScale(){return CAM/(CAM-k.zoom*1.2-k.jab*.4)}
 function hop(v=1){if(k.hopY<=0.5){k.hopV=R*4.4*v;k.crouch=0}}
 
@@ -140,11 +142,11 @@ function drawParts(){
     if(p.type==='heart')drawHeart(Rp*.16*s);
     else if(p.type==='z'){ctx.font=`700 ${Rp*.22*s+1}px Comfortaa,sans-serif`;ctx.textAlign='center';ctx.fillText('z',0,0)}
     else if(p.type==='bang'){ctx.font=`700 ${Rp*.42*s+1}px Comfortaa,sans-serif`;ctx.textAlign='center';ctx.fillText('!',0,0)}
-    else if(p.type==='feather'){ctx.scale(s,s);ctx.beginPath();ctx.ellipse(0,0,Rp*.09,Rp*.03,0,0,TAU);ctx.fill();ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-Rp*.13,0);ctx.lineTo(Rp*.09,0);ctx.stroke()}
+    else if(p.type==='feather'){ctx.globalCompositeOperation='source-over';ctx.fillStyle=ctx.strokeStyle='#000';ctx.scale(s,s);ctx.beginPath();ctx.ellipse(0,0,Rp*.09,Rp*.03,0,0,TAU);ctx.fill();ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-Rp*.13,0);ctx.lineTo(Rp*.09,0);ctx.stroke()}
     else if(p.type==='ring'){ctx.lineWidth=Math.max(.01,3.5*(1-q));ctx.beginPath();ctx.arc(0,0,Rp*(.08+q*.55),0,TAU);ctx.stroke()}
     else if(p.type==='spark'){ctx.lineWidth=2*(1-q)+.01;for(let i=0;i<5;i++){const a=-Math.PI/2+(i-2)*.55,r0=Rp*(.05+q*.12),r1=r0+Rp*.07*(1-q);
       ctx.beginPath();ctx.moveTo(Math.cos(a)*r0,Math.sin(a)*r0);ctx.lineTo(Math.cos(a)*r1,Math.sin(a)*r1);ctx.stroke()}}
-    ctx.restore();
+    ctx.restore();ctx.globalCompositeOperation='difference';ctx.fillStyle=ctx.strokeStyle='#fff';
   }
   ctx.restore();
 }
@@ -167,7 +169,7 @@ const ACTS={
   yawn:{dur:1.9,fn(a,e){if(e>.2&&e<1.4){pose.beak=1;pose.headA=-.4;pose.closed=1}}},
   shake:{dur:1.1,fn(a,e){if(e<.75)pose.wiggle=1;if(e>.35&&!a.f){a.f=1;const f=kiwiFeet();for(let i=0;i<4;i++)spawn('feather',f.x+rand(-.5,.5)*ks,f.y-ks*rand(.3,.8),{life:rand(1.3,2),rot:rand(0,TAU),vy:-R*rand(.2,.5)})}}},
   roll:{dur:9,fn(a,e,dt){const dx=a.tx-ball.x;if(Math.abs(dx)<2||e>8){a.done=1;return}
-    const d=Math.sign(dx),v=Math.min(Math.abs(dx),R*1.3*dt)*d;k.faceT=d;ball.x+=v;ball.rot+=v/R;k.walking=true;pose.lean=.07*d}},
+    const d=Math.sign(dx),v=Math.min(Math.abs(dx),R*1.1*dt)*d;k.faceT=d;ball.x+=v;k.walking=true}},
   knock:{dur:3.9,fn(a,e){
     if(e<3.2)pose.front=1;
     if(e>.5&&e<2.45){pose.zoom=1;pose.headA=.35}
@@ -185,6 +187,15 @@ function pickAct(){
 }
 
 /* ---------- input ---------- */
+/* touching the screen: the kiwi's head and eyes follow your finger; a short tap beside it makes it walk there */
+const touch={on:false,x:0,y:0,x0:0,y0:0,t0:0,id:null};
+function lookAt(o,p,fx,fy,px,py,u,canTurn){
+  const dir=Math.cos(o.yaw)>=0?1:-1,hx=fx+dir*.3*u,hy=fy-.8*u,dx=px-hx,dy=py-hy,ad=Math.abs(dx),d=Math.hypot(dx,dy)||1;
+  if(canTurn&&dx*dir<-u*.5)o.faceT=Math.sign(dx);           // you are behind it: it turns round
+  p.hYaw=dir*Math.PI/2*.85*clamp(1-ad/(u*2.2),0,1);         // close in front: it looks at you
+  p.hPitch=clamp(Math.atan2(-dy,Math.max(ad,u*.6)),-.8,.9);  // up or down
+  p.lookX=dx/d;p.lookY=dy/d;
+}
 cv.addEventListener('pointerdown',e=>{
   if(mode!=='menu')return;audio();lastInput=T;if(!awake||(act&&act.name==='intro'))return;
   const f=kiwiFeet(),S=kiwiScale(),hx=f.x,hy=f.y-ks*.55*S;
@@ -193,10 +204,14 @@ cv.addEventListener('pointerdown',e=>{
     hop();sfx.chirp();spawn('heart',hx+rand(-.2,.2)*ks,hy-ks*.7*S,{vy:-R*.9,life:1.1});return;
   }
   if(act&&act.name==='knock'){act=null;hop(.7);spawn('bang',f.x,f.y-ks*1.6,{life:.7});return}
-  const tx=clamp(e.clientX-cx,-maxX,maxX);
-  if(Math.abs(tx-ball.x)>R*.4)start('roll',{tx});else{k.faceT=Math.sign(e.clientX-f.x)||1;act=null}
+  if(act&&act.name!=='roll')act=null;
+  Object.assign(touch,{on:true,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t0:T,id:e.pointerId});cv.setPointerCapture(e.pointerId);
   nextAct=T+rand(2.5,4);
 });
+cv.addEventListener('pointermove',e=>{if(mode!=='menu'||!touch.on||e.pointerId!==touch.id)return;touch.x=e.clientX;touch.y=e.clientY;lastInput=T});
+function touchEnd(e){if(mode!=='menu'||!touch.on||e.pointerId!==touch.id)return;touch.on=false;lastInput=T;nextAct=T+rand(2.5,4);
+  if(T-touch.t0<.3&&Math.hypot(touch.x-touch.x0,touch.y-touch.y0)<12){const tx=clamp(touch.x-cx,-maxX,maxX);if(Math.abs(tx-ball.x)>R*.4)start('roll',{tx})}}
+cv.addEventListener('pointerup',touchEnd);cv.addEventListener('pointercancel',touchEnd);
 document.getElementById('play').addEventListener('click',()=>{audio();sfx.pop();openGame()});
 addEventListener('keydown',e=>{if(mode!=='menu')return;lastInput=T;if(!awake||(act&&act.name==='intro'))return;
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){const d=e.key==='ArrowLeft'?-1:1;start('roll',{tx:clamp(ball.x+d*R*.8,-maxX,maxX)})}
@@ -204,7 +219,8 @@ addEventListener('keydown',e=>{if(mode!=='menu')return;lastInput=T;if(!awake||(a
 
 /* ---------- pose animation, shared by the menu and the game ---------- */
 function newPose(){return{yaw:0,faceT:1,crouch:0,headA:0,peck:0,beak:0,zoom:0,wiggle:0,lean:0,drop:1,closed:1,
-  hopY:0,hopV:0,jab:0,walking:false,legSpeed:15,legPhase:0,blinkAt:3,blinkOn:0,tip:{x:0,y:0}}}
+  hopY:0,hopV:0,jab:0,walking:false,legSpeed:15,legPhase:0,blinkAt:3,blinkOn:0,tip:{x:0,y:0},
+  hYaw:0,hPitch:0,lookX:0,lookY:0,swX:0,swY:0,move:0}}
 function animate(o,p,dt,hs){
   if(T>o.blinkAt){o.blinkOn=.13;o.blinkAt=T+rand(1.8,4.8)}
   o.blinkOn=Math.max(0,o.blinkOn-dt);
@@ -218,19 +234,26 @@ function animate(o,p,dt,hs){
   if(o.walking)o.legPhase+=dt*o.legSpeed;else o.legPhase=0;
   if(o.hopV||o.hopY>0){o.hopV-=hs*28*dt;o.hopY+=o.hopV*dt;if(o.hopY<=0){o.hopY=0;if(o.hopV<-hs)o.crouch=.12;o.hopV=0}}
   o.crouch+=(0-o.crouch)*sm(8);
+  o.hYaw+=((p.hYaw||0)-o.hYaw)*sm(9);o.hPitch+=((p.hPitch||0)-o.hPitch)*sm(9);
+  o.lookX+=((p.lookX||0)-o.lookX)*sm(12);o.lookY+=((p.lookY||0)-o.lookY)*sm(12);
+  // the fur swings against the movement, and only while moving
+  const dir=Math.cos(o.yaw),vy=o.hopY>0?clamp(o.hopV/(hs*4),-1,1):0;
+  const tx=(o.walking?-dir*(.25+.2*Math.sin(o.legPhase*2)):0)+(p.move||0)*-.4+(o.wiggle>.02?Math.sin(T*46)*o.wiggle*.6:0)+(o.yaw-(o.yawPrev??o.yaw))/Math.max(dt,1e-3)*-.05;
+  const ty=vy*.7+(p.fallV||0)*-.8+(o.walking?Math.abs(Math.sin(o.legPhase))*.15:0);
+  o.yawPrev=o.yaw;o.swX+=(tx-o.swX)*sm(10);o.swY+=(ty-o.swY)*sm(10);
 }
-const snapOf=(o,extra,prev)=>Object.assign({},o,extra,{T,boil:prev?prev.boil+1:0});
+const snapOf=(o,extra)=>Object.assign({},o,extra,{T});
 
 /* ---------- update ---------- */
 function update(dt){
   T+=dt;
-  for(const key of['headA','peck','beak','front','zoom','wiggle','lean'])pose[key]=0;
+  for(const key of['headA','peck','beak','front','zoom','wiggle','lean','hYaw','hPitch','lookX','lookY','move'])pose[key]=0;
   pose.closed=0;pose.drop=0;k.walking=false;k.jab=0;
 
   if(!awake){ // asleep on the ball until the light has settled
     pose.closed=1;pose.drop=1;
     if(T>T_HIT&&(!k.zAt||T>k.zAt)){k.zAt=T+.75;const f=kiwiFeet();spawn('z',f.x+ks*.35,f.y-ks*1.05,{vx:R*.35,vy:-R*.55,life:1.4,rot:-.2})}
-    if(T>2.7){awake=true;hop(1.1);spawn('bang',cx+ball.x+ks*.2,baseY-R-ks*1.55,{life:.8});sfx.chirp();start('intro');nextAct=T+4.2}
+    if(T>2.7){awake=true;hop(1.1);spawn('bang',cx+ball.x+ks*.2,baseY-ks*1.7,{life:.8});sfx.chirp();start('intro');nextAct=T+4.2}
   }
   if(act&&act.name==='intro'){const e=T-act.t0;
     if(e>.7&&e<1.9)pose.headA=-.7;if(e>1.2&&e<1.32)pose.closed=1;
@@ -241,6 +264,7 @@ function update(dt){
   else if(awake&&T>nextAct)pickAct();
   if(act&&act.name==='intro'&&act.t0===undefined)act.t0=T;
 
+  if(touch.on&&awake&&!(act&&(act.name==='intro'||act.name==='knock'))){const f=kiwiFeet();lookAt(k,pose,f.x,f.y,touch.x,touch.y,ks,!(act&&act.name==='roll'))}
   animate(k,pose,dt,R);
   jolt=Math.max(0,jolt-dt*7);
   lightX+=(cx+ball.x-lightX)*(1-Math.exp(-dt*4));
@@ -251,67 +275,70 @@ function update(dt){
 function drawLight(){
   const L=light(T);
   if(L.I<.5)return;
-  const top=-R*.4,tw=R*.22,hw=R*2.3,beamY=lerp(top,floorY+R*.7,L.len);
+  // the beam is cut off by the big sphere: it is drawn down past its top and the sphere covers the rest
+  const top=-R*.4,tw=R*.22,hw=R*2,bot=baseY+R*.6,beamY=lerp(top,bot,L.len),bw=hw*(bot-top)/(baseY-top);
   ctx.save();ctx.beginPath();ctx.rect(0,0,W,beamY);ctx.clip();
   ctx.fillStyle='#fff';ctx.beginPath();
-  ctx.moveTo(cx-tw,top);ctx.lineTo(cx+tw,top);ctx.lineTo(lightX+hw,floorY);
-  ctx.ellipse(lightX,floorY,hw,hw*.24,0,0,Math.PI);ctx.closePath();ctx.fill();
+  ctx.moveTo(cx-tw,top);ctx.lineTo(cx+tw,top);ctx.lineTo(lightX+bw,bot);ctx.lineTo(lightX-bw,bot);ctx.closePath();ctx.fill();
   ctx.restore();
-  // the ball: a flat black circle
-  if(beamY>baseY-R){ctx.fillStyle='#000';ctx.beginPath();ctx.arc(cx+(snap?snap.ballX:ball.x),baseY,R,0,TAU);ctx.fill()}
+  ctx.fillStyle='#000';ctx.beginPath();ctx.arc(cx,baseY+PR,PR,0,TAU);ctx.fill();
 }
 
-/* ---------- the kiwi: a round, fluffy black silhouette; only the eyes are white ----------
-   No flat transforms: the bird is posed in 3D (turning, looking up, pecking, leaning towards you)
-   and every frame is drawn anew from that pose, like frames of a hand-drawn animation. The pose is
-   sampled 12 times a second ("on twos") and the fur outline changes a little each frame. */
-const FURS=[11,23,37].map(seed=>{let s=seed;const r=()=>(s=s*16807%2147483647)/2147483647,a=[];
+/* ---------- the kiwi: a round, fluffy black silhouette with a head; only the eyes are white ----------
+   No flat transforms: the bird is posed in 3D (turning, looking up, pecking, leaning towards you,
+   head turning on its own to look at your finger) and every frame is drawn anew from that pose,
+   like frames of a hand-drawn animation, 12 times a second ("on twos"). The fur keeps its shape;
+   it only swings when the kiwi moves (walking, hopping, shaking, turning, falling). */
+const FURS=[11,23].map(seed=>{let s=seed;const r=()=>(s=s*16807%2147483647)/2147483647,a=[];
   for(let i=0;i<170;i++)a.push({l:.025+r()*.08+(r()<.14?.08+r()*.1:0),j:r()-.5,c:r()-.5});return a});
-function fur(x,y,rx,ry,flare,v){ // fuzzy outline: a spike of fur every few degrees, some longer stray hairs
-  const F=FURS[v%FURS.length],N=F.length,p=new Path2D();
-  for(let i=0;i<N;i++){const f=F[i],a0=i/N*TAU,a1=(i+.5+f.j*.6)/N*TAU,l=1+f.l*flare;
+function fur(x,y,rx,ry,flare,F,swx,swy){ // fuzzy outline; the hair tips are pushed by the movement (swx, swy)
+  const N=F.length,p=new Path2D();
+  for(let i=0;i<N;i++){const f=F[i],a0=i/N*TAU,a1=(i+.5+f.j*.6)/N*TAU,l=f.l*flare,g=.7+f.c*.6;
     const bx=x+Math.cos(a0)*rx*.97,by=y+Math.sin(a0)*ry*.97;i?p.lineTo(bx,by):p.moveTo(bx,by);
-    p.lineTo(x+Math.cos(a1)*rx*l,y+Math.sin(a1)*ry*l)}
+    p.lineTo(x+Math.cos(a1)*rx*(1+l)+swx*rx*l*3*g,y+Math.sin(a1)*ry*(1+l)+swy*ry*l*3*g)}
   p.closePath();ctx.fillStyle='#000';ctx.fill(p);
-  ctx.strokeStyle='#000';ctx.lineWidth=Math.max(.6,rx*.008);ctx.lineCap='round';ctx.beginPath();
-  for(let i=0;i<N;i+=7){const f=F[i];if(f.l<.09)continue;const a=i/N*TAU,a2=a+f.c*.12,l=1+f.l*flare*1.7;
-    ctx.moveTo(x+Math.cos(a)*rx,y+Math.sin(a)*ry);ctx.quadraticCurveTo(x+Math.cos(a)*rx*(l-.05),y+Math.sin(a)*ry*(l-.05),x+Math.cos(a2)*rx*l,y+Math.sin(a2)*ry*l)}
+  ctx.strokeStyle='#000';ctx.lineWidth=Math.max(.6,rx*.01);ctx.lineCap='round';ctx.beginPath();
+  for(let i=0;i<N;i+=7){const f=F[i];if(f.l<.09)continue;const a=i/N*TAU,a2=a+f.c*.12,l=f.l*flare*1.7;
+    const ex=x+Math.cos(a2)*rx*(1+l)+swx*rx*l*4,ey=y+Math.sin(a2)*ry*(1+l)+swy*ry*l*4;
+    ctx.moveTo(x+Math.cos(a)*rx,y+Math.sin(a)*ry);ctx.quadraticCurveTo(x+Math.cos(a)*rx*(1+l*.8),y+Math.sin(a)*ry*(1+l*.8),ex,ey)}
   ctx.stroke();
 }
 const CAM=4; // camera distance in kiwi units
 const V=(x,y,z)=>({x,y,z}),add=(a,b,s=1)=>V(a.x+b.x*s,a.y+b.y*s,a.z+b.z*s),norm=a=>{const l=Math.hypot(a.x,a.y,a.z)||1;return V(a.x/l,a.y/l,a.z/l)};
+function frame3(yaw,pitch){const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+  return{F:V(cy*cp,-sp,sy*cp),U:V(cy*sp,-cp,sy*sp),S:V(-sy,0,cy)}} // forward, up, side (towards you when facing right); y down
 function drawKiwi(s,ox,oy,u,slope=0){
-  if(!s)return;const tg=Math.tan(slope),gy=x=>-x*tg; // feet follow the ground's slope
-  const yaw=s.yaw,pitch=-s.headA*.8-s.peck*.95-s.drop*.4;
+  if(!s)return;const gy=x=>-x*Math.tan(slope); // feet follow the ground's slope
+  const yaw=s.yaw,pitch=-s.headA*.5-s.peck*.45-s.drop*.25;
   const crouch=(s.peck*.08+s.drop*.06+s.crouch)*u,breath=Math.sin(s.T*2.4)*.018;
   const shake=s.wiggle>.01?Math.sin(s.T*46)*.06*u*s.wiggle:0,depth=(s.zoom*1.2+s.jab*.4)*u;
   const per=z=>CAM*u/(CAM*u-z),P=p=>{const q=per(p.z);return{x:ox+p.x*q,y:oy+p.y*q,q}};
-  // body frame: F forward (beak), U up, S side (towards the viewer when facing right); y points down
-  const cy_=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
-  const F=V(cy_*cp,-sp,sy*cp),U=V(cy_*sp,-cp,sy*sp),S=V(-sy,0,cy_),Fh=V(cy_,0,sy);
-  const C=V(s.lean*u*.8+shake,-.62*u+crouch,depth),rx=.56*u*(1-breath*.5),ry=(.52+breath)*u-s.drop*.03*u;
-  const surf=(a,b,c)=>{const d=norm(add(add(V(F.x*a,F.y*a,F.z*a),U,b),S,c));return{d,p:V(C.x+d.x*rx,C.y+d.y*ry,C.z+d.z*rx)}};
+  const B=frame3(yaw,pitch),Fh=V(Math.cos(yaw),0,Math.sin(yaw));
+  // the head turns and nods on its own (looking at your finger, looking up, pecking)
+  const H3=frame3(yaw+s.hYaw,pitch+s.hPitch-s.headA*.45-s.peck*.75-s.drop*.2);
+  const C=V(s.lean*u*.8+shake,-.56*u+crouch,depth),rx=.52*u*(1-breath*.5),ry=(.47+breath)*u-s.drop*.03*u;
+  const HC=add(add(C,B.F,.37*u),B.U,.19*u-s.drop*.08*u),hr=.29*u;
+  const surfH=(a,b,c)=>{const d=norm(add(add(V(H3.F.x*a,H3.F.y*a,H3.F.z*a),H3.U,b),H3.S,c));return{d,p:V(HC.x+d.x*hr,HC.y+d.y*hr,HC.z+d.z*hr)}};
   ctx.lineCap='round';ctx.lineJoin='round';
 
   // legs (drawn first: the round body sits on top of them)
   for(const i of[-1,1]){
     const ph=s.legPhase+(i>0?0:Math.PI),sw=s.walking?Math.sin(ph)*.13*u:0,lift=s.walking?Math.max(0,-Math.cos(ph))*.07*u:0;
-    const side=V(S.x*.15*u*i,0,S.z*.15*u*i);
+    const side=V(B.S.x*.15*u*i,0,B.S.z*.15*u*i);
     const hip=add(V(C.x+side.x,-.2*u+crouch*.7,depth*.6+side.z),Fh,.02*u),foot=add(V(side.x,-lift,side.z),Fh,sw+.02*u);foot.y+=gy(foot.x);
     const knee=add(V((hip.x+foot.x)/2,(hip.y+foot.y)/2,(hip.z+foot.z)/2),Fh,.03*u+crouch*.9);
     const h=P(hip),kn=P(knee),f=P(foot);
     ctx.strokeStyle='#000';ctx.lineWidth=.075*u*f.q;ctx.beginPath();ctx.moveTo(h.x,h.y);ctx.quadraticCurveTo(kn.x,kn.y,f.x,f.y);ctx.stroke();
-    // three long front toes with claws, one short back toe
     ctx.lineWidth=.04*u*f.q;ctx.beginPath();
-    const toes=[[-.45,.17],[0,.21],[.45,.17]].map(([a,l])=>{const d=V(Math.cos(yaw+a),0,Math.sin(yaw+a)),e=P(add(foot,d,l*u));ctx.moveTo(f.x,f.y);ctx.lineTo(e.x,e.y);return[d,e]});
-    const b=P(add(foot,Fh,-.08*u));ctx.moveTo(f.x,f.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+    const toes=[[-.45,.17],[0,.21],[.45,.17]].map(([a,l])=>{const d=V(Math.cos(yaw+a),0,Math.sin(yaw+a)),e=add(foot,d,l*u);e.y+=gy(e.x)-gy(foot.x);const E=P(e);ctx.moveTo(f.x,f.y);ctx.lineTo(E.x,E.y);return[e,E]});
+    const bk=add(foot,Fh,-.08*u);bk.y+=gy(bk.x)-gy(foot.x);const b=P(bk);ctx.moveTo(f.x,f.y);ctx.lineTo(b.x,b.y);ctx.stroke();
     ctx.lineWidth=.022*u*f.q;ctx.beginPath();
-    for(const [d,e] of toes){const c=P(add(add(foot,d,.25*u),V(0,1,0),.035*u));ctx.moveTo(e.x,e.y);ctx.lineTo(c.x,c.y)}ctx.stroke();
+    for(const [e,E] of toes){const c=P(add(add(e,norm(V(e.x-foot.x,0,e.z-foot.z)),.04*u),V(0,1,0),.035*u));ctx.moveTo(E.x,E.y);ctx.lineTo(c.x,c.y)}ctx.stroke();
   }
 
-  // long thin beak, curved a little downwards; it opens for a yawn
-  const base=surf(.93,.04,0),L=.62*u,open=s.beak*.1*u;
-  const beakPts=sgn=>{const pts=[];for(let i=0;i<=16;i++){const t=i/16;let p=add(base.p,F,L*t);p=add(p,U,-.32*L*t*t+sgn*open*t);pts.push([P(p),u*(.06*(1-t)+.018)])}return pts};
+  // long thin beak from the front of the head, curved a little downwards; it opens for a yawn
+  const base=surfH(.96,-.12,0),L=.62*u,open=s.beak*.1*u;
+  const beakPts=sgn=>{const pts=[];for(let i=0;i<=16;i++){const t=i/16;let p=add(base.p,H3.F,L*t);p=add(p,H3.U,-.32*L*t*t+sgn*open*t);pts.push([P(p),u*(.055*(1-t)+.018)])}return pts};
   const drawBeak=()=>{
     const halves=s.beak>.02?[1,-1]:[0];
     for(const pass of[0,1]){ // pass 0: a thin white edge, so the beak shows in front of the black body
@@ -325,25 +352,29 @@ function drawKiwi(s,ox,oy,u,slope=0){
   };
   if(base.d.z<0)drawBeak();
 
-  // the round, fluffy body
-  const c=P(C);fur(c.x,c.y,rx*c.q,ry*c.q,1+s.wiggle*1.2,s.boil);
+  // body, then the head: two fluffy balls, the head a bump at the front like in the picture
+  const c=P(C),hc=P(HC);
+  fur(c.x,c.y,rx*c.q,ry*c.q,1+s.wiggle*1.2,FURS[0],s.swX,s.swY);
+  fur(hc.x,hc.y,hr*hc.q,hr*hc.q*.94,.8+s.wiggle,FURS[1],s.swX*1.2,s.swY*1.2);
 
   // whiskers round the base of the beak
   ctx.strokeStyle='#000';ctx.lineWidth=Math.max(.7,.012*u);ctx.beginPath();
   for(const i of[-1,1])for(const [up,out] of[[.16,.12],[.05,.17],[-.08,.12]]){
-    const a3=surf(.88,.1,.28*i).p,b3=add(add(add(a3,F,.26*u),U,up*u),S,out*u*i),a=P(a3),b=P(b3);ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y)}
+    const a3=surfH(.9,-.02,.3*i).p,b3=add(add(add(a3,H3.F,.26*u),H3.U,up*u),H3.S,out*u*i),a=P(a3),b=P(b3);ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y)}
   ctx.stroke();
 
-  // eyes: white ring, black pupil, two white highlights; seen at an angle they get narrower
+  // eyes: white ring, black pupil (looking where the kiwi looks), two white highlights
   for(const i of[-1,1]){
-    const e=surf(.7,.42,.44*i),vis=e.d.z;if(vis<.06)continue;
+    const e=surfH(.62,.32,.58*i),vis=e.d.z;if(vis<.06)continue;
     const p=P(e.p),r=.088*u*p.q,ang=Math.atan2(e.d.y,e.d.x),sq=.3+.7*vis;
     ctx.save();ctx.translate(p.x,p.y);
     if(s.closed){ctx.strokeStyle='#fff';ctx.lineWidth=r*.4;ctx.beginPath();ctx.ellipse(0,-r*.35,r*.95*sq,r*.95,0,.2*Math.PI,.8*Math.PI);ctx.stroke();ctx.restore();continue}
-    ctx.rotate(ang);ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(0,0,r*sq,r,0,0,TAU);ctx.fill();
-    ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(0,0,r*.8*sq,r*.8,0,0,TAU);ctx.fill();ctx.rotate(-ang);
-    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-r*.25*sq,-r*.3,r*.27*Math.sqrt(sq),0,TAU);ctx.fill();
-    ctx.beginPath();ctx.arc(r*.3*sq,r*.3,r*.11,0,TAU);ctx.fill();ctx.restore();
+    ctx.rotate(ang);ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(0,0,r*sq,r,0,0,TAU);ctx.fill();ctx.rotate(-ang);
+    const px=s.lookX*r*.2*sq,py=s.lookY*r*.2;
+    ctx.save();ctx.rotate(ang);ctx.beginPath();ctx.ellipse(0,0,r*.9*sq,r*.9,0,0,TAU);ctx.clip();ctx.rotate(-ang);
+    ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(px,py,r*.78*sq,r*.78,0,0,TAU);ctx.fill();ctx.restore();
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(px-r*.25*sq,py-r*.3,r*.27*Math.sqrt(sq),0,TAU);ctx.fill();
+    ctx.beginPath();ctx.arc(px+r*.3*sq,py+r*.3,r*.11,0,TAU);ctx.fill();ctx.restore();
   }
   if(base.d.z>=0)drawBeak();
 }
@@ -436,8 +467,10 @@ function updateGame(dt){
       if(G.goneT>.9){G.state='won';spawn('heart',L.door,L.rocks[L.rocks.length-1][0][1]-170,{vy:-40,life:1.4,sz:90});
         showCard('GESCHAFFT!','Der Kiwi ist durch die Tür. Level 2 kommt bald!','NOCHMAL',()=>{startLevel(G.i,true)},'MENÜ',closeGame)}}
   }
+  if(G.cur&&G.cur.length&&G.state!=='door'&&G.state!=='won'){const q=G.cur[G.cur.length-1];lookAt(o,p,G.kx,G.ky,q.x,q.y,G.ks,false)}
+  if(G.air)p.fallV=clamp(G.vy/500,-1,1);
   animate(o,p,dt,G.ks);
-  if(!G.snap||T-G.snapT>=1/12){G.snapT=T;G.snap=snapOf(o,{slope:G.slope},G.snap)}
+  if(!G.snap||T-G.snapT>=1/12){G.snapT=T;G.snap=snapOf(o,{slope:G.slope})}
   updParts(dt);
 }
 
@@ -487,11 +520,11 @@ let last=performance.now();
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;
   if(mode==='game')updateGame(dt);else update(dt);
-  if(mode==='menu'&&(!snap||T-snapT>=1/12)){snapT=T;snap=snapOf(k,{ballX:ball.x},snap)}
+  if(mode==='menu'&&(!snap||T-snapT>=1/12)){snapT=T;snap=snapOf(k,{ballX:ball.x})}
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
   if(jolt>0)ctx.translate(rand(-1,1)*3*jolt,rand(-1,1)*3*jolt);
   if(mode==='game'){drawGame();drawParts();ctx.restore();updInk()}
-  else{drawLight();if(light(T).I>=.5&&snap)drawKiwi(snap,cx+snap.ballX,baseY-R-snap.hopY,ks);drawParts()}
+  else{drawLight();if(light(T).I>=.5&&snap){const x=cx+snap.ballX;drawKiwi(snap,x,planetY(x)-snap.hopY,ks,-Math.asin(clamp((x-cx)/PR,-1,1)))}drawParts()}
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
