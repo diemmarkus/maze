@@ -54,7 +54,7 @@ h1 span{display:inline-block;visibility:hidden}
 .gbtn{pointer-events:auto;width:42px;height:42px;border-radius:50%;border:2px solid #000;background:#fff;color:#000;font:700 20px/1 var(--font);display:grid;place-items:center;padding:0;cursor:pointer}
 .gbtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .gbtn:active{background:#000;color:#fff}
-.glevel{font-weight:700;letter-spacing:.2em;font-size:13px}
+.glevel{pointer-events:auto;font:700 13px var(--font);letter-spacing:.2em;color:#000;background:#fff;border:0;padding:8px 4px;cursor:pointer}
 .ink{margin-left:auto;width:min(150px,28vw);height:12px;border:2px solid #000;border-radius:8px;overflow:hidden;background:#fff}
 .ink i{display:block;height:100%;width:100%;background:#000}
 .gcard{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:auto;box-sizing:border-box;width:min(420px,86%);
@@ -85,7 +85,7 @@ h1 span{display:inline-block;visibility:hidden}
 <div id="gameUi" hidden>
   <div class="ghud">
     <button class="gbtn" id="gBack" type="button" aria-label="Menü">‹</button>
-    <span class="glevel" id="gLevel">LEVEL 1</span>
+    <button class="glevel" id="gLevel" type="button">LEVEL 1</button>
     <span class="ink" aria-label="Tinte"><i id="inkBar"></i></span>
     <button class="gbtn" id="gUndo" type="button" aria-label="Letzte Linie weg"><svg viewBox="0 0 24 24"><path d="M9 7 4 12l5 5M4 12h10a6 6 0 0 1 0 12" transform="translate(0 -3)"/></svg></button>
     <button class="gbtn" id="gClear" type="button" aria-label="Alle Linien weg"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
@@ -209,8 +209,9 @@ const touch={on:false,x:0,y:0,x0:0,y0:0,t0:0,id:null};
 function lookAt(o,p,fx,fy,px,py,u,canTurn){
   const dir=Math.cos(o.yaw)>=0?1:-1,hx=fx+dir*.3*u,hy=fy-.8*u,dx=px-hx,dy=py-hy,ad=Math.abs(dx),d=Math.hypot(dx,dy)||1;
   if(canTurn&&dx*dir<-u*.5)o.faceT=Math.sign(dx);           // you are behind it: it turns round
-  p.hYaw=dir*Math.PI/2*.85*clamp(1-ad/(u*2.2),0,1);         // close in front: it looks at you
-  p.hPitch=clamp(Math.atan2(-dy,Math.max(ad,u*.6)),-.8,.9);  // up or down
+  p.hYaw=dx*dir>=0?dir*Math.PI/2*.85*clamp(1-ad/(u*2.2),0,1)  // close in front: it looks at you
+    :dir*Math.PI/2*(1+.9*clamp(ad/(u*2.2),0,1));               // behind: over its shoulder
+  p.hPitch=clamp(Math.atan2(-dy,Math.max(ad,u*.6)),-1.1,1.1);  // up or down
   p.lookX=dx/d;p.lookY=dy/d;
 }
 cv.addEventListener('pointerdown',e=>{
@@ -399,28 +400,45 @@ function drawKiwi(s,ox,oy,u,slope=0){
 /* ---------- the game: the kiwi walks to the right, you draw its path ----------
    World units; y points down. Rock pillars reach down into the abyss; the kiwi can only stand
    on their tops and on the lines you draw. Too steep (over ~38°) and it slides back down. */
+/* Levels. x0..x1, y0..y1: the area the camera may show (the screen shows about 1000 × 560).
+   Rocks are top outlines; they reach down into the abyss. The door stands on the last rock.
+   Tutorial: the door is in sight (1), then out of sight to the north (2), to the south (3), and both (4).
+   The kiwi's beak always points at the door. */
 const LEVELS=[
-  {w:1000,h:560,ink:650,start:90,door:850,
-   rocks:[[[-400,330],[300,330]],[[630,330],[1400,330]]]}
+  {x0:0,x1:1000,y0:0,y1:560,ink:650,start:90,door:850,doorY:330,
+   rocks:[[[-400,330],[300,330]],[[630,330],[1400,330]]],
+   hint:'Der Kiwi schläft. Tipp auf den Bildschirm, dann läuft er los – nach rechts zur Tür.<br>Zeichne ihm mit dem Finger einen Weg! Zu steil? Dann rutscht er runter.'},
+  {x0:-100,x1:2100,y0:-560,y1:560,ink:1500,start:90,door:1800,doorY:-210,
+   rocks:[[[-400,330],[300,330]],[[800,60],[1000,60]],[[1500,-210],[2600,-210]]],
+   hint:'Wo ist die Tür? Der Schnabel zeigt immer zu ihr – hier nach oben.<br>Bau dem Kiwi eine Rampe. Nicht zu steil!'},
+  {x0:-100,x1:1900,y0:-560,y1:1000,ink:1500,start:90,door:1650,doorY:720,
+   rocks:[[[-400,-200],[300,-200]],[[700,180],[880,180]],[[1350,720],[2400,720]]],
+   hint:'Der Schnabel zeigt nach unten: Die Tür liegt tief unten.<br>Zeichne einen Weg hinab – sonst fällt der Kiwi in den Abgrund.'},
+  {x0:-100,x1:2000,y0:-460,y1:900,ink:1600,start:90,door:1750,doorY:600,
+   rocks:[[[-400,330],[250,330]],[[750,-20],[950,-20]],[[1500,600],[2500,600]]],
+   hint:'Erst hinauf, dann hinunter. Folge dem Schnabel!'}
 ];
+const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(_){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}}};
 const WALK=80,GRAV=900,MAXUP=38*Math.PI/180,LINE=8;
 const gameUi=document.getElementById('gameUi'),uiEl=document.querySelector('.ui'),inkBar=document.getElementById('inkBar');
 const gCard=document.getElementById('gCard'),gTitle=document.getElementById('gTitle'),gText=document.getElementById('gText'),gBtn=document.getElementById('gBtn'),gBtn2=document.getElementById('gBtn2');
 const G={},gHint=document.getElementById('gHint');
-function gView(){const rot=H>W,GW=rot?H:W,GH=rot?W:H,L=G.L,s=Math.min(GW/L.w,GH/L.h);return{rot,GW,GH,s,ox:(GW-L.w*s)/2,oy:(GH-L.h*s)/2}}
+function gView(){const rot=H>W,GW=rot?H:W,GH=rot?W:H,s=Math.min(GW/1000,GH/560);return{rot,GW,GH,s,vw:GW/s,vh:GH/s}}
+function camTarget(v){const L=G.L,w=L.x1-L.x0,h=L.y1-L.y0; // follows the kiwi, stays inside the level
+  return{x:w<=v.vw?L.x0-(v.vw-w)/2:clamp(G.kx-v.vw*.35,L.x0,L.x1-v.vw),y:h<=v.vh?L.y0-(v.vh-h)/2:clamp(G.ky-v.vh*.6,L.y0,L.y1-v.vh)}}
 function layoutGameUi(){const rot=H>W;gameUi.style.width=(rot?H:W)+'px';gameUi.style.height=(rot?W:H)+'px';
   gameUi.style.transform=rot?`translate(${W}px,0) rotate(90deg)`:'none';gameUi.classList.toggle('rot',rot)}
 addEventListener('resize',()=>{if(mode==='game')layoutGameUi()});
 function showCard(title,text,btn,fn,btn2,fn2){gTitle.textContent=title;gText.textContent=text;gBtn.textContent=btn;gBtn.onclick=()=>{audio();fn()};
   gBtn2.hidden=!btn2;if(btn2){gBtn2.textContent=btn2;gBtn2.onclick=()=>{audio();fn2()}}gCard.hidden=false}
 function hideCard(){gCard.hidden=true}
-function openGame(){lockLandscape(true);mode='game';parts=[];uiEl.hidden=true;gameUi.hidden=false;layoutGameUi();startLevel(0,true)}
+function openGame(){lockLandscape(true);mode='game';parts=[];uiEl.hidden=true;gameUi.hidden=false;layoutGameUi();startLevel(Math.min(store.get('kiwi.level',0),LEVELS.length-1),true)}
 function closeGame(){lockLandscape(false);mode='menu';parts=[];gameUi.hidden=true;gHint.hidden=true;uiEl.hidden=false;hideCard();lastInput=T}
-function resetKiwi(){const L=G.L;Object.assign(G,{state:'ready',t:0,kx:L.start,ky:L.rocks[0][0][1],vx:0,vy:0,air:false,slope:0,sliding:false,door:0,gone:false,saidFall:false,away:0,blocked:false});
+function resetKiwi(){const L=G.L;Object.assign(G,{snapCam:true,state:'ready',t:0,kx:L.start,ky:L.rocks[0][0][1],vx:0,vy:0,air:false,slope:0,sliding:false,door:0,gone:false,saidFall:false,away:0,blocked:false});
   G.kp=newPose();G.snap=null;G.snapT=-1}
 function startLevel(i,fresh){G.i=i;G.L=LEVELS[i];if(fresh){G.strokes=[];G.ink=G.L.ink}G.cur=null;resetKiwi();
   G.ks=58;document.getElementById('gLevel').textContent='LEVEL '+(i+1);
-  hideCard();gHint.hidden=false}
+  hideCard();gHint.innerHTML=G.L.hint;gHint.hidden=false}
 function wakeGame(){if(G.state==='ready'){G.state='wake';G.t=0;gHint.hidden=true}}
 function inkLen(st){let l=0;for(let i=1;i<st.length;i++)l+=Math.hypot(st[i].x-st[i-1].x,st[i].y-st[i-1].y);return l}
 function updInk(){inkBar.style.width=Math.max(0,G.ink/G.L.ink*100)+'%'}
@@ -484,7 +502,7 @@ function updateGame(dt){
     if(!G.air&&!G.sliding)G.slope+=0;
     if(G.air)G.slope+=(0-G.slope)*Math.min(1,dt*8);
     // fell into the abyss
-    if(G.ky>L.h+250){G.state='lost';showCard('OH NEIN!','Der Kiwi ist in den Abgrund gefallen.','NOCHMAL',()=>{hideCard();resetKiwi();G.state='wake';G.t=.5},'NEU ZEICHNEN',()=>{startLevel(G.i,true)})}
+    if(G.ky>L.y1+250){G.state='lost';showCard('OH NEIN!','Der Kiwi ist in den Abgrund gefallen.','NOCHMAL',()=>{hideCard();resetKiwi();G.state='wake';G.t=.5},'NEU ZEICHNEN',()=>{startLevel(G.i,true)})}
     // the door
     if(!G.air&&G.kx+G.ks*.45>=L.door-DOOR/2){G.state='door';G.t=0;blip(320,220,.3,.06,'sawtooth')}
   }
@@ -495,12 +513,16 @@ function updateGame(dt){
       else{p.away=1;if(Math.abs(o.yaw+Math.PI/2)<.2){o.walking=true;G.away-=dt*2.2}
         if(G.away<-14){G.gone=true;G.goneT=0;sfx.chirp()}}
     }else{G.goneT+=dt;G.door=Math.max(0,1-G.goneT*2.2);
-      if(G.goneT>.8){G.state='won';spawn('heart',L.door,L.rocks[L.rocks.length-1][0][1]-DOOR-40,{vy:-40,life:1.4,sz:90});
-        showCard('GESCHAFFT!','Der Kiwi ist durch die Tür. Level 2 kommt bald!','NOCHMAL',()=>{startLevel(G.i,true)},'MENÜ',closeGame)}}
+      if(G.goneT>.8){G.state='won';spawn('heart',L.door,L.doorY-DOOR-40,{vy:-40,life:1.4,sz:90});
+        const n=G.i+1;store.set('kiwi.level',Math.max(store.get('kiwi.level',0),Math.min(n,LEVELS.length-1)));
+        if(n<LEVELS.length)showCard('GESCHAFFT!','Der Kiwi ist durch die Tür. Auf zu Level '+(n+1)+'!','WEITER',()=>{startLevel(n,true)},'NOCHMAL',()=>{startLevel(G.i,true)});
+        else showCard('GESCHAFFT!','Alle Übungslevel geschafft! Mehr kommt bald.','NOCHMAL',()=>{startLevel(G.i,true)},'MENÜ',closeGame)}}
   }
-  if(G.cur&&G.cur.length&&G.state!=='door'&&G.state!=='won'){const q=G.cur[G.cur.length-1];lookAt(o,p,G.kx,G.ky,q.x,q.y,G.ks,false)}
+  // the beak always points at the door
+  if(G.state==='walk'||G.state==='lost'||(G.state==='wake'&&G.t>.5))lookAt(o,p,G.kx,G.ky,L.door,L.doorY-DOOR*.45,G.ks,false);
   if(G.air)p.fallV=clamp(G.vy/500,-1,1);
   animate(o,p,dt,G.ks);
+  {const v=gView(),t=camTarget(v);if(G.snapCam){G.camX=t.x;G.camY=t.y;G.snapCam=false}else{const k_=1-Math.exp(-dt*2.5);G.camX+=(t.x-G.camX)*k_;G.camY+=(t.y-G.camY)*k_}}
   if(!G.snap||T-G.snapT>=1/12){G.snapT=T;G.snap=snapOf(o,{slope:G.slope,away:G.away})}
   updParts(dt);
 }
@@ -519,22 +541,22 @@ function drawGame(){
   const v=gView(),L=G.L;
   ctx.save();if(v.rot){ctx.translate(W,0);ctx.rotate(Math.PI/2)}
   ctx.fillStyle='#fff';ctx.fillRect(0,0,v.GW,v.GH);
-  ctx.translate(v.ox,v.oy);ctx.scale(v.s,v.s);
+  ctx.scale(v.s,v.s);ctx.translate(-G.camX,-G.camY);
   // rocks reach down into the abyss
   ctx.fillStyle='#000';
-  for(const r of L.rocks){ctx.beginPath();ctx.moveTo(r[0][0],r[0][1]);for(const q of r)ctx.lineTo(q[0],q[1]);ctx.lineTo(r[r.length-1][0],L.h+4000);ctx.lineTo(r[0][0],L.h+4000);ctx.fill()}
-  drawDoor(L.door,L.rocks[L.rocks.length-1][0][1],G.door);
+  for(const r of L.rocks){ctx.beginPath();ctx.moveTo(r[0][0],r[0][1]);for(const q of r)ctx.lineTo(q[0],q[1]);ctx.lineTo(r[r.length-1][0],L.y1+4000);ctx.lineTo(r[0][0],L.y1+4000);ctx.fill()}
+  drawDoor(L.door,L.doorY,G.door);
   // your lines
   ctx.strokeStyle='#000';ctx.lineWidth=LINE;ctx.lineCap='round';ctx.lineJoin='round';
   for(const st of G.strokes.concat(G.cur?[G.cur]:[])){ctx.beginPath();st.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));if(st.length===1)ctx.lineTo(st[0].x+.1,st[0].y);ctx.stroke()}
   if(!G.gone){const inside=G.snap&&G.snap.away<-.3;
-    if(inside){ctx.save();ctx.beginPath();ctx.rect(L.door-DOOR/2+5,L.rocks[L.rocks.length-1][0][1]-DOOR+5,DOOR-10,DOOR-5);ctx.clip()}
+    if(inside){ctx.save();ctx.beginPath();ctx.rect(L.door-DOOR/2+5,L.doorY-DOOR+5,DOOR-10,DOOR-5);ctx.clip()}
     drawKiwi(G.snap,G.kx,G.ky,G.ks,G.snap?G.snap.slope:0);if(inside)ctx.restore()}
   // (particles are drawn next, in the same world coordinates; ctx is restored after them)
 }
 
 /* drawing with the finger */
-function toWorld(e){const v=gView(),gx=v.rot?e.clientY:e.clientX,gy=v.rot?W-e.clientX:e.clientY;return{x:(gx-v.ox)/v.s,y:(gy-v.oy)/v.s}}
+function toWorld(e){const v=gView(),gx=v.rot?e.clientY:e.clientX,gy=v.rot?W-e.clientX:e.clientY;return{x:gx/v.s+G.camX,y:gy/v.s+G.camY}}
 cv.addEventListener('pointerdown',e=>{if(mode!=='game'||!gCard.hidden)return;audio();wakeGame();if(G.ink<=0)return;cv.setPointerCapture(e.pointerId);G.cur=[toWorld(e)];G.curId=e.pointerId});
 cv.addEventListener('pointermove',e=>{if(mode!=='game'||!G.cur||e.pointerId!==G.curId)return;
   const q=toWorld(e),l=G.cur[G.cur.length-1],d=Math.hypot(q.x-l.x,q.y-l.y);if(d<6)return;
@@ -545,6 +567,7 @@ cv.addEventListener('pointerup',endStroke);cv.addEventListener('pointercancel',e
 document.getElementById('gUndo').addEventListener('click',()=>{const st=G.strokes.pop();if(st){G.ink=Math.min(G.L.ink,G.ink+inkLen(st));updInk()}});
 document.getElementById('gClear').addEventListener('click',()=>{G.strokes=[];G.ink=G.L.ink;updInk()});
 document.getElementById('gBack').addEventListener('click',closeGame);
+document.getElementById('gLevel').addEventListener('click',()=>{const top=Math.min(store.get('kiwi.level',0),LEVELS.length-1);startLevel(G.i>=top?0:G.i+1,true)});
 
 /* ---------- full screen, install as an app, load the newest version ---------- */
 const standalone=matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches||navigator.standalone;
