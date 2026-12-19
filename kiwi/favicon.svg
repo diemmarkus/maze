@@ -1,11 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <rect width="100" height="100" fill="#000"/>
-  <path d="M43 0H57L82 74H18Z" fill="#fff"/>
-  <path d="M0 76Q50 66 100 76V100H0Z" fill="#000"/>
-  <path d="M41 63L39 72M51 63L53 72" stroke="#000" stroke-width="3" stroke-linecap="round"/>
-  <path d="M36 72h8M48 72h9" stroke="#000" stroke-width="2.2" stroke-linecap="round"/>
-  <ellipse cx="45" cy="52" rx="16" ry="14.5" fill="#000"/>
-  <circle cx="58" cy="45" r="9" fill="#000"/>
-  <path d="M64 47Q74 51 81 62" stroke="#000" stroke-width="2.8" stroke-linecap="round" fill="none"/>
-  <circle cx="59.5" cy="43" r="3.2" fill="#fff"/><circle cx="59.8" cy="43.2" r="2.3" fill="#000"/><circle cx="59" cy="42.2" r=".8" fill="#fff"/>
+  <rect width="100" height="100" fill="#fff"/>
+  <path d="M40 70L37 84M53 70L56 84" stroke="#000" stroke-width="3.4" stroke-linecap="round"/>
+  <path d="M32 85h9M37 84l-3 3M52 85h10M56 84l3 3" stroke="#000" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M70.1 56.0L66.4 57.8L69.7 60.3L65.5 61.5L68.2 64.4L63.7 64.8L65.7 68.3L61.0 67.8L61.9 71.4L57.7 70.3L57.8 74.1L53.8 72.1L52.4 74.7L49.5 73.3L47.6 76.2L45.0 73.6L42.3 76.8L40.5 73.3L37.2 75.5L36.2 72.1L32.2 74.1L32.3 70.3L28.8 70.7L29.0 67.8L24.9 67.9L26.3 64.8L22.7 64.1L24.5 61.5L20.6 60.2L23.6 57.8L20.0 56.0L23.6 54.2L21.5 51.9L24.5 50.5L22.7 47.9L26.3 47.2L25.2 44.2L29.0 44.2L27.9 40.5L32.3 41.7L32.3 38.1L36.2 39.9L37.5 37.1L40.5 38.7L42.3 35.4L45.0 38.4L47.5 36.3L49.5 38.7L52.7 36.5L53.8 39.9L57.1 38.8L57.7 41.7L61.1 41.4L61.0 44.2L65.6 43.7L63.7 47.2L67.3 47.9L65.5 50.5L68.8 51.9L66.4 54.2Z" fill="#000"/>
+  <path d="M77.9 40.0L75.1 41.9L76.9 44.5L73.8 45.4L74.0 48.1L71.2 48.3L70.9 51.5L67.9 50.1L66.3 52.6L64.0 50.8L61.6 52.8L60.1 50.1L57.5 50.8L56.8 48.3L53.4 48.5L54.2 45.4L51.3 44.4L52.9 41.9L50.1 40.0L52.9 38.1L51.1 35.5L54.2 34.6L54.0 31.9L56.8 31.7L57.4 29.1L60.1 29.9L61.7 27.8L64.0 29.2L66.2 27.8L67.9 29.9L70.4 29.3L71.2 31.7L74.1 31.9L73.8 34.6L76.6 35.6L75.1 38.1Z" fill="#000"/>
+  <path d="M73 44Q84 50 92 66" stroke="#000" stroke-width="3.4" stroke-linecap="round" fill="none"/>
+  <circle cx="67" cy="38" r="4.6" fill="#fff"/><circle cx="67.4" cy="38.3" r="3.4" fill="#000"/><circle cx="66.2" cy="37" r="1.2" fill="#fff"/><circle cx="68.4" cy="39.6" r=".5" fill="#fff"/>
 </svg>
