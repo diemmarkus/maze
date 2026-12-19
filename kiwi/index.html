@@ -55,6 +55,8 @@ h1 span{display:inline-block;visibility:hidden}
 .gbtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .gbtn:active{background:#000;color:#fff}
 .glevel{pointer-events:auto;font:700 13px var(--font);letter-spacing:.2em;color:#000;background:#fff;border:0;padding:8px 4px;cursor:pointer}
+.gtime{display:flex;flex-direction:column;line-height:1.15;font-weight:700;font-size:15px;letter-spacing:.06em;font-variant-numeric:tabular-nums}
+.gtime i{font-style:normal;font-size:10px;letter-spacing:.14em}
 .ink{margin-left:auto;width:min(150px,28vw);height:12px;border:2px solid #000;border-radius:8px;overflow:hidden;background:#fff}
 .ink i{display:block;height:100%;width:100%;background:#000}
 .gcard{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:auto;box-sizing:border-box;width:min(420px,86%);
@@ -86,6 +88,7 @@ h1 span{display:inline-block;visibility:hidden}
   <div class="ghud">
     <button class="gbtn" id="gBack" type="button" aria-label="Menü">‹</button>
     <button class="glevel" id="gLevel" type="button">LEVEL 1</button>
+    <span class="gtime"><b id="gTime">0,0 s</b><i id="gBest"></i></span>
     <span class="ink" aria-label="Tinte"><i id="inkBar"></i></span>
     <button class="gbtn" id="gUndo" type="button" aria-label="Letzte Linie weg"><svg viewBox="0 0 24 24"><path d="M9 7 4 12l5 5M4 12h10a6 6 0 0 1 0 12" transform="translate(0 -3)"/></svg></button>
     <button class="gbtn" id="gClear" type="button" aria-label="Alle Linien weg"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
@@ -251,7 +254,7 @@ function animate(o,p,dt,hs){
   const yT=p.away?-Math.PI/2:p.front?Math.PI/2:(o.faceT>0?0:Math.PI),yd=yT-o.yaw;o.yaw+=Math.sign(yd)*Math.min(Math.abs(yd),dt*6);
   if(o.walking)o.legPhase+=dt*o.legSpeed;else o.legPhase=0;
   if(o.hopV||o.hopY>0){o.hopV-=hs*28*dt;o.hopY+=o.hopV*dt;if(o.hopY<=0){o.hopY=0;if(o.hopV<-hs)o.crouch=.12;o.hopV=0}}
-  o.crouch+=(0-o.crouch)*sm(8);
+  o.crouch+=(0-o.crouch)*sm(8);o.roll=(o.roll||0)+((p.roll||0)-(o.roll||0))*sm(12);
   o.hYaw+=((p.hYaw||0)-o.hYaw)*sm(9);o.hPitch+=((p.hPitch||0)-o.hPitch)*sm(9);
   o.lookX+=((p.lookX||0)-o.lookX)*sm(12);o.lookY+=((p.lookY||0)-o.lookY)*sm(12);
   // the fur swings against the movement, and only while moving
@@ -309,14 +312,14 @@ function drawLight(){
    it only swings when the kiwi moves (walking, hopping, shaking, turning, falling). */
 const FURS=[11,23].map(seed=>{let s=seed;const r=()=>(s=s*16807%2147483647)/2147483647,a=[];
   for(let i=0;i<170;i++)a.push({l:.025+r()*.08+(r()<.14?.08+r()*.1:0),j:r()-.5,c:r()-.5});return a});
-function fur(x,y,rx,ry,flare,F,swx,swy){ // fuzzy outline; the hair tips are pushed by the movement (swx, swy)
+function fur(x,y,rx,ry,flare,F,swx,swy,rot=0){ // fuzzy outline; the hair tips are pushed by the movement (swx, swy)
   const N=F.length,p=new Path2D();
-  for(let i=0;i<N;i++){const f=F[i],a0=i/N*TAU,a1=(i+.5+f.j*.6)/N*TAU,l=f.l*flare,g=.7+f.c*.6;
+  for(let i=0;i<N;i++){const f=F[i],a0=i/N*TAU+rot,a1=(i+.5+f.j*.6)/N*TAU+rot,l=f.l*flare,g=.7+f.c*.6;
     const bx=x+Math.cos(a0)*rx*.97,by=y+Math.sin(a0)*ry*.97;i?p.lineTo(bx,by):p.moveTo(bx,by);
     p.lineTo(x+Math.cos(a1)*rx*(1+l)+swx*rx*l*3*g,y+Math.sin(a1)*ry*(1+l)+swy*ry*l*3*g)}
   p.closePath();ctx.fillStyle='#000';ctx.fill(p);
   ctx.strokeStyle='#000';ctx.lineWidth=Math.max(.6,rx*.01);ctx.lineCap='round';ctx.beginPath();
-  for(let i=0;i<N;i+=7){const f=F[i];if(f.l<.09)continue;const a=i/N*TAU,a2=a+f.c*.12,l=f.l*flare*1.7;
+  for(let i=0;i<N;i+=7){const f=F[i];if(f.l<.09)continue;const a=i/N*TAU+rot,a2=a+f.c*.12,l=f.l*flare*1.7;
     const ex=x+Math.cos(a2)*rx*(1+l)+swx*rx*l*4,ey=y+Math.sin(a2)*ry*(1+l)+swy*ry*l*4;
     ctx.moveTo(x+Math.cos(a)*rx,y+Math.sin(a)*ry);ctx.quadraticCurveTo(x+Math.cos(a)*rx*(1+l*.8),y+Math.sin(a)*ry*(1+l*.8),ex,ey)}
   ctx.stroke();
@@ -325,10 +328,19 @@ const CAM=4; // camera distance in kiwi units
 const V=(x,y,z)=>({x,y,z}),add=(a,b,s=1)=>V(a.x+b.x*s,a.y+b.y*s,a.z+b.z*s),norm=a=>{const l=Math.hypot(a.x,a.y,a.z)||1;return V(a.x/l,a.y/l,a.z/l)};
 function frame3(yaw,pitch){const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
   return{F:V(cy*cp,-sp,sy*cp),U:V(cy*sp,-cp,sy*sp),S:V(-sy,0,cy)}} // forward, up, side (towards you when facing right); y down
+function drawBall(s,ox,oy,u,slope){ // curled up and rolling: a fur ball, beak tucked round it, eye shut
+  const r=.46*u,cxb=ox-Math.sin(slope)*r,cyb=oy-Math.cos(slope)*r,a=s.rollA||0;
+  fur(cxb,cyb,r,r,1.1,FURS[0],s.swX*.5,s.swY*.5,a);
+  ctx.strokeStyle='#000';ctx.lineCap='round';
+  for(let i=0;i<8;i++){const t=i/8,aa=a+.3+t*1.5,rr=r*(1.03+t*.09);ctx.lineWidth=u*(.055*(1-t)+.02);ctx.beginPath();ctx.arc(cxb,cyb,rr,aa,aa+1.5/8+.02);ctx.stroke()}
+  ctx.lineWidth=u*.03;ctx.beginPath();for(const da of[2.4,2.8]){const aa=a+da;ctx.moveTo(cxb+Math.cos(aa)*r*.95,cyb+Math.sin(aa)*r*.95);ctx.lineTo(cxb+Math.cos(aa+.15)*r*1.15,cyb+Math.sin(aa+.15)*r*1.15)}ctx.stroke();
+  const ea=a-.35,ex=cxb+Math.cos(ea)*r*.55,ey=cyb+Math.sin(ea)*r*.55;
+  ctx.strokeStyle='#fff';ctx.lineWidth=u*.03;ctx.beginPath();ctx.arc(ex,ey,u*.06,ea+Math.PI*.25,ea+Math.PI*.75);ctx.stroke();
+}
 function drawKiwi(s,ox,oy,u,slope=0){
-  if(!s)return;const gy=x=>-x*Math.tan(slope); // feet follow the ground's slope
+  if(!s)return;if(s.roll>.5)return drawBall(s,ox,oy,u,slope);const gy=x=>-x*Math.tan(slope); // feet follow the ground's slope
   const yaw=s.yaw,pitch=-s.headA*.5-s.peck*.45-s.drop*.25;
-  const crouch=(s.peck*.08+s.drop*.06+s.crouch)*u,breath=Math.sin(s.T*2.4)*.018;
+  const crouch=(s.peck*.08+s.drop*.06+s.crouch+(s.roll||0)*.3)*u,breath=Math.sin(s.T*2.4)*.018;
   const shake=s.wiggle>.01?Math.sin(s.T*46)*.06*u*s.wiggle:0,depth=(s.zoom*1.2+s.jab*.4)*u;
   const az=(s.away||0)*u,per=z=>CAM*u/(CAM*u-z-az),oy2=oy-(1-CAM*u/(CAM*u-az))*u*.45,P=p=>{const q=per(p.z);return{x:ox+p.x*q,y:oy2+p.y*q,q}};
   const B=frame3(yaw,pitch),Fh=V(Math.cos(yaw),0,Math.sin(yaw));
@@ -399,7 +411,7 @@ function drawKiwi(s,ox,oy,u,slope=0){
 
 /* ---------- the game: the kiwi walks to the right, you draw its path ----------
    World units; y points down. Rock pillars reach down into the abyss; the kiwi can only stand
-   on their tops and on the lines you draw. Too steep (over ~38°) and it slides back down. */
+   on their tops and on the lines you draw. Too steep (over ~50°) and it slides back down. Small steps (up to half its height) it hops up. */
 /* Levels. x0..x1, y0..y1: the area the camera may show (the screen shows about 1000 × 560).
    Rocks are top outlines; they reach down into the abyss. The door stands on the last rock.
    Tutorial: the door is in sight (1), then out of sight to the north (2), to the south (3), and both (4).
@@ -416,10 +428,13 @@ const LEVELS=[
    hint:'Der Schnabel zeigt nach unten: Die Tür liegt tief unten.<br>Zeichne einen Weg hinab – sonst fällt der Kiwi in den Abgrund.'},
   {x0:-100,x1:2000,y0:-460,y1:900,ink:1600,start:90,door:1750,doorY:600,
    rocks:[[[-400,330],[250,330]],[[750,-20],[950,-20]],[[1500,600],[2500,600]]],
-   hint:'Erst hinauf, dann hinunter. Folge dem Schnabel!'}
+   hint:'Erst hinauf, dann hinunter. Folge dem Schnabel!'},
+  {x0:-100,x1:1900,y0:-560,y1:800,ink:750,start:90,door:1450,doorY:250,
+   rocks:[[[-400,-150],[250,-150]],[[1000,250],[2400,250]]],
+   hint:'Bergab rollt der Kiwi wie ein Ball und wird immer schneller.<br>Mit Schwung über eine Schanze fliegt er über den Abgrund!'}
 ];
 const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(_){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}}};
-const WALK=80,GRAV=900,MAXUP=38*Math.PI/180,LINE=8;
+const WALK=80,GRAV=900,MAXUP=50*Math.PI/180,LINE=8;
 const gameUi=document.getElementById('gameUi'),uiEl=document.querySelector('.ui'),inkBar=document.getElementById('inkBar');
 const gCard=document.getElementById('gCard'),gTitle=document.getElementById('gTitle'),gText=document.getElementById('gText'),gBtn=document.getElementById('gBtn'),gBtn2=document.getElementById('gBtn2');
 const G={},gHint=document.getElementById('gHint');
@@ -434,12 +449,23 @@ function showCard(title,text,btn,fn,btn2,fn2){gTitle.textContent=title;gText.tex
 function hideCard(){gCard.hidden=true}
 function openGame(){lockLandscape(true);mode='game';parts=[];uiEl.hidden=true;gameUi.hidden=false;layoutGameUi();startLevel(Math.min(store.get('kiwi.level',0),LEVELS.length-1),true)}
 function closeGame(){lockLandscape(false);mode='menu';parts=[];gameUi.hidden=true;gHint.hidden=true;uiEl.hidden=false;hideCard();lastInput=T}
-function resetKiwi(){const L=G.L;Object.assign(G,{snapCam:true,state:'ready',t:0,kx:L.start,ky:L.rocks[0][0][1],vx:0,vy:0,air:false,slope:0,sliding:false,door:0,gone:false,saidFall:false,away:0,blocked:false});
+function resetKiwi(){const L=G.L;Object.assign(G,{snapCam:true,t0:null,tEnd:null,conf:null,state:'ready',t:0,kx:L.start,ky:L.rocks[0][0][1],vx:0,vy:0,air:false,rolling:false,rollA:0,slope:0,sliding:false,door:0,gone:false,saidFall:false,away:0,blocked:false});
   G.kp=newPose();G.snap=null;G.snapT=-1}
 function startLevel(i,fresh){G.i=i;G.L=LEVELS[i];if(fresh){G.strokes=[];G.ink=G.L.ink}G.cur=null;resetKiwi();
   G.ks=58;document.getElementById('gLevel').textContent='LEVEL '+(i+1);
   hideCard();gHint.innerHTML=G.L.hint;gHint.hidden=false}
-function wakeGame(){if(G.state==='ready'){G.state='wake';G.t=0;gHint.hidden=true}}
+function wakeGame(){if(G.state==='ready'){G.state='wake';G.t=0;G.t0=T;gHint.hidden=true}} // the clock starts on the first touch
+const fmt=t=>t.toFixed(1).replace('.',',')+' s',bests=()=>store.get('kiwi.best',{});
+function updClock(){const t=G.t0==null?0:(G.tEnd??T)-G.t0,b=bests()[G.i];gTime.textContent=fmt(t);gBest.textContent=b?'BESTZEIT '+fmt(b):''}
+const gTime=document.getElementById('gTime'),gBest=document.getElementById('gBest');
+/* confetti for a new best time: black and white bits, falling and turning frame by frame */
+function confetti(){const v=gView();G.conf=[];for(let i=0;i<140;i++)G.conf.push({x:Math.random()*v.GW,y:-Math.random()*v.GH*.8-10,vx:rand(-30,30),vy:rand(90,190),
+  r:Math.random()*TAU,vr:rand(-9,9),w:rand(5,11),h:rand(3,7),k:Math.random()<.3?1:0,p:Math.random()*TAU})}
+function updConfetti(dt){if(!G.conf)return;for(const c of G.conf){c.p+=dt*3;c.x+=(c.vx+Math.sin(c.p)*40)*dt;c.y+=c.vy*dt;c.r+=c.vr*dt}}
+function drawConfetti(v){if(!G.conf)return;ctx.save();ctx.globalCompositeOperation='difference';ctx.fillStyle='#fff';
+  for(const c of G.conf){if(c.y>v.GH+20)continue;ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.r);
+    if(c.k){ctx.beginPath();ctx.arc(0,0,c.h*.7,0,TAU);ctx.fill()}else{ctx.fillRect(-c.w/2,-c.h/2*Math.abs(Math.cos(c.p*2)),c.w,c.h*Math.abs(Math.cos(c.p*2))+.5)}ctx.restore()}
+  ctx.restore()}
 function inkLen(st){let l=0;for(let i=1;i<st.length;i++)l+=Math.hypot(st[i].x-st[i-1].x,st[i].y-st[i-1].y);return l}
 function updInk(){inkBar.style.width=Math.max(0,G.ink/G.L.ink*100)+'%'}
 
@@ -473,22 +499,27 @@ function updateGame(dt){
       if(!here){G.air=true;G.vy=0}
       else{
         const th=slopeOf(here.g);G.ky=here.y;G.slope+=(th-G.slope)*Math.min(1,dt*12);
-        G.sliding=th>MAXUP;
-        if(G.sliding)G.vx-=GRAV*Math.sin(th)*Math.cos(th)*.8*dt;         // too steep: it slips back
-        else{const tgt=WALK*(th>0?Math.cos(th)*(1-th/MAXUP*.5):1);G.vx+=(tgt-G.vx)*Math.min(1,dt*3);
-          if(th<-.6)G.vx+=GRAV*Math.sin(-th)*.5*dt}                           // steep downhill: faster
+        if(!G.rolling&&th<-.2&&G.vx>0){G.rolling=true;blip(500,300,.12,.05,'triangle')} // downhill: it curls up into a ball
+        if(G.rolling){ // rolls: gravity along the slope, a little rolling friction; slow on the level → it uncurls
+          G.sliding=false;G.vx+=-GRAV*Math.sin(th)*Math.cos(th)*dt;G.vx*=1-.12*dt;G.vx=clamp(G.vx,-750,750);
+          if(th>-.2&&Math.abs(G.vx)<WALK*.8){G.rolling=false;G.vx=Math.max(G.vx,0);o.crouch=.15}}
+        else{G.sliding=th>MAXUP;
+          if(G.sliding)G.vx-=GRAV*Math.sin(th)*Math.cos(th)*.8*dt;         // too steep: it slips back
+          else{const tgt=WALK*(th>0?Math.cos(th)*(1-th/MAXUP*.5):1);G.vx+=(tgt-G.vx)*Math.min(1,dt*3)}}
         const dx=G.vx*dt,nx=G.kx+dx,reach=Math.abs(dx)*Math.tan(1.35)+1.5;
         const next=groundAt(S,nx,G.ky-reach,G.ky+reach);
         if(wallBlocks(S,G.kx,nx,G.ky)){G.vx=0;G.blocked=true}
         else if(next){G.kx=nx;G.ky=next.y;G.blocked=false}
+        else if(dx>0&&!G.rolling&&(G.step=groundAt(S,G.kx+G.ks*.35,G.ky-G.ks*.5,G.ky-reach))){ // a small step: hop up
+          G.air=true;G.vy=-Math.sqrt(2*GRAV*(G.ky-G.step.y+14));G.vx=WALK*.7;o.crouch=.14;blip(700,1100,.08,.05,'triangle')}
         else if(dx>0&&groundAt(S,nx,G.ky-90,G.ky-reach)){G.vx=0}               // a wall
-        else{G.air=true;G.kx=nx;G.vy=Math.max(0,-G.vx*Math.tan(th))}
+        else{G.air=true;G.kx=nx;G.vy=G.rolling?-G.vx*Math.tan(th):Math.max(0,-G.vx*Math.tan(th))} // off the end of a ramp: it flies
       }
     }
     if(G.air){
       G.vy+=GRAV*dt;const nx=G.kx+G.vx*dt,ny=G.ky+G.vy*dt;let land=null;
       for(const g of S){const y0=segY(g,G.kx)??segY(g,nx),y1=segY(g,nx);if(y1===null)continue;if(G.ky<=y0+1&&ny>=y1&&(!land||y1<land.y))land={y:y1,g}}
-      if(land){G.air=false;G.kx=nx;G.ky=land.y;G.vx=Math.max(Math.min(G.vx,WALK),-WALK);o.crouch=.15;G.saidFall=false}
+      if(land){G.air=false;G.kx=nx;G.ky=land.y;if(G.rolling)G.vx*=.9;else{G.vx=Math.max(Math.min(G.vx,WALK),-WALK);o.crouch=.15}G.saidFall=false}
       else{ // don't fall through the side of a rock
         let blocked=wallBlocks(S,G.kx,nx,ny);for(const r of L.rocks){if(nx>=r[0][0]&&nx<=r[r.length-1][0]){const y=groundAt(r.slice(1).map((q,i)=>[r[i][0],r[i][1],q[0],q[1]]),nx,-1e9,1e9);if(y&&ny>y.y+4)blocked=true}}
         if(blocked)G.vx=0;else G.kx=nx;G.ky=ny;
@@ -496,15 +527,16 @@ function updateGame(dt){
       }
     }
     // pose
-    if(G.air&&G.vy>150){p.headA=-.6;p.beak=1;p.wiggle=.5;o.walking=true;o.legSpeed=30}
+    if(G.rolling){G.rollA+=G.vx*dt/(G.ks*.48);p.roll=1}
+    else if(G.air&&G.vy>150){p.headA=-.6;p.beak=1;p.wiggle=.5;o.walking=true;o.legSpeed=30}
     else if(G.sliding){p.headA=.2;p.wiggle=.35;o.walking=true;o.legSpeed=30}
     else o.walking=Math.abs(G.vx)>4&&!G.blocked;
     if(!G.air&&!G.sliding)G.slope+=0;
     if(G.air)G.slope+=(0-G.slope)*Math.min(1,dt*8);
     // fell into the abyss
-    if(G.ky>L.y1+250){G.state='lost';showCard('OH NEIN!','Der Kiwi ist in den Abgrund gefallen.','NOCHMAL',()=>{hideCard();resetKiwi();G.state='wake';G.t=.5},'NEU ZEICHNEN',()=>{startLevel(G.i,true)})}
+    if(G.ky>L.y1+250){G.state='lost';showCard('OH NEIN!','Der Kiwi ist in den Abgrund gefallen.','NOCHMAL',()=>{hideCard();resetKiwi();G.state='wake';G.t=.5;G.t0=T},'NEU ZEICHNEN',()=>{startLevel(G.i,true)})}
     // the door
-    if(!G.air&&G.kx+G.ks*.45>=L.door-DOOR/2){G.state='door';G.t=0;blip(320,220,.3,.06,'sawtooth')}
+    if(!G.air&&G.kx+G.ks*.45>=L.door-DOOR/2){G.rolling=false;G.state='door';G.t=0;G.tEnd=T;blip(320,220,.3,.06,'sawtooth')}
   }
   else if(G.state==='door'){ // the black door swings open, the kiwi walks in and gets smaller and smaller, the door shuts
     G.door=Math.min(1,G.door+dt*2.2);
@@ -515,16 +547,19 @@ function updateGame(dt){
     }else{G.goneT+=dt;G.door=Math.max(0,1-G.goneT*2.2);
       if(G.goneT>.8){G.state='won';spawn('heart',L.door,L.doorY-DOOR-40,{vy:-40,life:1.4,sz:90});
         const n=G.i+1;store.set('kiwi.level',Math.max(store.get('kiwi.level',0),Math.min(n,LEVELS.length-1)));
-        if(n<LEVELS.length)showCard('GESCHAFFT!','Der Kiwi ist durch die Tür. Auf zu Level '+(n+1)+'!','WEITER',()=>{startLevel(n,true)},'NOCHMAL',()=>{startLevel(G.i,true)});
-        else showCard('GESCHAFFT!','Alle Übungslevel geschafft! Mehr kommt bald.','NOCHMAL',()=>{startLevel(G.i,true)},'MENÜ',closeGame)}}
+        const time=G.tEnd-G.t0,b=bests(),old=b[G.i],rec=!old||time<old-1e-6;if(rec){b[G.i]=time;store.set('kiwi.best',b);confetti();sfx.chirp()}
+        const msg=(rec?(old?'Neue Bestzeit: ':'Deine Zeit: ')+fmt(time)+(old?' (vorher '+fmt(old)+')':'')+'!':'Zeit: '+fmt(time)+' · Bestzeit: '+fmt(old))+' ',i0=G.i;
+        setTimeout(()=>{if(G.state!=='won'||G.i!==i0)return;
+          if(n<LEVELS.length)showCard(rec&&old?'BESTZEIT!':'GESCHAFFT!',msg,'WEITER',()=>{startLevel(n,true)},'NOCHMAL',()=>{startLevel(G.i,true)});
+          else showCard(rec&&old?'BESTZEIT!':'GESCHAFFT!',msg+'Alle Übungslevel geschafft!','NOCHMAL',()=>{startLevel(G.i,true)},'MENÜ',closeGame)},rec?1500:300)}}
   }
   // the beak always points at the door
-  if(G.state==='walk'||G.state==='lost'||(G.state==='wake'&&G.t>.5))lookAt(o,p,G.kx,G.ky,L.door,L.doorY-DOOR*.45,G.ks,false);
+  if((G.state==='walk'||G.state==='lost'||(G.state==='wake'&&G.t>.5))&&!G.rolling)lookAt(o,p,G.kx,G.ky,L.door,L.doorY-DOOR*.45,G.ks,false);
   if(G.air)p.fallV=clamp(G.vy/500,-1,1);
   animate(o,p,dt,G.ks);
   {const v=gView(),t=camTarget(v);if(G.snapCam){G.camX=t.x;G.camY=t.y;G.snapCam=false}else{const k_=1-Math.exp(-dt*2.5);G.camX+=(t.x-G.camX)*k_;G.camY+=(t.y-G.camY)*k_}}
-  if(!G.snap||T-G.snapT>=1/12){G.snapT=T;G.snap=snapOf(o,{slope:G.slope,away:G.away})}
-  updParts(dt);
+  if(!G.snap||T-G.snapT>=1/12){G.snapT=T;G.snap=snapOf(o,{slope:G.slope,away:G.away,rollA:G.rollA})}
+  updParts(dt);updConfetti(dt);updClock();
 }
 
 const DOOR=100;
@@ -552,6 +587,7 @@ function drawGame(){
   if(!G.gone){const inside=G.snap&&G.snap.away<-.3;
     if(inside){ctx.save();ctx.beginPath();ctx.rect(L.door-DOOR/2+5,L.doorY-DOOR+5,DOOR-10,DOOR-5);ctx.clip()}
     drawKiwi(G.snap,G.kx,G.ky,G.ks,G.snap?G.snap.slope:0);if(inside)ctx.restore()}
+  ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);if(v.rot){ctx.translate(W,0);ctx.rotate(Math.PI/2)}drawConfetti(v);ctx.restore();
   // (particles are drawn next, in the same world coordinates; ctx is restored after them)
 }
 
