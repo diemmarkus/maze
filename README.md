@@ -31,7 +31,9 @@ A new game featuring a small kiwi. Like **The Line** it uses only two colours, *
 
 **App.** Kiwi goes full screen on the first touch and can be installed as an app (download button top right in the menu, shown when the browser offers it; it then starts full screen and works offline). The round arrow next to it loads the newest version (clears the stored copy and reloads).
 
-**Levels:** level 1 (one gap, the door is in sight from the start). More to come.
+**The beak always points at the door**, so you can find it even when it's off screen. Bigger levels scroll: the camera follows the kiwi.
+
+**Levels (tutorial):** 1 – the door is in sight, one gap. 2 – the door is out of sight to the north: build ramps up. 3 – the door is far down to the south: build a way down. 4 – first up, then down. Your progress is saved; tap *LEVEL n* to switch between the levels you've reached.
 
 ---
 
