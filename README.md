@@ -9,7 +9,7 @@ Comic-style phone games by Jonas. The start page (`index.html`) lets you pick a 
 | Halfpipe | [`halfpipe/`](halfpipe/) | playable |
 | The Line | [`line/`](line/) | playable |
 | Merlin | [`merlin/`](merlin/) | playable |
-| Kiwi | [`kiwi/`](kiwi/) | menu only (in the works) |
+| Kiwi | [`kiwi/`](kiwi/) | level 1 (in the works) |
 
 There's also a secret one: the tiny glider under the language buttons opens **Leben** ([`life/`](life/)).
 
@@ -21,21 +21,15 @@ Play: https://diemmarkus.github.io/maze/
 
 ## Kiwi (in the works)
 
-A new game featuring a small kiwi. Like **The Line** it uses only two colours: **black and white**. There are no greys and no fades: light and shade are dithered (little dot patterns), and things pop in instead of fading.
+A new game featuring a small kiwi. Like **The Line** it uses only two colours, **black and white**, as flat shapes: no greys, no dots, no fades.
 
-So far only the **menu** exists (*Spielen* just says the game is still being built).
+**The menu.** The screen starts black. A white spotlight shoots down from the top centre, flickers once and stays on. In its light the kiwi stands on a flat black ball, asleep. It wakes, looks up into the light and looks around; then **KIWI** and **Spielen** pop in.
 
-**The menu.** The screen starts black. Then a spotlight shoots down from the top centre, flickers once and stays on. In its light the kiwi stands on a big ball, asleep (little "z"s). It wakes with a start, looks up into the light, looks around, and then the title **KIWI** and the *Spielen* button pop in.
+**The kiwi** is a round, fluffy black silhouette (after Markus's reference picture): spiky fur, a long thin curved beak, whiskers, big eyes with white rings and highlights, thin legs with clawed toes. It is posed in 3D and every frame is drawn anew at 12 frames a second, like a hand-drawn animation; it turns round through a front view instead of being flipped. In the menu it looks left and right, looks up, yawns, pecks the ball, shakes its fur and walks the ball a little to either side. **When nobody touches the screen for a while, it turns to you and knocks on the screen with its beak.** Tap it and it hops with a heart; tap beside it and it rolls the ball there.
 
-**The kiwi** is small, round and very simple, with big shiny eyes, a long thin beak, whiskers and dotted cheeks. It is a flat cut-out: turning round squashes it flat for a moment. Its animations, all drawn in code:
-- breathing and blinking all the time;
-- looking to the left and to the right, looking up into the light, yawning;
-- pecking the ball, shaking its feathers (a few feathers float down);
-- walking on the ball so it rolls a bit to the left or right (the spotlight follows);
-- **when nobody touches the screen for a while, it turns to you and knocks on the screen with its beak** (tock, tock, tock — the picture shakes a little);
-- tap the kiwi: it hops with a chirp and a heart; tap left or right of it: it rolls the ball there (arrow keys and Space on a keyboard).
+**The game.** The world is white, the rocks are black and reach down into the abyss. The kiwi walks to the right on its own; **you draw its path with your finger** (the ink bar shows how much line you have left; undo and clear buttons top right). If a line is **too steep** (over about 38°) the kiwi can't climb it and slides back down. If there's **no path**, it falls into the abyss. Get it to the **door**: the door opens, the kiwi walks into the dark and the door shuts. On a phone held upright the game is shown sideways.
 
-**How the game works:** still to be described.
+**Levels:** level 1 (one gap, the door is in sight from the start). More to come.
 
 ---
 
