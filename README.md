@@ -29,6 +29,8 @@ A new game featuring a small kiwi. Like **The Line** it uses only two colours, *
 
 **The game.** The world is white, the rocks are black and reach down into the abyss. The kiwi sleeps until you first touch the screen, then walks to the right on its own; **you draw its path with your finger** (the ink bar shows how much line you have left; undo and clear buttons top right). If a line is **too steep** (over about 38°) the kiwi can't climb it and slides back down. If there's **no path**, it falls into the abyss. A **black wall** (a steep line you drew, or the side of a rock) stops it. Get it to the **door**, a plain black square: it swings open, the kiwi turns and walks in, getting smaller and smaller, and the door shuts. On a phone held upright the game is shown sideways.
 
+**App.** Kiwi goes full screen on the first touch and can be installed as an app (download button top right in the menu, shown when the browser offers it; it then starts full screen and works offline). The round arrow next to it loads the newest version (clears the stored copy and reloads).
+
 **Levels:** level 1 (one gap, the door is in sight from the start). More to come.
 
 ---

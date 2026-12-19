@@ -8,7 +8,13 @@
 <title>Kiwi</title>
 <meta name="description" content="Ein kleiner Kiwi im Scheinwerferlicht – ganz in Schwarz und Weiß. Eines von Jonas' Spielen.">
 <meta name="claude:search" content="Black-and-white menu of a kiwi game. The screen starts black, a spotlight shoots down from the top centre and lights a small cute fluffy kiwi asleep on top of a huge black sphere. It wakes up, looks around, pecks the ball, rolls it, shakes its feathers and, when nobody touches the screen, turns to the player and knocks on the glass with its beak. Only two colours, flat shapes: a white spotlight, a black ball and a black kiwi silhouette.">
-<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kiwi">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@500;700&display=swap">
 <style>
@@ -21,6 +27,11 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .back{position:absolute;left:max(14px,env(safe-area-inset-left,0px));top:calc(14px + env(safe-area-inset-top,0px));pointer-events:auto;
   font-size:13px;font-weight:700;letter-spacing:.16em;color:var(--fg);text-decoration:none;border:2px solid var(--fg);border-radius:20px;padding:6px 12px 5px;background:var(--bg)}
 .back:active{background:var(--fg);color:var(--bg)}
+.tools{position:absolute;right:max(14px,env(safe-area-inset-right,0px));top:calc(10px + env(safe-area-inset-top,0px));display:flex;gap:10px}
+.tool{pointer-events:auto;width:40px;height:40px;border-radius:50%;border:2px solid var(--fg);background:var(--bg);color:var(--fg);display:grid;place-items:center;padding:0;cursor:pointer}
+.tool svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.tool:active{background:var(--fg);color:var(--bg)}
+.tool.spin svg{animation:spin .6s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 .menu{position:absolute;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:14px}
 .menu.land{flex-direction:row;justify-content:space-between;align-items:center;transform:translateY(-50%);
   padding:0 max(6vw,calc(env(safe-area-inset-right,0px) + 12px)) 0 max(6vw,calc(env(safe-area-inset-left,0px) + 12px));box-sizing:border-box}
@@ -62,6 +73,10 @@ h1 span{display:inline-block;visibility:hidden}
 <canvas id="c"></canvas>
 <div class="ui">
   <a class="back" href="../">‹ SPIELE</a>
+  <div class="tools">
+    <button class="tool" id="installBtn" type="button" aria-label="Als App installieren" hidden><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg></button>
+    <button class="tool" id="refreshBtn" type="button" aria-label="Neueste Version laden"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.05-4.95"/><path d="M19.5 4v4.5H15"/></svg></button>
+  </div>
   <div class="menu" id="menu">
     <h1 aria-label="KIWI"><span>K</span><span>I</span><span>W</span><span>I</span></h1>
     <button id="play" type="button">SPIELEN</button>
@@ -399,8 +414,8 @@ addEventListener('resize',()=>{if(mode==='game')layoutGameUi()});
 function showCard(title,text,btn,fn,btn2,fn2){gTitle.textContent=title;gText.textContent=text;gBtn.textContent=btn;gBtn.onclick=()=>{audio();fn()};
   gBtn2.hidden=!btn2;if(btn2){gBtn2.textContent=btn2;gBtn2.onclick=()=>{audio();fn2()}}gCard.hidden=false}
 function hideCard(){gCard.hidden=true}
-function openGame(){mode='game';parts=[];uiEl.hidden=true;gameUi.hidden=false;layoutGameUi();startLevel(0,true)}
-function closeGame(){mode='menu';parts=[];gameUi.hidden=true;gHint.hidden=true;uiEl.hidden=false;hideCard();lastInput=T}
+function openGame(){lockLandscape(true);mode='game';parts=[];uiEl.hidden=true;gameUi.hidden=false;layoutGameUi();startLevel(0,true)}
+function closeGame(){lockLandscape(false);mode='menu';parts=[];gameUi.hidden=true;gHint.hidden=true;uiEl.hidden=false;hideCard();lastInput=T}
 function resetKiwi(){const L=G.L;Object.assign(G,{state:'ready',t:0,kx:L.start,ky:L.rocks[0][0][1],vx:0,vy:0,air:false,slope:0,sliding:false,door:0,gone:false,saidFall:false,away:0,blocked:false});
   G.kp=newPose();G.snap=null;G.snapT=-1}
 function startLevel(i,fresh){G.i=i;G.L=LEVELS[i];if(fresh){G.strokes=[];G.ink=G.L.ink}G.cur=null;resetKiwi();
@@ -530,6 +545,23 @@ cv.addEventListener('pointerup',endStroke);cv.addEventListener('pointercancel',e
 document.getElementById('gUndo').addEventListener('click',()=>{const st=G.strokes.pop();if(st){G.ink=Math.min(G.L.ink,G.ink+inkLen(st));updInk()}});
 document.getElementById('gClear').addEventListener('click',()=>{G.strokes=[];G.ink=G.L.ink;updInk()});
 document.getElementById('gBack').addEventListener('click',closeGame);
+
+/* ---------- full screen, install as an app, load the newest version ---------- */
+const standalone=matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+function goFull(){const d=document.documentElement;try{if(!document.fullscreenElement&&d.requestFullscreen)d.requestFullscreen({navigationUI:'hide'}).catch(()=>{})}catch(_){}}
+addEventListener('pointerdown',e=>{if(!e.target.closest('#refreshBtn,#installBtn,.back'))goFull()},true);
+function lockLandscape(on){try{if(screen.orientation&&screen.orientation.lock){if(on)screen.orientation.lock('landscape').catch(()=>{});else screen.orientation.unlock&&screen.orientation.unlock()}}catch(_){}}
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+let installEv=null;const installBtn=document.getElementById('installBtn');
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e;installBtn.hidden=false});
+addEventListener('appinstalled',()=>{installEv=null;installBtn.hidden=true});
+installBtn.onclick=async()=>{if(!installEv)return;installEv.prompt();try{await installEv.userChoice}catch(_){}installEv=null;installBtn.hidden=true};
+document.getElementById('refreshBtn').onclick=async e=>{ // drop the stored copy and fetch everything fresh
+  e.currentTarget.classList.add('spin');
+  try{if(window.caches){for(const k of await caches.keys())await caches.delete(k)}
+    if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.update().catch(()=>{})}}catch(_){}
+  location.replace(location.pathname+'?v='+Date.now());
+};
 
 /* ---------- loop ---------- */
 let last=performance.now();
