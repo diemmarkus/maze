@@ -435,7 +435,7 @@ const WALK=80,GRAV=900,MAXUP=50*Math.PI/180,LINE=8;
 const gameUi=document.getElementById('gameUi'),uiEl=document.querySelector('.ui'),inkBar=document.getElementById('inkBar');
 const gCard=document.getElementById('gCard'),gTitle=document.getElementById('gTitle'),gText=document.getElementById('gText'),gBtn=document.getElementById('gBtn'),gBtn2=document.getElementById('gBtn2');
 const G={},gHint=document.getElementById('gHint');
-function gView(){const rot=H>W,GW=rot?H:W,GH=rot?W:H,s=Math.min(GW/1000,GH/560);return{rot,GW,GH,s,vw:GW/s,vh:GH/s}}
+function gView(){const rot=H>W,GW=rot?H:W,GH=rot?W:H,s=Math.min(GW/1000,GH/560)*(G.zoom||1);return{rot,GW,GH,s,vw:GW/s,vh:GH/s}}
 function camTarget(v){const L=G.L,w=L.x1-L.x0,h=L.y1-L.y0; // follows the kiwi, stays inside the level
   return{x:w<=v.vw?L.x0-(v.vw-w)/2:clamp(G.kx-v.vw*.35,L.x0,L.x1-v.vw),y:h<=v.vh?L.y0-(v.vh-h)/2:clamp(G.ky-v.vh*.6,L.y0,L.y1-v.vh)}}
 function layoutGameUi(){const rot=H>W;gameUi.style.width=(rot?H:W)+'px';gameUi.style.height=(rot?W:H)+'px';
@@ -446,9 +446,9 @@ function showCard(title,text,btn,fn,btn2,fn2){gTitle.textContent=title;gText.tex
 function hideCard(){gCard.hidden=true}
 function openGame(){lockLandscape(true);mode='game';parts=[];uiEl.hidden=true;gameUi.hidden=false;layoutGameUi();startLevel(Math.min(store.get('kiwi.level',0),LEVELS.length-1),true)}
 function closeGame(){lockLandscape(false);mode='menu';parts=[];gameUi.hidden=true;gHint.hidden=true;uiEl.hidden=false;hideCard();lastInput=T}
-function resetKiwi(){const L=G.L;Object.assign(G,{snapCam:true,t0:null,tEnd:null,conf:null,state:'ready',t:0,kx:L.start,ky:L.rocks[0][0][1],vx:0,vy:0,air:false,rolling:false,rollA:0,slope:0,sliding:false,door:0,gone:false,saidFall:false,away:0,blocked:false});
+function resetKiwi(){const L=G.L;Object.assign(G,{snapCam:true,t0:null,tEnd:null,conf:null,state:'ready',t:0,kx:L.start,ky:L.rocks[0][0][1],vx:0,vy:0,air:false,rolling:false,rollA:0,slope:0,sliding:false,door:0,gone:false,saidFall:false,away:0,blocked:false,fast:false});
   G.kp=newPose();G.snap=null;G.snapT=-1}
-function startLevel(i,fresh){G.i=i;G.L=LEVELS[i];if(fresh){G.strokes=[];G.ink=G.L.ink}G.cur=null;resetKiwi();
+function startLevel(i,fresh){G.i=i;G.L=LEVELS[i];G.zoom=1;G.free=false;if(fresh){G.strokes=[];G.ink=G.L.ink}G.cur=null;resetKiwi();
   G.ks=58;document.getElementById('gLevel').textContent=TXT.level+' '+(i+1);
   hideCard();gHint.textContent=G.L.hint?TXT[G.L.hint]:'';gHint.hidden=!G.L.hint}
 function wakeGame(){if(G.state==='ready'){G.state='wake';G.t=0;G.t0=T;gHint.hidden=true}} // the clock starts on the first touch
@@ -536,13 +536,13 @@ function updateGame(dt){
     if(!G.air&&G.kx+G.ks*.45>=L.door-DOOR/2){G.rolling=false;G.state='door';G.t=0;G.tEnd=T;blip(320,220,.3,.06,'sawtooth')}
   }
   else if(G.state==='door'){ // the black door swings open, the kiwi walks in and gets smaller and smaller, the door shuts
-    G.door=Math.min(1,G.door+dt*2.2);
+    G.door=Math.min(1,G.door+dt*5);
     if(!G.gone){
-      if(G.kx<L.door-2){o.walking=true;G.kx=Math.min(L.door,G.kx+WALK*.8*dt)}
-      else{p.away=1;if(Math.abs(o.yaw+Math.PI/2)<.2){o.walking=true;G.away-=dt*2.2}
+      if(G.kx<L.door-2){o.walking=true;G.kx=Math.min(L.door,G.kx+WALK*2*dt)}
+      else{p.away=1;if(Math.abs(o.yaw+Math.PI/2)<.35){o.walking=true;o.legSpeed=34;G.away-=dt*16}
         if(G.away<-14){G.gone=true;G.goneT=0;sfx.chirp()}}
-    }else{G.goneT+=dt;G.door=Math.max(0,1-G.goneT*2.2);
-      if(G.goneT>.8){G.state='won';spawn('heart',L.door,L.doorY-DOOR-40,{vy:-40,life:1.4,sz:90});
+    }else{G.goneT+=dt;G.door=Math.max(0,1-G.goneT*5);
+      if(G.goneT>.3){G.state='won';spawn('heart',L.door,L.doorY-DOOR-40,{vy:-40,life:1.4,sz:90});
         const n=G.i+1;store.set('kiwi.level',Math.max(store.get('kiwi.level',0),Math.min(n,LEVELS.length-1)));
         const time=G.tEnd-G.t0,b=bests(),old=b[G.i],rec=!old||time<old-1e-6;if(rec){b[G.i]=time;store.set('kiwi.best',b);confetti();sfx.chirp()}
         const msg=(rec?(old?TXT.newBest:TXT.yourTime)+fmt(time)+(old?' ('+TXT.before+' '+fmt(old)+')':'')+'!':TXT.time+fmt(time)+' · '+TXT.bestTime+fmt(old))+' ',i0=G.i;
@@ -554,7 +554,7 @@ function updateGame(dt){
   if((G.state==='walk'||G.state==='lost'||(G.state==='wake'&&G.t>.5))&&!G.rolling)lookAt(o,p,G.kx,G.ky,L.door,L.doorY-DOOR*.45,G.ks,false);
   if(G.air)p.fallV=clamp(G.vy/500,-1,1);
   animate(o,p,dt,G.ks);
-  {const v=gView(),t=camTarget(v);if(G.snapCam){G.camX=t.x;G.camY=t.y;G.snapCam=false}else{const k_=1-Math.exp(-dt*2.5);G.camX+=(t.x-G.camX)*k_;G.camY+=(t.y-G.camY)*k_}}
+  {const v=gView(),t=camTarget(v);if(G.free&&(pinch.on||T<G.freeUntil)){}else if(G.snapCam){G.camX=t.x;G.camY=t.y;G.snapCam=false}else{G.free=false;const k_=1-Math.exp(-dt*2.5);G.camX+=(t.x-G.camX)*k_;G.camY+=(t.y-G.camY)*k_}}
   if(!G.snap||T-G.snapT>=1/12){G.snapT=T;G.snap=snapOf(o,{slope:G.slope,away:G.away,rollA:G.rollA})}
   updParts(dt);updConfetti(dt);updClock();
 }
@@ -590,8 +590,26 @@ function drawGame(){
 
 /* drawing with the finger */
 function toWorld(e){const v=gView(),gx=v.rot?e.clientY:e.clientX,gy=v.rot?W-e.clientX:e.clientY;return{x:gx/v.s+G.camX,y:gy/v.s+G.camY}}
-cv.addEventListener('pointerdown',e=>{if(mode!=='game'||!gCard.hidden)return;audio();wakeGame();if(G.ink<=0)return;cv.setPointerCapture(e.pointerId);G.cur=[toWorld(e)];G.curId=e.pointerId});
-cv.addEventListener('pointermove',e=>{if(mode!=='game'||!G.cur||e.pointerId!==G.curId)return;
+/* two fingers: drag to look around, pinch to zoom. One finger draws. Tap the door: the kiwi hurries */
+const pinch={on:false,pts:new Map()};
+function gPt(e){const v=gView();return v.rot?{x:e.clientY,y:W-e.clientX}:{x:e.clientX,y:e.clientY}}
+function pinchStart(){const [a,b]=[...pinch.pts.values()],v=gView();pinch.on=true;pinch.d0=Math.hypot(a.x-b.x,a.y-b.y)||1;pinch.z0=G.zoom;
+  const m={x:(a.x+b.x)/2,y:(a.y+b.y)/2};pinch.wx=m.x/v.s+G.camX;pinch.wy=m.y/v.s+G.camY;G.free=true}
+function pinchMove(){const [a,b]=[...pinch.pts.values()];G.zoom=clamp(pinch.z0*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d0,.45,2.5);
+  const v=gView(),m={x:(a.x+b.x)/2,y:(a.y+b.y)/2};G.camX=pinch.wx-m.x/v.s;G.camY=pinch.wy-m.y/v.s}
+function onDoor(q){const L=G.L;return Math.abs(q.x-L.door)<DOOR*.7&&q.y>L.doorY-DOOR*1.2&&q.y<L.doorY+DOOR*.2}
+cv.addEventListener('pointerdown',e=>{if(mode!=='game'||!gCard.hidden)return;audio();wakeGame();
+  pinch.pts.set(e.pointerId,gPt(e));
+  if(pinch.pts.size===2){if(G.cur){G.ink=Math.min(G.L.ink,G.ink+inkLen(G.cur));G.cur=null;updInk()}pinchStart();return}
+  if(pinch.pts.size>2)return;
+  const q=toWorld(e);if(onDoor(q)&&G.state!=='door'&&G.state!=='won'){G.fast=true;blip(600,900,.12,.05,'triangle');spawn('bang',G.L.door,G.L.doorY-DOOR*1.1,{life:.6,sz:G.ks/.85});return}
+  if(G.ink<=0)return;cv.setPointerCapture(e.pointerId);G.cur=[q];G.curId=e.pointerId});
+cv.addEventListener('pointermove',e=>{if(mode!=='game'||!pinch.pts.has(e.pointerId))return;pinch.pts.set(e.pointerId,gPt(e));if(pinch.on&&pinch.pts.size>=2)pinchMove()});
+function pinchEnd(e){if(!pinch.pts.delete(e.pointerId))return;if(pinch.on&&pinch.pts.size<2){pinch.on=false;G.freeUntil=T+3;pinch.pts.clear()}}
+addEventListener('pointerup',pinchEnd);addEventListener('pointercancel',pinchEnd);
+cv.addEventListener('wheel',e=>{if(mode!=='game')return;e.preventDefault();const v=gView(),m=gPt(e),wx=m.x/v.s+G.camX,wy=m.y/v.s+G.camY;
+  G.zoom=clamp(G.zoom*Math.exp(-e.deltaY*.0015),.45,2.5);const v2=gView();G.camX=wx-m.x/v2.s;G.camY=wy-m.y/v2.s;G.free=true;G.freeUntil=T+3},{passive:false});
+cv.addEventListener('pointermove',e=>{if(mode!=='game'||!G.cur||e.pointerId!==G.curId||pinch.on)return;
   const q=toWorld(e),l=G.cur[G.cur.length-1],d=Math.hypot(q.x-l.x,q.y-l.y);if(d<6)return;
   if(d>G.ink){if(G.ink<1)return;q.x=l.x+(q.x-l.x)*G.ink/d;q.y=l.y+(q.y-l.y)*G.ink/d}
   G.ink-=Math.min(d,G.ink);G.cur.push(q);updInk()});
@@ -623,7 +641,7 @@ document.getElementById('refreshBtn').onclick=async e=>{ // drop the stored copy
 let last=performance.now();
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;
-  if(mode==='game')updateGame(dt);else update(dt);
+  if(mode==='game'){const n=G.fast&&(G.state==='walk'||G.state==='wake')?3:1;for(let i=0;i<n;i++)updateGame(dt)}else update(dt);
   if(mode==='menu'&&(!snap||T-snapT>=1/12)){snapT=T;snap=snapOf(k,{ballX:ball.x})}
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
   if(jolt>0)ctx.translate(rand(-1,1)*3*jolt,rand(-1,1)*3*jolt);

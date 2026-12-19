@@ -33,6 +33,8 @@ A new game featuring a small kiwi. Like **The Line** it uses only two colours, *
 
 **App.** The icon is the black kiwi on plain white. Kiwi goes full screen on the first touch and can be installed as an app (download button top right in the menu, shown when the browser offers it; it then starts full screen and works offline). The round arrow next to it loads the newest version (clears the stored copy and reloads).
 
+**Two fingers:** drag to look around, pinch to zoom in and out (mouse wheel on a computer); a few seconds after you let go the camera follows the kiwi again. **Tap the door** and the kiwi hurries there at triple speed (the clock runs along, so it's no shortcut for the best time). At the door it now walks in quickly (under 2 seconds).
+
 **The beak always points at the door**, so you can find it even when it's off screen. Bigger levels scroll: the camera follows the kiwi.
 
 **Levels (tutorial):** 1 – the door is in sight, one gap. 2 – the door is out of sight to the north: build ramps up. 3 – the door is far down to the south: build a way down. 4 – first up, then down. 5 – **not enough ink for a bridge** (a bridge would need 850, you have 750): build a slide down and a kicker, and the rolling kiwi jumps the rest. Only level 1 shows a text ("Draw a bridge for the kiwi to cross"). **Time:** the clock starts on your first touch; your best time per level is saved, and a new best time makes black-and-white confetti fall. Your progress is saved; tap *LEVEL n* to switch between the levels you've reached.
