@@ -9,7 +9,7 @@ Comic-style phone games by Jonas. The start page (`index.html`) lets you pick a 
 | Halfpipe | [`halfpipe/`](halfpipe/) | playable |
 | The Line | [`line/`](line/) | playable |
 | Merlin | [`merlin/`](merlin/) | playable |
-| Kiwi | [`kiwi/`](kiwi/) | menu demo (in the works) |
+| Kiwi | [`kiwi/`](kiwi/) | menu only (in the works) |
 
 There's also a secret one: the tiny glider under the language buttons opens **Leben** ([`life/`](life/)).
 
@@ -19,24 +19,21 @@ Play: https://diemmarkus.github.io/maze/
 
 ---
 
-## Kiwi — Die schwebenden Inseln (in the works)
+## Kiwi (in the works)
 
-A new game. So far only the **menu** exists: the kiwi lives on its home island and shows its animations; *Spielen!* just says the islands are still being built.
+A new game featuring a small kiwi. Like **The Line** it uses only two colours: **black and white**. There are no greys and no fades: light and shade are dithered (little dot patterns), and things pop in instead of fading.
 
-**The look** follows a picture Markus picked: a grassy island floating above a sea of clouds in warm, golden sunlight, drawn in a soft storybook style with thin brown outlines.
+So far only the **menu** exists (*Spielen* just says the game is still being built).
 
-**2.5D.** The island top is a ground plane seen from slightly above. The kiwi is a flat cut-out that walks on it — left, right, to the front and to the back — gets smaller further back and is sorted by depth with the trees, rocks and fences (it can walk behind a tree). It can't cross the stream except over the stone bridge, so it walks round to it.
+**The menu.** The screen starts black. Then a spotlight shoots down from the top centre, flickers once and stays on. In its light the kiwi stands on a big ball, asleep (little "z"s). It wakes with a start, looks up into the light, looks around, and then the title **KIWI** and the *Spielen* button pop in.
 
-**The character.** A small, fluffy kiwi bird: cute, very simple and completely flat, with big shiny eyes, a long thin beak and little whiskers. Kiwis can't fly — that's the whole point. Its animations, all drawn in code:
+**The kiwi** is small, round and very simple, with big shiny eyes, a long thin beak, whiskers and dotted cheeks. It is a flat cut-out: turning round squashes it flat for a moment. Its animations, all drawn in code:
 - breathing and blinking all the time;
-- **pecking grains:** when nobody touches the screen it walks to a grain, pecks two or three times, eats it and swallows (new grains pop up now and then);
-- **looking left and right** — the kiwi is a cut-out, so turning round squashes it flat for a moment like a piece of paper;
-- shaking its feathers (a few feathers float down), little strolls around the island;
-- tap the kiwi: it hops with a chirp and a heart; tap the island: it walks there (arrow keys and Space on a keyboard).
-
-**The world (menu = first island).** Meadow with flowers, a winding dirt path, a stream with a little stone arch bridge, round trees, rocks, wooden fences and a small pond. On a rocky hill at the back stand a red-and-white lighthouse (its beam sweeps round) and a few metres away a little white cottage with a red roof and a smoking chimney. Waterfalls pour off the edge into the clouds; roots hang from the rocky underside.
-
-**The levels.** Behind it float **6 islands** (numbered 1–6), joined by rope bridges — the kiwi can't fly, so it walks from island to island. Each island is one level: you have to finish the task on an island before the bridge to the next one opens.
+- looking to the left and to the right, looking up into the light, yawning;
+- pecking the ball, shaking its feathers (a few feathers float down);
+- walking on the ball so it rolls a bit to the left or right (the spotlight follows);
+- **when nobody touches the screen for a while, it turns to you and knocks on the screen with its beak** (tock, tock, tock — the picture shakes a little);
+- tap the kiwi: it hops with a chirp and a heart; tap left or right of it: it rolls the ball there (arrow keys and Space on a keyboard).
 
 **How the game works:** still to be described.
 
