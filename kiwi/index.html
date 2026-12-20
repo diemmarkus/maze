@@ -494,7 +494,7 @@ function showLevels(){if(mode==='game')closeGame();mode='levels';const top=Math.
 function hideLevels(){levelsEl.hidden=true;uiEl.hidden=false;mode='menu';lastInput=T}
 document.getElementById('lBack').addEventListener('click',hideLevels);
 function closeGame(){lockLandscape(false);mode='menu';parts=[];gameUi.hidden=true;gHint.hidden=true;uiEl.hidden=false;hideCard();lastInput=T}
-function resetKiwi(){const L=G.L;Object.assign(G,{snapCam:true,t0:null,tEnd:null,conf:null,state:'ready',t:0,kx:L.start,ky:L.startY??L.rocks[0][0][1],vx:0,vy:0,air:false,rolling:false,rollA:0,slope:0,sliding:false,door:0,gone:false,saidFall:false,away:0,blocked:false,fast:false,dir:1,sq:0,sqS:0,feath:[],carded:false});
+function resetKiwi(){jolt=0;const L=G.L;Object.assign(G,{snapCam:true,t0:null,tEnd:null,conf:null,state:'ready',t:0,kx:L.start,ky:L.startY??L.rocks[0][0][1],vx:0,vy:0,air:false,rolling:false,rollA:0,slope:0,sliding:false,door:0,gone:false,saidFall:false,away:0,blocked:false,fast:false,dir:1,sq:0,sqS:0,feath:[],carded:false});
   G.kp=newPose();G.snap=null;G.snapT=-1}
 function startLevel(i,fresh){G.drag=null;if(fresh||G.L!==LEVELS[i])G.tramps=(LEVELS[i].tramps||[]).map(([x,y])=>({x,y,sx:x,sy:y,vy:0,sq:0,sqS:0}));G.i=i;G.L=LEVELS[i];G.zoom=1;G.free=false;if(fresh){G.strokes=[];G.ink=G.L.ink}G.cur=null;resetKiwi();
   G.ks=58;document.getElementById('gLevel').textContent=TXT.level+' '+(i+1);
@@ -640,7 +640,7 @@ function updateGame(dt){
           else showCard(rec&&old?TXT.bestT:TXT.done,msg+TXT.all,TXT.again,()=>{startLevel(G.i,true)},TXT.menuB,closeGame)},rec?1500:300)}}
   }
   finishFrame(p,o,dt)}
-function finishFrame(p,o,dt){const L=G.L,S=segs();
+function finishFrame(p,o,dt){const L=G.L,S=segs();jolt=Math.max(0,jolt-dt*5);
   if(G.state==='dead')deadAnim(p,o,dt);
   // the beak always points at the door
   if((G.state==='walk'||G.state==='lost'||(G.state==='wake'&&G.t>.5))&&!G.rolling)lookAt(o,p,G.kx,G.ky,L.door,L.doorY-DOOR*.45,G.ks,false);
