@@ -454,8 +454,8 @@ const LEVELS=[
   {x0:-100,x1:1900,y0:-560,y1:800,ink:750,start:90,door:1450,doorY:250,
    rocks:[[[-400,-150],[250,-150]],[[1000,250],[2400,250]]]},
   // turning round: the door is right under the start. Too steep a slope and the kiwi rolls back and walks the other way
-  {x0:-250,x1:1000,y0:-300,y1:560,ink:700,start:90,startY:0,door:100,doorY:330,
-   slabs:[[[-150,0],[300,0]]],rocks:[[[-400,330],[820,330]]]},
+  {x0:-250,x1:1000,y0:-560,y1:560,ink:750,start:90,startY:-250,door:100,doorY:330,
+   slabs:[[[-150,-250],[300,-250]]],rocks:[[[-400,330],[820,330]]]},
   // trampolines: drag them where they're needed. From here on they're the key, with little ink
   {x0:-100,x1:1500,y0:-300,y1:560,ink:120,start:90,door:1150,doorY:80,tramps:[[10,330]],
    rocks:[[[-400,330],[800,330]],[[800,80],[1800,80]]]},
@@ -470,7 +470,7 @@ const LEVELS=[
    slabs:[[[-250,20],[150,20]]],rocks:[[[-400,330],[900,330]]]}
 ];
 const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(_){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}}};
-const WALK=80,GRAV=900,MAXUP=50*Math.PI/180,LINE=8,TW=84,TH=34,BOUNCE=740,GAP=95,VDIE=740,SLAB=40;
+const WALK=80,GRAV=900,MAXUP=50*Math.PI/180,LINE=8,TW=84,TH=34,BOUNCE=740,GAP=95,VDIE=950,SLAB=40;
 const gameUi=document.getElementById('gameUi'),uiEl=document.querySelector('.ui'),inkBar=document.getElementById('inkBar');
 const gCard=document.getElementById('gCard'),gTitle=document.getElementById('gTitle'),gText=document.getElementById('gText'),gBtn=document.getElementById('gBtn'),gBtn2=document.getElementById('gBtn2');
 const G={},gHint=document.getElementById('gHint');
