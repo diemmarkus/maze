@@ -476,7 +476,38 @@ const LEVELS=[
   {x0:-100,x1:1500,y0:-250,y1:700,ink:900,start:90,door:1250,doorY:300,water:[[300,950,420]],
    rocks:[[[-400,300],[300,300]],[[950,300],[1800,300]]]},
   {x0:-100,x1:1700,y0:-350,y1:760,ink:450,start:90,door:1350,doorY:60,water:[[250,1000,460]],tramps:[[0,200]],
-   rocks:[[[-400,200],[250,200]],[[620,380],[760,380]],[[1000,60],[1900,60]]]}
+   rocks:[[[-400,200],[250,200]],[[620,380],[760,380]],[[1000,60],[1900,60]]]},
+  // ---- more puzzles ----
+  // 14: two gaps over water
+  {x0:-100,x1:1600,y0:-250,y1:700,ink:700,start:90,door:1300,doorY:300,water:[[250,550,420],[700,1000,420]],
+   rocks:[[[-400,300],[250,300]],[[550,300],[700,300]],[[1000,300],[1800,300]]]},
+  // 15: far too high to walk off: slide, roll, turn round, back under the start to the door
+  {x0:-350,x1:950,y0:-700,y1:450,ink:800,start:90,startY:-450,door:-150,doorY:200,
+   slabs:[[[-200,-450],[250,-450]]],rocks:[[[-400,200],[740,200]]]},
+  // 16: island hopping on two trampolines
+  {x0:-100,x1:1400,y0:-300,y1:700,ink:40,start:90,door:1150,doorY:250,water:[[300,780,420]],tramps:[[0,250],[-60,250]],
+   rocks:[[[-400,250],[300,250]],[[340,400],[420,400]],[[580,400],[660,400]],[[780,250],[1600,250]]]},
+  // 17: a long bridge, and the fish keep breaking it
+  {x0:-100,x1:1800,y0:-250,y1:700,ink:1100,start:90,door:1550,doorY:300,water:[[200,1200,420]],
+   rocks:[[[-400,300],[200,300]],[[1200,300],[2000,300]]]},
+  // 18: turn round, then two trampolines up two ledges to the door
+  {x0:-350,x1:1000,y0:-500,y1:560,ink:140,start:700,door:-60,doorY:-210,tramps:[[860,330],[-300,330]],
+   slabs:[[[250,60],[550,60]],[[-200,-210],[230,-210]]],rocks:[[[-400,330],[900,330]]]},
+  // 19: curl up before the big drop: a rolling kiwi survives what would kill a walking one
+  {x0:-100,x1:1500,y0:-900,y1:560,ink:250,start:90,startY:-700,door:1250,doorY:300,
+   slabs:[[[-300,-700],[200,-700]]],rocks:[[[-400,300],[1600,300]]]},
+  // 20: roll onto the island trampoline and fly far
+  {x0:-100,x1:2000,y0:-400,y1:760,ink:450,start:90,door:1550,doorY:150,water:[[250,1100,460]],tramps:[[0,200]],
+   rocks:[[[-400,200],[250,200]],[[650,380],[760,380]],[[1100,150],[2200,150]]]},
+  // 21: three islands, three trampolines, fish in between
+  {x0:-100,x1:1600,y0:-300,y1:700,ink:40,start:90,door:1350,doorY:250,water:[[300,1020,420]],tramps:[[0,250],[-60,250],[-120,250]],
+   rocks:[[[-400,250],[300,250]],[[340,400],[420,400]],[[580,400],[660,400]],[[820,400],[900,400]],[[1020,250],[1800,250]]]},
+  // 22: down, round and up: slide off the high start, turn, bounce up a ledge
+  {x0:-350,x1:1200,y0:-700,y1:600,ink:800,start:90,startY:-450,door:-150,doorY:20,tramps:[[1050,330]],
+   slabs:[[[-200,-450],[250,-450]],[[-300,20],[100,20]]],rocks:[[[-400,330],[1100,330]]]},
+  // 23: everything at once
+  {x0:-100,x1:2300,y0:-700,y1:760,ink:500,start:90,startY:-400,door:2000,doorY:-20,water:[[700,1500,460]],tramps:[[0,-400]],
+   slabs:[[[-300,-400],[250,-400]]],rocks:[[[-400,330],[700,330]],[[740,380],[860,380]],[[1500,-20],[2400,-20]]]}
 ];
 const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(_){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}}};
 const WALK=80,GRAV=900,MAXUP=50*Math.PI/180,LINE=8,TW=84,TH=34,BOUNCE=740,GAP=95,VDIE=950,SLAB=40;
