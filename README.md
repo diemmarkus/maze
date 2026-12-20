@@ -21,7 +21,7 @@ Play: https://diemmarkus.github.io/maze/
 
 ## Kiwi (in the works)
 
-A new game featuring a small kiwi. Like **The Line** it uses only two colours, **black and white**, as flat shapes: no greys, no dots, no fades.
+A new game featuring a small kiwi. Like **The Line** it uses only two colours as flat shapes: **kiwi brown** (#4a3222) and **egg white** (#f4ecd8), no in-between shades, no dots, no fades. (Everything is drawn in black and white and tinted at the end of each frame: white becomes egg white, black kiwi brown.)
 
 **The menu.** The screen starts black. A white spotlight shoots down from the top centre, flickers once and stays on. In its light the kiwi stands asleep on top of a huge black sphere; the beam ends where it meets the sphere. **It sleeps until you first touch the screen**, then wakes, looks up into the light and looks around; then **KIWI** pops in. **The kiwi is the start button:** tap it and it hops with a heart and the **level list** opens (white tiles for the levels you've reached, with your best time; locked ones as outlines with a lock). Top right: a **DE/EN** switch (saved), install and refresh. There's no link back to the games page any more.
 
