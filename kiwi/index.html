@@ -45,6 +45,10 @@ h1 span{display:inline-block;visibility:hidden}
 .levels{position:fixed;inset:0;background:#4a3222;color:#f4ecd8;font-family:var(--font);overflow-y:auto;touch-action:pan-y;
   padding:calc(18px + env(safe-area-inset-top,0px)) max(18px,env(safe-area-inset-right,0px)) 24px max(18px,env(safe-area-inset-left,0px));box-sizing:border-box;animation:lin .25s ease-out both}
 @keyframes lin{from{transform:translateY(24px)}to{transform:none}}
+.diff{display:flex;justify-content:center;margin:-8px 0 22px}
+.diff button{font:700 13px var(--font);letter-spacing:.16em;padding:8px 18px 7px;border:2px solid #f4ecd8;background:#4a3222;color:#f4ecd8;cursor:pointer}
+.diff button:first-child{border-radius:20px 0 0 20px}.diff button:last-child{border-radius:0 20px 20px 0;border-left:0}
+.diff button.on{background:#f4ecd8;color:#4a3222}
 .levels h2{margin:6px 0 22px;text-align:center;font-size:24px;letter-spacing:.3em;margin-right:-.3em}
 .lback{position:absolute;left:max(14px,env(safe-area-inset-left,0px));top:calc(10px + env(safe-area-inset-top,0px))}
 .lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:14px;max-width:720px;margin:0 auto}
@@ -95,6 +99,7 @@ h1 span{display:inline-block;visibility:hidden}
 <div class="levels" id="levels" hidden>
   <button class="tool lback" id="lBack" type="button" data-a="menu" aria-label="Menü"><svg viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
   <h2 data-t="levels">LEVEL</h2>
+  <div class="diff" id="diff"><button type="button" data-d="1" data-t="easy">LEICHT</button><button type="button" data-d="0" data-t="hard">SCHWER</button></div>
   <div class="lgrid" id="lGrid"></div>
 </div>
 <div id="gameUi" hidden>
@@ -113,10 +118,10 @@ h1 span{display:inline-block;visibility:hidden}
 'use strict';
 /* German or English: the language picked on the start page, else the phone's language */
 const TX={
-  de:{levels:'LEVEL',lang:'Sprache: Deutsch',back:'‹ SPIELE',install:'Als App installieren',refresh:'Neueste Version laden',start:'Kiwi antippen zum Starten',menu:'Menü',ink:'Tinte',undo:'Letzte Linie weg',clear:'Alle Linien weg',
+  de:{easy:'LEICHT',hard:'SCHWER',levels:'LEVEL',lang:'Sprache: Deutsch',back:'‹ SPIELE',install:'Als App installieren',refresh:'Neueste Version laden',start:'Kiwi antippen zum Starten',menu:'Menü',ink:'Tinte',undo:'Letzte Linie weg',clear:'Alle Linien weg',
     level:'LEVEL',best:'BESTZEIT',hint1:'Zeichne eine Brücke, damit der Kiwi hinüberkommt',oh:'OH NEIN!',fell:'Der Kiwi ist in den Abgrund gefallen.',splat:'Autsch! Der Kiwi ist zu tief gefallen.',again:'NOCHMAL',redraw:'NEU ZEICHNEN',
     done:'GESCHAFFT!',bestT:'BESTZEIT!',next:'WEITER',menuB:'MENÜ',newBest:'Neue Bestzeit: ',yourTime:'Deine Zeit: ',before:'vorher',time:'Zeit: ',bestTime:'Bestzeit: ',all:'Alle Übungslevel geschafft!',dec:','},
-  en:{levels:'LEVELS',lang:'Language: English',back:'‹ GAMES',install:'Install as app',refresh:'Load the newest version',start:'Tap the kiwi to start',menu:'Menu',ink:'Ink',undo:'Remove last line',clear:'Remove all lines',
+  en:{easy:'EASY',hard:'HARD',levels:'LEVELS',lang:'Language: English',back:'‹ GAMES',install:'Install as app',refresh:'Load the newest version',start:'Tap the kiwi to start',menu:'Menu',ink:'Ink',undo:'Remove last line',clear:'Remove all lines',
     level:'LEVEL',best:'BEST',hint1:'Draw a bridge for the kiwi to cross',oh:'OH NO!',fell:'The kiwi fell into the abyss.',splat:'Ouch! The kiwi fell too far.',again:'AGAIN',redraw:'REDRAW',
     done:'DONE!',bestT:'BEST TIME!',next:'NEXT',menuB:'MENU',newBest:'New best time: ',yourTime:'Your time: ',before:'before',time:'Time: ',bestTime:'Best: ',all:'All practice levels done!',dec:'.'}};
 let LG=(()=>{let l='';try{l=localStorage.getItem('kiwi.lang')||localStorage.getItem('irrgarten.lang')||''}catch(_){}l=l.replace(/"/g,'');if(!TX[l])l=(navigator.language||'de').slice(0,2);return TX[l]?l:'en'})(),TXT=TX[LG];
@@ -490,17 +495,21 @@ function showLevels(){if(mode==='game')closeGame();mode='levels';const top=Math.
     if(i<=top){el.innerHTML=`${i+1}<i>${b[i]?fmt(b[i]):''}</i>`;el.onclick=()=>{audio();openGame(i)}}
     else{el.className='lock';el.innerHTML=`${i+1}<i><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></i>`}
     lGrid.appendChild(el)});
+  for(const d of document.querySelectorAll('#diff button'))d.classList.toggle('on',(d.dataset.d==='1')===EASY);
   levelsEl.hidden=false;uiEl.hidden=true}
 function hideLevels(){levelsEl.hidden=true;uiEl.hidden=false;mode='menu';lastInput=T}
 document.getElementById('lBack').addEventListener('click',hideLevels);
+for(const d of document.querySelectorAll('#diff button'))d.addEventListener('click',()=>{EASY=d.dataset.d==='1';store.set('kiwi.easy',EASY);showLevels()});
 function closeGame(){lockLandscape(false);mode='menu';parts=[];gameUi.hidden=true;gHint.hidden=true;uiEl.hidden=false;hideCard();lastInput=T}
 function resetKiwi(){jolt=0;const L=G.L;Object.assign(G,{snapCam:true,t0:null,tEnd:null,conf:null,state:'ready',t:0,kx:L.start,ky:L.startY??L.rocks[0][0][1],vx:0,vy:0,air:false,rolling:false,rollA:0,slope:0,sliding:false,door:0,gone:false,saidFall:false,away:0,blocked:false,fast:false,dir:1,sq:0,sqS:0,feath:[],carded:false});
   G.kp=newPose();G.snap=null;G.snapT=-1}
-function startLevel(i,fresh){G.drag=null;if(fresh||G.L!==LEVELS[i])G.tramps=(LEVELS[i].tramps||[]).map(([x,y])=>({x,y,sx:x,sy:y,vy:0,sq:0,sqS:0}));G.i=i;G.L=LEVELS[i];G.zoom=1;G.free=false;if(fresh){G.strokes=[];G.ink=G.L.ink}G.cur=null;resetKiwi();
+function startLevel(i,fresh){G.drag=null;if(fresh||G.L!==LEVELS[i])G.tramps=(LEVELS[i].tramps||[]).map(([x,y])=>({x,y,sx:x,sy:y,vy:0,sq:0,sqS:0}));G.i=i;G.L=LEVELS[i];G.zoom=1;G.free=false;if(fresh){G.strokes=[];G.ink=inkMax()}G.cur=null;resetKiwi();
   G.ks=58;document.getElementById('gLevel').textContent=TXT.level+' '+(i+1);
   hideCard();gHint.textContent=G.L.hint?TXT[G.L.hint]:'';gHint.hidden=!G.L.hint}
 function wakeGame(){if(G.state==='ready'){G.state='wake';G.t=0;G.t0=T;gHint.hidden=true}} // the clock starts on the first touch
-const fmt=t=>t.toFixed(1).replace('.',TXT.dec)+' s',bests=()=>store.get('kiwi.best',{});
+/* easy or hard: easy gives more ink. Best times are kept apart for each */
+let EASY=store.get('kiwi.easy',false);const inkMax=()=>Math.round(G.L.ink*(EASY?1.6:1)),bestKey=()=>EASY?'kiwi.bestEasy':'kiwi.best';
+const fmt=t=>t.toFixed(1).replace('.',TXT.dec)+' s',bests=()=>store.get(bestKey(),{});
 function updClock(){const t=G.t0==null?0:(G.tEnd??T)-G.t0,b=bests()[G.i];gTime.textContent=fmt(t);gBest.textContent=b?TXT.best+' '+fmt(b):''}
 const gTime=document.getElementById('gTime'),gBest=document.getElementById('gBest');
 /* confetti for a new best time: black and white bits, falling and turning frame by frame */
@@ -512,7 +521,7 @@ function drawConfetti(v){if(!G.conf)return;ctx.save();ctx.globalCompositeOperati
     if(c.k){ctx.beginPath();ctx.arc(0,0,c.h*.7,0,TAU);ctx.fill()}else{ctx.fillRect(-c.w/2,-c.h/2*Math.abs(Math.cos(c.p*2)),c.w,c.h*Math.abs(Math.cos(c.p*2))+.5)}ctx.restore()}
   ctx.restore()}
 function inkLen(st){let l=0;for(let i=1;i<st.length;i++)l+=Math.hypot(st[i].x-st[i-1].x,st[i].y-st[i-1].y);return l}
-function updInk(){inkBar.style.width=Math.max(0,G.ink/G.L.ink*100)+'%'}
+function updInk(){inkBar.style.width=Math.max(0,G.ink/inkMax()*100)+'%'}
 
 /* ground: rock tops and drawn lines, as segments */
 function segs(){const out=[];
@@ -633,7 +642,7 @@ function updateGame(dt){
     }else{G.goneT+=dt;G.door=Math.max(0,1-G.goneT*5);
       if(G.goneT>.3){G.state='won';spawn('heart',L.door,L.doorY-DOOR-40,{vy:-40,life:1.4,sz:90});
         const n=G.i+1;store.set('kiwi.level',Math.max(store.get('kiwi.level',0),Math.min(n,LEVELS.length-1)));
-        const time=G.tEnd-G.t0,b=bests(),old=b[G.i],rec=!old||time<old-1e-6;if(rec){b[G.i]=time;store.set('kiwi.best',b);confetti();sfx.chirp()}
+        const time=G.tEnd-G.t0,b=bests(),old=b[G.i],rec=!old||time<old-1e-6;if(rec){b[G.i]=time;store.set(bestKey(),b);confetti();sfx.chirp()}
         const msg=(rec?(old?TXT.newBest:TXT.yourTime)+fmt(time)+(old?' ('+TXT.before+' '+fmt(old)+')':'')+'!':TXT.time+fmt(time)+' · '+TXT.bestTime+fmt(old))+' ',i0=G.i;
         setTimeout(()=>{if(G.state!=='won'||G.i!==i0)return;
           if(n<LEVELS.length)showCard(rec&&old?TXT.bestT:TXT.done,msg,TXT.next,()=>{startLevel(n,true)},TXT.again,()=>{startLevel(G.i,true)});
@@ -706,7 +715,7 @@ function pinchMove(){const [a,b]=[...pinch.pts.values()];G.zoom=clamp(pinch.z0*M
 function onDoor(q){const L=G.L;return Math.abs(q.x-L.door)<DOOR*.7&&q.y>L.doorY-DOOR*1.2&&q.y<L.doorY+DOOR*.2}
 cv.addEventListener('pointerdown',e=>{if(mode!=='game'||!gCard.hidden)return;audio();wakeGame();
   pinch.pts.set(e.pointerId,gPt(e));
-  if(pinch.pts.size===2){if(G.drag)dropTramp();if(G.cur){G.ink=Math.min(G.L.ink,G.ink+inkLen(G.cur));G.cur=null;updInk()}pinchStart();return}
+  if(pinch.pts.size===2){if(G.drag)dropTramp();if(G.cur){G.ink=Math.min(inkMax(),G.ink+inkLen(G.cur));G.cur=null;updInk()}pinchStart();return}
   if(pinch.pts.size>2)return;
   const q=toWorld(e);if(onDoor(q)&&G.state!=='door'&&G.state!=='won'){G.fast=true;blip(600,900,.12,.05,'triangle');spawn('bang',G.L.door,G.L.doorY-DOOR*1.1,{life:.6,sz:G.ks/.85});return}
   const tr=G.tramps.find(t=>Math.abs(q.x-t.x)<TW/2+22&&q.y>t.y-TH-34&&q.y<t.y+18);
@@ -725,8 +734,8 @@ cv.addEventListener('pointermove',e=>{if(mode!=='game'||!G.cur||e.pointerId!==G.
   G.ink-=Math.min(d,G.ink);G.cur.push(q);updInk()});
 function endStroke(e){if(mode==='game'&&G.drag&&e.pointerId===G.drag.id){dropTramp();return}if(mode!=='game'||!G.cur||e.pointerId!==G.curId)return;if(G.cur.length>1)G.strokes.push(G.cur);G.cur=null;updInk()}
 cv.addEventListener('pointerup',endStroke);cv.addEventListener('pointercancel',endStroke);
-document.getElementById('gUndo').addEventListener('click',()=>{const st=G.strokes.pop();if(st){G.ink=Math.min(G.L.ink,G.ink+inkLen(st));updInk()}});
-document.getElementById('gClear').addEventListener('click',()=>{G.strokes=[];G.ink=G.L.ink;updInk()});
+document.getElementById('gUndo').addEventListener('click',()=>{const st=G.strokes.pop();if(st){G.ink=Math.min(inkMax(),G.ink+inkLen(st));updInk()}});
+document.getElementById('gClear').addEventListener('click',()=>{G.strokes=[];G.ink=inkMax();updInk()});
 document.getElementById('gBack').addEventListener('click',closeGame);
 document.getElementById('gLevel').addEventListener('click',showLevels);
 
