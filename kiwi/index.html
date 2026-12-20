@@ -603,7 +603,7 @@ function updateGame(dt){
       G.vy+=GRAV*dt;const nx=G.kx+G.vx*dt,ny=G.ky+G.vy*dt;let land=null;
       for(const g of S){const y0=segY(g,G.kx)??segY(g,nx),y1=segY(g,nx);if(y1===null)continue;if(G.ky<=y0+1&&ny>=y1&&(!land||y1<land.y))land={y:y1,g}}
       if(land){const th=slopeOf(land.g),vn=G.vx*Math.sin(th)+G.vy*Math.cos(th);
-        if(vn>VDIE&&!(G.bT>T-.05)){G.kx=nx;G.ky=land.y;G.slope=th;splat();return finishFrame(p,o,dt)}
+        if(vn>VDIE*(G.rolling?1.9:1)&&!(G.bT>T-.05)){G.kx=nx;G.ky=land.y;G.slope=th;splat();return finishFrame(p,o,dt)}
         G.air=false;G.kx=nx;G.ky=land.y;if(G.rolling)G.vx*=.9;else{G.vx=Math.max(Math.min(G.vx,WALK),-WALK);o.crouch=.15}G.saidFall=false}
       else{ // don't fall through the side of a rock
         let blocked=wallBlocks(S,G.kx,nx,ny);for(const r of L.rocks){if(nx>=r[0][0]&&nx<=r[r.length-1][0]){const y=groundAt(r.slice(1).map((q,i)=>[r[i][0],r[i][1],q[0],q[1]]),nx,-1e9,1e9);if(y&&ny>y.y+4)blocked=true}}
