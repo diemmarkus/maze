@@ -513,7 +513,7 @@ function startLevel(i,fresh){G.drag=null;if(fresh||G.L!==LEVELS[i])G.tramps=(LEV
   hideCard();gHint.textContent=G.L.hint?TXT[G.L.hint]:'';gHint.hidden=!G.L.hint}
 function wakeGame(){if(G.state==='ready'){G.state='wake';G.t=0;G.t0=T;gHint.hidden=true}} // the clock starts on the first touch
 /* easy or hard: easy gives more ink. Best times are kept apart for each */
-let EASY=store.get('kiwi.easy',false);const inkMax=()=>Math.round(G.L.ink*(EASY?1.6:1)),bestKey=()=>EASY?'kiwi.bestEasy':'kiwi.best';
+let EASY=store.get('kiwi.easy',false);const inkMax=()=>Math.round(G.L.ink*(EASY?3:1)),bestKey=()=>EASY?'kiwi.bestEasy':'kiwi.best';
 const fmt=t=>t.toFixed(1).replace('.',TXT.dec)+' s',bests=()=>store.get(bestKey(),{});
 function updClock(){const t=G.t0==null?0:(G.tEnd??T)-G.t0,b=bests()[G.i];gTime.textContent=fmt(t);gBest.textContent=b?TXT.best+' '+fmt(b):''}
 const gTime=document.getElementById('gTime'),gBest=document.getElementById('gBest');
@@ -712,12 +712,14 @@ const DOOR=100;
 function drawDoor(x,y,open){ // closed: just a black square. Open: a light doorway, the door swung inwards
   const l=x-DOOR/2,t=y-DOOR,f=5;
   ctx.fillStyle='#000';ctx.fillRect(l,t,DOOR,DOOR);
-  if(open<=0)return;
+  if(open<=0){knob(l+DOOR-17,t+DOOR*.55,1);return}
   ctx.fillStyle='#fff';ctx.fillRect(l+f,t+f,DOOR-2*f,DOOR-f);
   // the door panel turns on its left hinge, away from you: narrower and a little shorter each frame
   const a=open*1.3,w=DOOR-2*f,fx=l+f+w*Math.cos(a),d=w*Math.sin(a)*.14;
   ctx.fillStyle='#000';ctx.beginPath();ctx.moveTo(l+f,t+f);ctx.lineTo(fx,t+f+d);ctx.lineTo(fx,y-d*.5);ctx.lineTo(l+f,y);ctx.closePath();ctx.fill();
+  if(Math.cos(a)>.12)knob(l+f+(fx-l-f)*.85,t+DOOR*.55,Math.cos(a)); // the knob turns away with the door
 }
+function knob(x,y,sx){ctx.fillStyle='#fff';ctx.fillRect(x-2.5*sx,y-14,5*sx,28);ctx.beginPath();ctx.ellipse(x,y,6.5*sx,6.5,0,0,TAU);ctx.fill()} // a round knob on a narrow plate
 function drawTramp(t){ // flat black: two legs, a frame, springs, and the mat that dips when the kiwi lands
   const x=t.x,y=t.y-(t.held?6:0),top=y-TH,w=TW/2,d=(t.sqS||0)*20,fy=top+15;
   ctx.fillStyle=ctx.strokeStyle='#000';ctx.lineCap='round';ctx.lineJoin='round';
