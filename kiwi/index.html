@@ -507,7 +507,30 @@ const LEVELS=[
    slabs:[[[-200,-450],[250,-450]],[[-300,20],[100,20]]],rocks:[[[-400,330],[1100,330]]]},
   // 23: everything at once
   {x0:-100,x1:2300,y0:-700,y1:760,ink:500,start:90,startY:-400,door:2000,doorY:-20,water:[[700,1500,460]],tramps:[[0,-400]],
-   slabs:[[[-300,-400],[250,-400]]],rocks:[[[-400,330],[700,330]],[[740,380],[860,380]],[[1500,-20],[2400,-20]]]}
+   slabs:[[[-300,-400],[250,-400]]],rocks:[[[-400,330],[700,330]],[[740,380],[860,380]],[[1500,-20],[2400,-20]]]},
+  // ---- new: kiwi eggs, portals, fans ----
+  // 24: the door stays locked until the kiwi has its egg. The egg is past the door
+  {x0:-100,x1:1500,y0:-300,y1:560,ink:200,start:90,door:600,doorY:330,eggs:[[1050,330]],
+   rocks:[[[-400,330],[1300,330]]]},
+  // 25: a portal over the abyss
+  {x0:-100,x1:2000,y0:-300,y1:600,ink:220,start:90,door:1700,doorY:330,portals:[[680,300,1430,160]],
+   rocks:[[[-400,330],[500,330]],[[1350,330],[2100,330]]]},
+  // 26: a fan blows the kiwi up the wall
+  {x0:-100,x1:1500,y0:-500,y1:600,ink:350,start:90,door:1200,doorY:-170,fans:[[780,330,150,900]],
+   rocks:[[[-400,330],[400,330]],[[700,330],[860,330],[860,-170],[1600,-170]]]},
+  // 27: up for the egg on the trampoline, down, turn round, back past the trampoline to the door
+  {x0:-100,x1:1350,y0:-300,y1:560,ink:150,start:90,door:300,doorY:330,eggs:[[880,30]],tramps:[[-60,330]],
+   slabs:[[[700,30],[1000,30]]],rocks:[[[-400,330],[1250,330]]]},
+  // 28: a bridge to the portal, with fish underneath
+  {x0:-100,x1:2300,y0:-300,y1:700,ink:420,start:90,door:2000,doorY:250,water:[[300,1550,420]],portals:[[650,300,1700,120]],
+   rocks:[[[-400,250],[300,250]],[[1550,250],[2400,250]]]},
+  // 29: a fan on an island, then glide down to the far side
+  {x0:-100,x1:2000,y0:-600,y1:700,ink:750,start:90,door:1600,doorY:150,water:[[400,1250,420]],fans:[[640,380,150,900]],
+   rocks:[[[-400,200],[400,200]],[[560,380],[720,380]],[[1250,150],[2200,150]]]},
+  // 30: two eggs, a portal, a fan and a trampoline
+  {x0:-200,x1:2300,y0:-700,y1:700,ink:700,start:90,door:-60,doorY:330,eggs:[[1250,-170],[1900,330]],
+   portals:[[1515,385,350,-100]],fans:[[990,330,150,900]],
+   slabs:[[[150,-50],[600,-50]]],rocks:[[[-400,330],[700,330]],[[900,330],[1080,330],[1080,-170],[1400,-170]],[[1550,330],[2100,330]]]}
 ];
 const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(_){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}}};
 const WALK=80,GRAV=900,MAXUP=50*Math.PI/180,LINE=8,TW=84,TH=34,BOUNCE=740,GAP=95,VDIE=950,SLAB=40;
@@ -536,7 +559,7 @@ function hideLevels(){levelsEl.hidden=true;uiEl.hidden=false;mode='menu';lastInp
 document.getElementById('lBack').addEventListener('click',hideLevels);
 for(const d of document.querySelectorAll('#diff button'))d.addEventListener('click',()=>{EASY=d.dataset.d==='1';store.set('kiwi.easy',EASY);showLevels()});
 function closeGame(){lockLandscape(false);mode='menu';parts=[];gameUi.hidden=true;gHint.hidden=true;uiEl.hidden=false;hideCard();lastInput=T}
-function resetKiwi(){jolt=0;const L=G.L;Object.assign(G,{snapCam:true,t0:null,tEnd:null,conf:null,state:'ready',t:0,kx:L.start,ky:L.startY??L.rocks[0][0][1],vx:0,vy:0,air:false,rolling:false,rollA:0,slope:0,sliding:false,door:0,gone:false,saidFall:false,away:0,blocked:false,fast:false,dir:1,sq:0,sqS:0,feath:[],carded:false,fish:[],drops:[],bubbles:[],fishT:2});
+function resetKiwi(){jolt=0;const L=G.L;Object.assign(G,{snapCam:true,t0:null,tEnd:null,conf:null,state:'ready',t:0,kx:L.start,ky:L.startY??L.rocks[0][0][1],vx:0,vy:0,air:false,rolling:false,rollA:0,slope:0,sliding:false,door:0,gone:false,saidFall:false,away:0,blocked:false,fast:false,dir:1,sq:0,sqS:0,feath:[],carded:false,fish:[],drops:[],bubbles:[],fishT:2,eggs:(L.eggs||[]).map(([x,y])=>({x,y,got:false,t:0})),portT:0});
   G.kp=newPose();G.snap=null;G.snapT=-1}
 function startLevel(i,fresh){G.drag=null;if(fresh||G.L!==LEVELS[i])G.tramps=(LEVELS[i].tramps||[]).map(([x,y])=>({x,y,sx:x,sy:y,vy:0,sq:0,sqS:0}));G.i=i;G.L=LEVELS[i];G.zoom=1;G.free=false;if(fresh){G.strokes=[];G.ink=inkMax()}G.cur=null;resetKiwi();
   G.ks=58;document.getElementById('gLevel').textContent=TXT.level+' '+(i+1);
@@ -614,6 +637,32 @@ function drawWater(){const L=G.L,ts=Math.floor(G.t*12)/12;
     ctx.lineTo(x1,wy(x1));ctx.lineTo(x1,L.y1+4000);ctx.lineTo(x0,L.y1+4000);ctx.fill();ctx.restore()}}  // plain, half see-through water
 function drawDrops(){ctx.fillStyle=KIWI;for(const d of G.drops){ctx.beginPath();if(d.crumb)ctx.rect(d.x-3,d.y-3,6,6);else ctx.arc(d.x,d.y,3.2,0,TAU);ctx.fill()}
   ctx.strokeStyle=KIWI;ctx.lineWidth=2;for(const b of G.bubbles){ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,TAU);ctx.stroke()}}
+/* kiwi eggs: the door stays locked until the kiwi has picked up every egg. Portals: in at one ring, out of the other.
+   Fans: blow the kiwi up into the air; it hovers near the top of the draught and drifts on. */
+const PORT=40;
+function eggsLeft(){return G.eggs.filter(e=>!e.got)}
+function fanAt(x,y){for(const f of G.L.fans||[])if(Math.abs(x-f[0])<f[2]/2&&y<=f[1]+2&&y>f[1]-f[3])return f;return null}
+function updSpecial(dt){
+  for(const e of G.eggs){e.t+=dt;if(!e.got&&Math.abs(G.kx-e.x)<G.ks*.55&&Math.abs(G.ky-G.ks*.3-(e.y-16))<G.ks*.7){e.got=true;sfx.chirp();spawn('heart',e.x,e.y-50,{vy:-60,life:1.1,sz:G.ks/.85});
+    if(!eggsLeft().length)blip(500,1000,.25,.07,'triangle',.15)}}
+  if(G.portT>T)return;const bx=G.kx,by=G.ky-G.ks*.45;
+  for(const q of G.L.portals||[])for(const [a,b] of[[[q[0],q[1]],[q[2],q[3]]],[[q[2],q[3]],[q[0],q[1]]]])if(Math.hypot(bx-a[0],by-a[1])<PORT){
+    G.kx=b[0];G.ky=b[1]+G.ks*.45;G.air=true;G.portT=T+.6;blip(300,1200,.25,.07,'sine');spawn('ring',a[0],a[1],{life:.5,sz:G.ks/.85});spawn('ring',b[0],b[1],{life:.5,sz:G.ks/.85});return}}
+function fanPush(dt){const f=fanAt(G.kx,G.ky);if(!f)return;if(!G.air){G.air=true;G.vy=-40;G.rolling=false}
+  const k=clamp(1-(f[1]-G.ky)/f[3],0,1);G.vy-=GRAV*2.5*k*dt;G.vy=Math.max(G.vy,-300);G.vx=G.dir*60;G.saidFall=true}
+function drawEggs(){for(const e of G.eggs){if(e.got)continue;const w=Math.sin(Math.floor(e.t*12)/12*3)*.12;ctx.save();ctx.translate(e.x,e.y);ctx.rotate(w);
+  ctx.fillStyle='#fff';ctx.strokeStyle='#000';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,-34);ctx.bezierCurveTo(17,-34,19,-8,15,-3);ctx.quadraticCurveTo(10,2,0,2);ctx.quadraticCurveTo(-10,2,-15,-3);ctx.bezierCurveTo(-19,-8,-17,-34,0,-34);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#000';ctx.beginPath();ctx.arc(-5,-20,2.2,0,TAU);ctx.arc(5,-12,1.8,0,TAU);ctx.fill();ctx.restore()}}
+function drawLock(L){const n=G.eggs.length;if(!n)return;const x0=L.door-(n-1)*14,y=L.doorY-DOOR-22; // one little egg per egg to find, filled in once found
+  for(let i=0;i<n;i++){const x=x0+i*28;ctx.lineWidth=3;ctx.strokeStyle='#000';ctx.fillStyle=G.eggs[i].got?'#000':'#fff';ctx.beginPath();ctx.ellipse(x,y,9,12,0,0,TAU);ctx.fill();ctx.stroke()}
+  if(eggsLeft().length){const x=L.door,y=L.doorY-DOOR*.5;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y-6,9,0,TAU);ctx.fill();ctx.fillRect(x-4,y-2,8,18)}}
+function drawPortals(){const ts=Math.floor(G.t*12)/12;for(const q of G.L.portals||[])for(const [x,y,d] of[[q[0],q[1],1],[q[2],q[3],-1]]){
+  ctx.save();ctx.translate(x,y);ctx.fillStyle='#000';ctx.beginPath();ctx.arc(0,0,PORT,0,TAU);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=3.5;ctx.lineCap='round';
+  for(let k=0;k<3;k++){ctx.beginPath();const a0=ts*3*d+k*TAU/3;for(let i=0;i<=14;i++){const a=a0+i*.32*d,r=PORT*(.15+.055*i);ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.stroke()}ctx.restore()}}
+function drawFans(){const ts=Math.floor(G.t*12)/12;for(const f of G.L.fans||[]){const [x,y,w,h]=f;ctx.fillStyle=ctx.strokeStyle='#000';
+  ctx.fillRect(x-w/2,y-22,w,22);ctx.lineWidth=5;ctx.beginPath();for(let i=0;i<3;i++){const a=ts*14+i*TAU/3;ctx.moveTo(x,y-11);ctx.lineTo(x+Math.cos(a)*w*.42,y-11+Math.sin(a)*4)}ctx.stroke();
+  ctx.lineWidth=3;ctx.lineCap='round';for(let i=0;i<4;i++){const xx=x-w*.36+i*w*.24;for(let k=0;k<6;k++){const yy=y-40-((k*h/6+ts*140)%h);if(yy<y-h+10)continue;
+    ctx.beginPath();for(let j=0;j<=4;j++)ctx.lineTo(xx+Math.sin((yy-j*7)*.08+i)*5,yy-j*7);ctx.stroke()}}}}
 function loseCard(msg){showCard(TXT.oh,msg,TXT.again,()=>{hideCard();resetKiwi();G.state='wake';G.t=.5;G.t0=T},TXT.redraw,()=>{startLevel(G.i,true)})}
 /* falling too far: splat, feathers fly, crosses for eyes, stars circle, and a little kiwi ghost floats up */
 function splat(){G.state='dead';G.t=0;G.air=false;G.rolling=false;G.vx=G.vy=0;G.sq=1;G.fast=false;jolt=1;
@@ -681,6 +730,7 @@ function updateGame(dt){
         else{G.air=true;G.kx=nx;G.vy=G.rolling?-G.vx*Math.tan(th):Math.max(0,-G.vx*Math.tan(th))} // off the end of a ramp: it flies
       }
     }
+    fanPush(dt);
     if(G.air){
       G.vy+=GRAV*dt;const nx=G.kx+G.vx*dt,ny=G.ky+G.vy*dt;let land=null;
       for(const g of S){const y0=segY(g,G.kx)??segY(g,nx),y1=segY(g,nx);if(y1===null)continue;if(G.ky<=y0+1&&ny>=y1&&(!land||y1<land.y))land={y:y1,g}}
@@ -705,7 +755,8 @@ function updateGame(dt){
     if(G.ky>L.y1+250){G.state='lost';loseCard(TXT.fell)}
     {const w=waterAt(G.kx,G.ky-G.ks*.2);if(w){G.state='sunk';G.t=0;G.vx*=.2;G.air=false;G.rolling=false;G.fast=false;splash(G.kx,w[2],14,1);blip(500,80,.4,.1,'triangle');G.sinkW=w}}
     // the door
-    if(!G.air&&Math.abs(G.kx-L.door)<=DOOR/2+G.ks*.45&&Math.abs(G.ky-L.doorY)<14){G.rolling=false;G.state='door';G.t=0;G.tEnd=T;blip(320,220,.3,.06,'sawtooth')}
+    updSpecial(dt);
+    if(!G.air&&!eggsLeft().length&&Math.abs(G.kx-L.door)<=DOOR/2+G.ks*.45&&Math.abs(G.ky-L.doorY)<14){G.rolling=false;G.state='door';G.t=0;G.tEnd=T;blip(320,220,.3,.06,'sawtooth')}
   }
   else if(G.state==='sunk'){p.closed=1;p.wiggle=.6;o.walking=true;o.legSpeed=34;G.ky+=40*dt;G.kx+=G.vx*dt;G.vx*=1-2*dt;
     if(Math.random()<dt*7)G.bubbles.push({x:G.kx+rand(-.2,.4)*G.ks,y:G.ky-G.ks*.6,r:rand(3,7),p:rand(0,TAU),w:G.sinkW});
@@ -729,7 +780,7 @@ function updateGame(dt){
 function finishFrame(p,o,dt){const L=G.L,S=segs();jolt=Math.max(0,jolt-dt*5);
   if(G.state==='dead')deadAnim(p,o,dt);
   // the beak always points at the door
-  if((G.state==='walk'||G.state==='lost'||(G.state==='wake'&&G.t>.5))&&!G.rolling)lookAt(o,p,G.kx,G.ky,L.door,L.doorY-DOOR*.45,G.ks,false);
+  if((G.state==='walk'||G.state==='lost'||(G.state==='wake'&&G.t>.5))&&!G.rolling){const eg=eggsLeft().sort((a,b)=>Math.abs(a.x-G.kx)-Math.abs(b.x-G.kx))[0];lookAt(o,p,G.kx,G.ky,eg?eg.x:L.door,eg?eg.y-16:L.doorY-DOOR*.45,G.ks,false)};
   if(G.air)p.fallV=clamp(G.vy/500,-1,1);
   animate(o,p,dt,G.ks);
   {const v=gView(),t=camTarget(v);if(G.free&&(pinch.on||T<G.freeUntil)){}else if(G.snapCam){G.camX=t.x;G.camY=t.y;G.snapCam=false}else{G.free=false;const k_=1-Math.exp(-dt*2.5);G.camX+=(t.x-G.camX)*k_;G.camY+=(t.y-G.camY)*k_}}
@@ -769,6 +820,7 @@ function drawGame(){
   for(const r of L.rocks){ctx.beginPath();ctx.moveTo(r[0][0],r[0][1]);for(const q of r)ctx.lineTo(q[0],q[1]);ctx.lineTo(r[r.length-1][0],L.y1+4000);ctx.lineTo(r[0][0],L.y1+4000);ctx.fill()}
   for(const r of L.slabs||[]){ctx.beginPath();ctx.moveTo(r[0][0],r[0][1]);for(const q of r)ctx.lineTo(q[0],q[1]);for(let i=r.length-1;i>=0;i--)ctx.lineTo(r[i][0],r[i][1]+SLAB);ctx.fill()}
   drawDoor(L.door,L.doorY,G.door);
+  drawLock(L);drawFans();drawPortals();drawEggs();
   for(const t of G.tramps)drawTramp(t);
   // your lines
   ctx.strokeStyle='#000';ctx.lineWidth=LINE;ctx.lineCap='round';ctx.lineJoin='round';
